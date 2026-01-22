@@ -1,0 +1,156 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+from pathlib import Path
+from PIL import Image
+
+LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "CALDERACDM_Logo_Horz.jpg"
+
+st.set_page_config(
+    page_title="CalderaFleet",
+    page_icon=LOGO_PATH,
+    layout="wide",
+)
+
+st.markdown(
+    """
+    <style>
+
+    div.stButton > button {
+        width: 100%;
+        height: 80px;
+        font-size: 18px;
+        font-weight: 600;
+        border-radius: 12px;
+        border: 2px solid #00AEEF;
+        background-color: white;
+        color: #111827;
+        transition: all 0.2s ease-in-out;
+    }
+
+    div.stButton > button:hover {
+        background-color: #00AEEF;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0, 174, 239, 0.35);
+    }
+    
+    div.stButton > button:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(0, 174, 239, 0.35);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+col1, col2, col3 = st.columns((1, 4, 1))
+with col2:
+    st.image(Image.open(LOGO_PATH))
+
+st.title('Dwell Events')
+
+uploaded = st.file_uploader(
+    "Upload Dwell Events",
+    type="csv",
+    accept_multiple_files=False,
+    help="Dwell Events are when the EV is parked next to a charger",
+    disabled=False,
+    label_visibility="visible",
+)
+
+if uploaded is None:
+    st.info("Upload a CSV to continue.")
+    st.stop()
+
+def validate_dwell_events(uploaded_file):
+    df = pd.read_csv(uploaded_file)
+    return True, "loaded successfully", df
+
+data_load_state = st.text('Validating Data')
+ok, msg, data = validate_dwell_events(uploaded)
+
+if ok:
+    data_load_state.write("Data Validation Successfull !!!")
+else:
+    st.error(f"Validation failed: {msg}")
+    st.stop()
+
+if st.checkbox('Show Dwell Data'):
+    st.subheader('Raw data')
+    st.write(data)
+
+st.title("Choose an analysis")
+c1, c2, c3 = st.columns(3)
+
+if "analysis_mode" not in st.session_state:
+    st.session_state["analysis_mode"] = None
+
+with c1:
+    if st.button("Power Profile Generation", 
+    type="primary" if st.session_state["analysis_mode"] == "Caldera_ICM" else "secondary",
+    use_container_width=True
+    ):
+        st.session_state["analysis_mode"] = "Caldera_ICM"
+
+with c2:
+    if st.button("Run Analysis 2",
+    type="primary" if st.session_state["analysis_mode"] == "analysis2" else "secondary", 
+    use_container_width=True
+    ):
+        st.session_state["analysis_mode"] = "analysis2"
+
+with c3:
+    if st.button("Run Analysis 3", 
+    type="primary" if st.session_state["analysis_mode"] == "analysis3" else "secondary", 
+    use_container_width=True
+    ):
+        st.session_state["analysis_mode"] = "analysis3"
+
+mode = st.session_state["analysis_mode"]
+
+if mode is None:
+    st.info("Pick an analysis above.")
+    st.stop()
+
+mode = st.session_state.get("analysis_mode")
+
+st.write(f"selected {mode}")
+# Run Caldera Here
+
+DATE_COLUMN = 'date/time'
+DATA_URL = ('https://s3-us-west-2.amazonaws.com/'
+         'streamlit-demo-data/uber-raw-data-sep14.csv.gz')
+
+@st.cache_data
+def load_data(nrows):
+    data = pd.read_csv(DATA_URL, nrows=nrows)
+    lowercase = lambda x: str(x).lower()
+    data.rename(lowercase, axis='columns', inplace=True)
+    data[DATE_COLUMN] = pd.to_datetime(data[DATE_COLUMN])
+    return data
+
+# Create a text element and let the reader know the data is loading.
+data_load_state = st.text('Loading data...')
+# Load 10,000 rows of data into the dataframe.
+data = load_data(10000)
+# Notify the reader that the data was successfully loaded.
+data_load_state.text("Done! (using st.cache_data)")
+
+if st.checkbox('Show raw data'):
+    st.subheader('Raw data')
+    st.write(data)
+
+st.subheader('Number of pickups by hour')
+
+hist_values = np.histogram(
+    data[DATE_COLUMN].dt.hour, bins=24, range=(0,24))[0]
+
+st.bar_chart(hist_values)
+
+
+hour_to_filter = st.slider('hour', 0, 23, 17)  # min: 0h, max: 23h, default: 17h
+filtered_data = data[data[DATE_COLUMN].dt.hour == hour_to_filter]
+st.subheader(f'Map of all pickups at {hour_to_filter}:00')
+st.map(filtered_data)
