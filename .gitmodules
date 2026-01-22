@@ -1,0 +1,3 @@
+[submodule "extern/Caldera_ICM"]
+	path = extern/Caldera_ICM
+	url = https://github.com/idaholab/Caldera_ICM.git
