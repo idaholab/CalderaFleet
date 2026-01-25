@@ -1,0 +1,100 @@
+FROM python:3.11-slim AS builder
+
+ARG PROJECT_NAME=CalderaICM
+ARG PROJECT_DIR=Caldera_ICM
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        wget \
+        build-essential \
+        cmake \
+        git \
+        libssl-dev \
+        pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+# --- Zscaler / INL certs configs (builder) ---
+RUN mkdir -p /tmp/certs /usr/local/share/ca-certificates \
+    && wget -q -P /tmp/certs/ http://certstore.inl.gov/pki/CAINLROOT_B64.crt \
+    && cp /tmp/certs/CAINLROOT_B64.crt /usr/local/share/ca-certificates/CAINLROOT_B64.crt \
+    && update-ca-certificates \
+    && git config --global http.sslcainfo /usr/local/share/ca-certificates/CAINLROOT_B64.crt
+
+ENV REQUESTS_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
+    CURL_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
+    SSL_CERT_FILE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
+    NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
+
+# Python deps for the wrapper build or tests.
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir \
+        pybind11 \
+        numpy \
+        pandas \
+        cvxopt \
+        "OpenDSSDirect.py[extras]" \
+        helics
+
+WORKDIR /opt/src
+
+# Ensure lib exists even if the build doesn't emit it.
+RUN mkdir -p /opt/src/lib
+
+# Build from the local submodule checked into the project.
+COPY . /opt/src
+RUN cd /opt/src/extern/${PROJECT_DIR} \
+    && mkdir build \
+    && cd build \
+    && cmake -Dpybind11_DIR="$(python -m pybind11 --cmakedir)" ../ \
+    && make -j"$(nproc)" \
+    && make install \
+    && if [ -d /opt/src/extern/${PROJECT_DIR}/lib ]; then \
+        mkdir -p /opt/src/lib; \
+        cp -a /opt/src/extern/${PROJECT_DIR}/lib/. /opt/src/lib/; \
+      fi
+
+FROM python:3.11-slim AS runtime
+
+ENV PYTHONUNBUFFERED=1
+ENV DEBIAN_FRONTEND=noninteractive
+
+# --- Zscaler / INL certs configs (runtime) ---
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        wget \
+        git \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /tmp/certs /usr/local/share/ca-certificates \
+    && wget -q -P /tmp/certs/ http://certstore.inl.gov/pki/CAINLROOT_B64.crt \
+    && cp /tmp/certs/CAINLROOT_B64.crt /usr/local/share/ca-certificates/CAINLROOT_B64.crt \
+    && update-ca-certificates \
+    && git config --global http.sslcainfo /usr/local/share/ca-certificates/CAINLROOT_B64.crt
+
+ENV REQUESTS_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
+    CURL_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
+    SSL_CERT_FILE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
+    NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
+
+# Copy only the installed artifacts and the built Python wrapper bits.
+COPY --from=builder /usr/local /usr/local
+COPY --from=builder /opt/src/lib /app/lib
+
+# Runtime Python deps for using the wrapper functions.
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir \
+        numpy \
+        pandas \
+        cvxopt \
+        "OpenDSSDirect.py[extras]" \
+        helics
+
+WORKDIR /app
+
+# Copy only project sources needed at runtime.
+# COPY app/ /app/
+# EXPOSE 8501
+# CMD ["streamlit", "run", "main.py", "--server.address=0.0.0.0"]

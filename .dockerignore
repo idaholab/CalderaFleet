@@ -1,0 +1,6 @@
+.git
+.gitmodules
+**/.git
+build/
+*.o
+*.tmp
