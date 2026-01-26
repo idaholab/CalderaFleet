@@ -81,7 +81,7 @@ ENV REQUESTS_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
 
 # Copy only the installed artifacts and the built Python wrapper bits.
 COPY --from=builder /usr/local /usr/local
-COPY --from=builder /opt/src/lib /app/lib
+COPY --from=builder /opt/src/lib /app/CalderaFleet/lib
 
 # Runtime Python deps for using the wrapper functions.
 RUN python -m pip install --no-cache-dir --upgrade pip \
@@ -90,11 +90,12 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
         pandas \
         cvxopt \
         "OpenDSSDirect.py[extras]" \
-        helics
+        helics \
+        streamlit
 
-WORKDIR /app
+WORKDIR /app/CalderaFleet
 
-# Copy only project sources needed at runtime.
-# COPY app/ /app/
-# EXPOSE 8501
-# CMD ["streamlit", "run", "main.py", "--server.address=0.0.0.0"]
+COPY app/ /app/CalderaFleet/app/
+COPY assets/ /app/CalderaFleet/assets/
+EXPOSE 8501
+CMD ["streamlit", "run", "app/main.py", "--server.address=0.0.0.0", "--server.port=8501"]

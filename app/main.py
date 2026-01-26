@@ -3,6 +3,7 @@ import pandas as pd
 import numpy as np
 from pathlib import Path
 from PIL import Image
+import uuid
 
 LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
@@ -64,12 +65,26 @@ if uploaded is None:
     st.info("Upload a CSV to continue.")
     st.stop()
 
-def validate_dwell_events(uploaded_file):
-    df = pd.read_csv(uploaded_file)
+def persist_upload(uploaded_file, base_dir: Path) -> Path:
+    base_dir.mkdir(parents=True, exist_ok=True)
+    run_dir = base_dir / str(uuid.uuid4())
+    run_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = Path(uploaded_file.name).name
+    dest = run_dir / safe_name
+    dest.write_bytes(uploaded_file.getbuffer())
+    return dest
+
+def validate_dwell_events(csv_path: Path):
+    df = pd.read_csv(csv_path)
     return True, "loaded successfully", df
 
+upload_base = Path("/app/CalderaFleet/tmp")
+uploaded_path = persist_upload(uploaded, upload_base)
+
+st.write("Data Uploaded to : {}".format(uploaded_path))
+
 data_load_state = st.text('Validating Data')
-ok, msg, data = validate_dwell_events(uploaded)
+ok, msg, data = validate_dwell_events(uploaded_path)
 
 if ok:
     data_load_state.write("Data Validation Successfull !!!")

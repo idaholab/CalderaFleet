@@ -27,3 +27,27 @@ The command needs to be run from CalderaFleet dir.
 ```
 docker build -t calderafleet-image -f docker/Dockerfile .
 ```
+
+## Shell into Docker container
+
+```
+docker run -it --rm calderafleet-image /bin/bash
+```
+
+## Shell into already running Docker container
+
+```
+docker ps
+docker exec -it calderafleet-image /bin/bash
+```
+## Build and Run Streamlit app
+```
+docker build -t calderafleet-image -f docker/Dockerfile .
+docker run -p 8501:8501 calderafleet-image
+```
+
+## Open browser
+
+```
+http://localhost:8501
+```
