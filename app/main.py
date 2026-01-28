@@ -4,6 +4,12 @@ import numpy as np
 from pathlib import Path
 from PIL import Image
 import uuid
+import os
+
+from icm import run_icm_sim
+
+
+SCRIPT_DIR = Path(__file__).resolve().parent
 
 LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
@@ -45,14 +51,55 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-
 col1, col2, col3 = st.columns((1, 4, 1))
 with col2:
     st.image(Image.open(LOGO_PATH))
 
+
+BASE_DIR = os.path.join(SCRIPT_DIR, "..", "tmp")
+
+if "run_dir" not in st.session_state:
+    st.session_state.run_dir = os.path.join(BASE_DIR, str(uuid.uuid4()))
+
+if not isinstance(st.session_state.run_dir, Path):
+    st.session_state.run_dir = Path(st.session_state.run_dir)
+
+st.session_state.run_dir.mkdir(parents=True, exist_ok=True)
+
+def persist_upload(uploaded_file, run_dir: Path) -> Path:
+    run_dir = Path(run_dir)
+    safe_name = Path(uploaded_file.name).name
+    dest = run_dir / safe_name
+    dest.write_bytes(uploaded_file.getbuffer())
+    return dest
+
+st.title('Supply Equipments')
+
+SE_uploaded = st.file_uploader(
+    "Upload Supply Equipments Data",
+    type="csv",
+    accept_multiple_files=False,
+    help="Supply Equipments are chargers to which electric vehicles connect to charge.",
+    disabled=False,
+    label_visibility="visible",
+)
+
+if SE_uploaded is None:
+    st.info("Upload a CSV to continue.")
+    st.stop()
+
+def validate_supply_equipments(csv_path: Path):
+    df = pd.read_csv(csv_path)
+    return True, "loaded successfully", df
+
+SE_uploaded_path = persist_upload(SE_uploaded, st.session_state.run_dir)
+st.write("SE Data Uploaded to : {}".format(SE_uploaded_path))
+
+#====================
+
 st.title('Dwell Events')
 
-uploaded = st.file_uploader(
+CE_uploaded = st.file_uploader(
     "Upload Dwell Events",
     type="csv",
     accept_multiple_files=False,
@@ -61,40 +108,38 @@ uploaded = st.file_uploader(
     label_visibility="visible",
 )
 
-if uploaded is None:
+if CE_uploaded is None:
     st.info("Upload a CSV to continue.")
     st.stop()
 
-def persist_upload(uploaded_file, base_dir: Path) -> Path:
-    base_dir.mkdir(parents=True, exist_ok=True)
-    run_dir = base_dir / str(uuid.uuid4())
-    run_dir.mkdir(parents=True, exist_ok=True)
-    safe_name = Path(uploaded_file.name).name
-    dest = run_dir / safe_name
-    dest.write_bytes(uploaded_file.getbuffer())
-    return dest
-
-def validate_dwell_events(csv_path: Path):
+def validate_dwell_events(csv_path):
     df = pd.read_csv(csv_path)
     return True, "loaded successfully", df
 
-upload_base = Path("/app/CalderaFleet/tmp")
-uploaded_path = persist_upload(uploaded, upload_base)
+CE_uploaded_path = persist_upload(CE_uploaded, st.session_state.run_dir)
 
-st.write("Data Uploaded to : {}".format(uploaded_path))
+st.write("CE Data Uploaded to : {}".format(CE_uploaded_path))
+
+#========================
 
 data_load_state = st.text('Validating Data')
-ok, msg, data = validate_dwell_events(uploaded_path)
+CE_ok, msg, CE_data = validate_dwell_events(CE_uploaded)
+SE_ok, msg, SE_data = validate_dwell_events(SE_uploaded)
 
-if ok:
+
+if CE_ok and SE_ok:
     data_load_state.write("Data Validation Successfull !!!")
 else:
     st.error(f"Validation failed: {msg}")
     st.stop()
 
+if st.checkbox('Show Supply Equipment Data'):
+    st.subheader('Raw Supply Equipment data')
+    st.write(SE_data)
+
 if st.checkbox('Show Dwell Data'):
-    st.subheader('Raw data')
-    st.write(data)
+    st.subheader('Raw Dwell data')
+    st.write(CE_data)
 
 st.title("Choose an analysis")
 c1, c2, c3 = st.columns(3)
@@ -134,38 +179,22 @@ mode = st.session_state.get("analysis_mode")
 st.write(f"selected {mode}")
 # Run Caldera Here
 
-DATE_COLUMN = 'date/time'
-DATA_URL = ('https://s3-us-west-2.amazonaws.com/'
-         'streamlit-demo-data/uber-raw-data-sep14.csv.gz')
+power_profile_df = run_icm_sim(CE_data, SE_data)
 
-@st.cache_data
-def load_data(nrows):
-    data = pd.read_csv(DATA_URL, nrows=nrows)
-    lowercase = lambda x: str(x).lower()
-    data.rename(lowercase, axis='columns', inplace=True)
-    data[DATE_COLUMN] = pd.to_datetime(data[DATE_COLUMN])
-    return data
+time_col = "sim_time_hours"
+y_cols = [c for c in power_profile_df.columns if c != time_col]
 
-# Create a text element and let the reader know the data is loading.
-data_load_state = st.text('Loading data...')
-# Load 10,000 rows of data into the dataframe.
-data = load_data(10000)
-# Notify the reader that the data was successfully loaded.
-data_load_state.text("Done! (using st.cache_data)")
+# Streamlit native chart
+st.line_chart(power_profile_df, x=time_col, y=y_cols)
 
-if st.checkbox('Show raw data'):
-    st.subheader('Raw data')
-    st.write(data)
+if st.checkbox('Show Result'):
+    st.subheader('Power Profile Result')
+    st.write(power_profile_df)
 
-st.subheader('Number of pickups by hour')
+tab1, tab2 = st.tabs(["Tab 1", "Tab2"])
+tab1.write("this is tab 1")
+tab2.write("this is tab 2")
 
-hist_values = np.histogram(
-    data[DATE_COLUMN].dt.hour, bins=24, range=(0,24))[0]
-
-st.bar_chart(hist_values)
-
-
-hour_to_filter = st.slider('hour', 0, 23, 17)  # min: 0h, max: 23h, default: 17h
-filtered_data = data[data[DATE_COLUMN].dt.hour == hour_to_filter]
-st.subheader(f'Map of all pickups at {hour_to_filter}:00')
-st.map(filtered_data)
+# You can also use "with" notation:
+with tab1:
+    st.radio("Select one:", [1, 2])

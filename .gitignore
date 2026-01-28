@@ -1,0 +1,7 @@
+.vs
+out
+build
+libs/*.pyd
+CMakeSettings.json
+**/__pycache__/
+tmp/
