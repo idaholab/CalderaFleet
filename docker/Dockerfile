@@ -41,7 +41,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
 WORKDIR /opt/src
 
 # Ensure lib exists even if the build doesn't emit it.
-RUN mkdir -p /opt/src/lib
+RUN mkdir -p /opt/src/libs
 
 # Build from the local submodule checked into the project.
 COPY . /opt/src
@@ -51,9 +51,9 @@ RUN cd /opt/src/extern/${PROJECT_DIR} \
     && cmake -Dpybind11_DIR="$(python -m pybind11 --cmakedir)" ../ \
     && make -j"$(nproc)" \
     && make install \
-    && if [ -d /opt/src/extern/${PROJECT_DIR}/lib ]; then \
-        mkdir -p /opt/src/lib; \
-        cp -a /opt/src/extern/${PROJECT_DIR}/lib/. /opt/src/lib/; \
+    && if [ -d /opt/src/extern/${PROJECT_DIR}/libs ]; then \
+        mkdir -p /opt/src/libs; \
+        cp -a /opt/src/extern/${PROJECT_DIR}/libs/. /opt/src/libs/; \
       fi
 
 FROM python:3.11-slim AS runtime
@@ -67,6 +67,7 @@ RUN apt-get update \
         ca-certificates \
         wget \
         git \
+        libgomp1 \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /tmp/certs /usr/local/share/ca-certificates \
     && wget -q -P /tmp/certs/ http://certstore.inl.gov/pki/CAINLROOT_B64.crt \
@@ -81,7 +82,7 @@ ENV REQUESTS_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
 
 # Copy only the installed artifacts and the built Python wrapper bits.
 COPY --from=builder /usr/local /usr/local
-COPY --from=builder /opt/src/lib /app/CalderaFleet/lib
+COPY --from=builder /opt/src/libs /app/CalderaFleet/libs
 
 # Runtime Python deps for using the wrapper functions.
 RUN python -m pip install --no-cache-dir --upgrade pip \
