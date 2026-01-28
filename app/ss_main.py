@@ -86,6 +86,7 @@ if st.session_state.page == "start":
 ##### HELPER FUNCTIONS ######
 #############################
 
+
 # --- helper function ---
 def persist_upload(uploaded_file, base_dir: Path) -> Path:
     base_dir.mkdir(parents=True, exist_ok=True)
@@ -97,10 +98,13 @@ def persist_upload(uploaded_file, base_dir: Path) -> Path:
     return dest
 
 
+
 # --- helper function ---
 def validate_move_events_csv_file(csv_path: Path):
     df = pd.read_csv(csv_path)
     return True, "loaded successfully", df
+
+
 
 # --- helper function ---
 def validate_dwell_events_csv_file(csv_path: Path):
@@ -109,40 +113,17 @@ def validate_dwell_events_csv_file(csv_path: Path):
 
 
 
-#def upload_csv_file_from_user( title_string ):
-    
-
-
-
-
-
-
-
-################################
-####   Pathways A and B   ######
-################################
-
-
-if st.session_state.start_mode == "A":
-    
-    #########################
-    ####   Pathway A   ######
-    #########################
-    
-    st.title(path_A_title)
-    
-    upload_move_events_file_str = "Upload Move-Events File"
-    st.header(upload_move_events_file_str)
-    
+# --- helper function ---
+def upload_csv_file_from_user( header_string, help_string ):
+    st.header(header_string)
     uploaded = st.file_uploader(
-        upload_move_events_file_str,
+        header_string,
         type="csv",
         accept_multiple_files=False,
-        help="Dwell Events are when the EV is parked next to a charger",
+        help=help_string,
         disabled=False,
         label_visibility="visible",
     )
-
     if uploaded is None:
         st.info("Upload a CSV to continue.")
         st.stop()
@@ -153,40 +134,46 @@ if st.session_state.start_mode == "A":
     data_load_state = st.text('Validating Data')
     ok, msg, data = validate_move_events_csv_file(uploaded_path)
     
+    return data_load_state, ok, msg, data
+
+
+
+
+
+
+# --- helper function ---
+def pathway_A():
+
     #########################
+    ####   Pathway A   ######
     #########################
-    ################
+
+    st.title(path_A_title)
+    upload_move_events_file_str = "Upload Move-Events File"
+    upload_move_events_help_str = "Dwell Events are when the EV is parked next to a charger"
+    data_load_state, ok, msg, data = upload_csv_file_from_user( upload_move_events_file_str, upload_move_events_help_str )
+
+    if ok:
+        data_load_state.write("Data Validation Successfull !!!")
+    else:
+        st.error(f"Validation failed: {msg}")
+        st.stop()
+
+
+
+
+# --- helper function ---
+def pathway_B():
     
-    
-elif st.session_state.start_mode == "B":
-        
     #########################
     ####   Pathway B   ######
     #########################
     
     st.title(path_B_title)
     upload_dwell_events_file_str = "Upload Dwell-Events File"
-    st.header(upload_dwell_events_file_str)
-    
-    uploaded = st.file_uploader(
-        upload_dwell_events_file_str,
-        type="csv",
-        accept_multiple_files=False,
-        help="Dwell Events are when the EV is parked next to a charger",
-        disabled=False,
-        label_visibility="visible",
-    )
+    upload_dwell_events_help_str = "Dwell Events are when the EV is parked next to a charger"
+    data_load_state, ok, msg, data = upload_csv_file_from_user( upload_dwell_events_file_str, upload_dwell_events_help_str )
 
-    if uploaded is None:
-        st.info("Upload a CSV to continue.")
-        st.stop()
-    
-    uploaded_path = persist_upload(uploaded, upload_base)
-    st.write("Data Uploaded to : {}".format(uploaded_path))
-    
-    data_load_state = st.text('Validating Data')
-    ok, msg, data = validate_dwell_events_csv_file(uploaded_path)
-    
     if ok:
         data_load_state.write("Data Validation Successfull !!!")
     else:
@@ -271,13 +258,30 @@ elif st.session_state.start_mode == "B":
     st.subheader(f'Map of all pickups at {hour_to_filter}:00')
     st.map(filtered_data)
 
-    
-    #########################
-    #########################
-    ################
+
+
+
+
+
+
+
+################################
+####   Primary Run  ######
+################################
+
+
+if st.session_state.start_mode == "A":
+    pathway_A()
+    #pathway_B()
+
+elif st.session_state.start_mode == "B":
+    pathway_B()
 
 else:
     st.warning("No start mode selected.")
+
+
+
 
 
 

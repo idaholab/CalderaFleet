@@ -5,3 +5,5 @@ libs/*.pyd
 CMakeSettings.json
 **/__pycache__/
 tmp/
+.DS_Store
+
