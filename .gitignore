@@ -6,4 +6,5 @@ CMakeSettings.json
 **/__pycache__/
 tmp/
 .DS_Store
+extern/agent_itins_shared_read_only_data
 
