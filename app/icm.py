@@ -6,6 +6,8 @@ from collections import defaultdict
 from typing import List
 import time
 import numpy as np
+import streamlit as st
+
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, os.path.join(SCRIPT_DIR, "..", "libs"))
@@ -13,17 +15,43 @@ sys.path.insert(0, os.path.join(SCRIPT_DIR, "..", "libs"))
 from Caldera_ICM import interface_to_SE_groups
 from Caldera_globals import *
 
-def get_L2_control_strategy_parameters() -> L2_control_strategy_parameters:
+def get_L2_control_strategy_parameters(strategy, strategy_config) -> L2_control_strategy_parameters:
+    
+    random_seed = 100
+    if strategy == "Time of Use Immediate" or strategy == "Time of Use Random":
+        
+        if strategy == "Time of Use Immediate":
+            randomization_method_residential = "M1"
+        elif strategy == "Time of Use Random":
+            randomization_method_residential = "M2" 
+        
+        wraps_midnight = strategy_config[strategy]["wraps_midnight"]
+        win_start = strategy_config[strategy]["win_start"]
+        win_end   = strategy_config[strategy]["win_end"]
 
-    TOU_start_residential = -1
-    TOU_end_residential = 7
+        if not wraps_midnight:
+            # Peak is [win_start, win_end) → Off-peak wraps midnight: [win_end, 24) ∪ [0, win_start)
+            TOU_start_residential = win_end - 24
+            TOU_end_residential   = win_start
+        else:
+            # Peak wraps midnight: [win_start, 24) ∪ [0, win_end) → Off-peak is the non-wrapping middle: [win_end, win_start)
+            TOU_start_residential = win_end
+            TOU_end_residential   = win_start
+
+    else:
+        if strategy == "Random Start":
+            random_seed = strategy_config[strategy]["random_seed"]
+        randomization_method_residential = "M1"
+        TOU_start_residential = 1 
+        TOU_end_residential = 7
+
     TOU_start_public = 10
     TOU_end_public = 16
 
-    randomization_method_residential = "M1"
+
     randomization_method_public = "M2"
     M1_delay_period_hrs = 0.25
-    random_seed = 100
+    
     
     ES100_A = ES100_L2_parameters() 
     ES100_A.beginning_of_TofU_rate_period__time_from_midnight_hrs = TOU_start_residential
@@ -118,13 +146,33 @@ def get_L2_control_strategy_parameters() -> L2_control_strategy_parameters:
 
     return params
 
-def df_to_charge_events(charge_event_df: pd.DataFrame) -> List[charge_event_data]:
+def df_to_charge_events(charge_event_df: pd.DataFrame, strategy) -> List[charge_event_data]:
 
     control_enums = control_strategy_enums()
-    control_enums.inverter_model_supports_Qsetpoint = False
-    control_enums.ES_control_strategy = L2_control_strategies_enum.NA
-    control_enums.VS_control_strategy = L2_control_strategies_enum.NA
-    control_enums.ext_control_strategy = "NA"
+
+    if strategy == "Uncontrolled":
+        control_enums.inverter_model_supports_Qsetpoint = False
+        control_enums.ES_control_strategy = L2_control_strategies_enum.NA
+        control_enums.VS_control_strategy = L2_control_strategies_enum.NA
+        control_enums.ext_control_strategy = "NA"
+
+    elif strategy == "Time of Use Immediate":
+        control_enums.inverter_model_supports_Qsetpoint = False
+        control_enums.ES_control_strategy = L2_control_strategies_enum.ES100_A
+        control_enums.VS_control_strategy = L2_control_strategies_enum.NA
+        control_enums.ext_control_strategy = "NA"
+
+    elif strategy == "Time of Use Random":
+        control_enums.inverter_model_supports_Qsetpoint = False
+        control_enums.ES_control_strategy = L2_control_strategies_enum.ES100_A
+        control_enums.VS_control_strategy = L2_control_strategies_enum.NA
+        control_enums.ext_control_strategy = "NA"
+    
+    elif strategy == "Random Start":
+        control_enums.inverter_model_supports_Qsetpoint = False
+        control_enums.ES_control_strategy = L2_control_strategies_enum.ES110
+        control_enums.VS_control_strategy = L2_control_strategies_enum.NA
+        control_enums.ext_control_strategy = "NA"
 
     scc = stop_charging_criteria()
 
@@ -147,20 +195,17 @@ def df_to_charge_events(charge_event_df: pd.DataFrame) -> List[charge_event_data
 
 def df_to_SE_groups(df: pd.DataFrame) -> List[SE_group_configuration]:
 
-    SE_cls = SE_configuration
-    Group_cls = SE_group_configuration
-
     groups = defaultdict(list)
     for r in df.itertuples(index=False):
-        se = SE_cls(1, int(r.SE_id), str(r.SE_type), 0.0, 0.0, "1", "U")
+        se = SE_configuration(1, int(r.SE_id), str(r.SE_type), 0.0, 0.0, "1", "U")
         groups[se.SE_group_id].append(se)
 
-    return [Group_cls(gid, ses) for gid, ses in groups.items()]
+    return [SE_group_configuration(gid, ses) for gid, ses in groups.items()]
 
+@st.cache_data
+def run_icm_sim(CE_df, SE_df, strategy, strategy_config):
 
-def run_icm_sim(CE_df, SE_df):
-
-    charge_events = df_to_charge_events(CE_df)
+    charge_events = df_to_charge_events(CE_df, strategy)
     se_groups = df_to_SE_groups(SE_df)
 
     if False:
@@ -212,7 +257,7 @@ def run_icm_sim(CE_df, SE_df):
     forecast_load_akW = [0.0] * steps
     
     adjustment_interval_hrs = 0.0
-    L2_parameters = get_L2_control_strategy_parameters()
+    L2_parameters = get_L2_control_strategy_parameters(strategy, strategy_config)
     ensure_pev_charge_needs_met = True
 
     start_unix_time_sec = 0.0
@@ -260,11 +305,11 @@ def run_icm_sim(CE_df, SE_df):
         prev_unix_time_sec = now_unix_time_sec
         now_unix_time_sec += timestep_sec
         i += 1
-    print("ICM completed")    
+    print("ICM completed")
     
     return_df = pd.DataFrame()
     return_df["sim_time_hours"] = sim_time_hours
     for i, data in power_profile_kW.items():
-        return_df[str(i)] = data
+        return_df[strategy] = data
 
     return return_df

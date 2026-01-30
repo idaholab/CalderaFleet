@@ -1,6 +1,7 @@
 import streamlit as st
 from pathlib import Path
 import uuid
+import pandas as pd
 
 from icm import run_icm_sim
 from ui_helpers import (
@@ -104,24 +105,102 @@ if mode is None:
 mode = st.session_state.get("analysis_mode")
 
 st.write(f"selected {mode}")
+
+#==================
+
+scenarios = st.multiselect(
+    "Select scenarios to run",
+    ["Uncontrolled", "Time of Use Immediate", "Time of Use Random", "Random Start"],
+    default=["Uncontrolled"],
+)
+
+if "Uncontrolled" in scenarios:
+    with st.expander("Uncontrolled inputs", expanded=True):
+        flat_price = st.number_input("Electricity Price 1 ($/kWh)", min_value=0.0, value=0.15, step=0.01)
+
+if any(s in scenarios for s in ("Time of Use Immediate", "Time of Use Random")):
+    with st.expander("Time-of-use inputs", expanded=True):
+        wraps_midnight = st.checkbox("Peak period crosses midnight", value=False)
+
+        label = (
+            "Peak window (hour of day)"
+            if not wraps_midnight
+            else "Off-peak window (hour of day)"
+        )
+
+        win_start, win_end = st.slider(
+            label,
+            0, 24,
+            value=(16, 21),
+            step=1
+        )
+
+        peak_price = st.number_input(
+            "Peak price ($/kWh)",
+            min_value=0.0,
+            value=0.30,
+            step=0.01
+        )
+
+        offpeak_price = st.number_input(
+            "Off-peak price ($/kWh)",
+            min_value=0.0,
+            value=0.12,
+            step=0.01
+        )
+
+    if not wraps_midnight:
+        st.caption(f"Peak pricing from {win_start}:00 to {win_end}:00")
+    else:
+        st.caption(
+            f"Peak pricing from 0:00-{win_start}:00 and "
+            f"{win_end}:00-24:00"
+    )
+
+if "Random Start" in scenarios:
+    with st.expander("Random start inputs", expanded=True):
+        flat_price = st.number_input("Electricity Price 2 ($/kWh)", min_value=0.0, value=0.15, step=0.01)
+        random_seed = st.number_input("Random Seed", min_value=0, value=0, step=1)
+
+strategy_config = {}
+for strategy in scenarios:
+    strategy_config[strategy] = {}
+    if strategy == "Uncontrolled":
+        strategy_config[strategy]["flat_price"] = flat_price
+    elif strategy == "Time of Use Immediate" or strategy == "Time of Use Random":
+        strategy_config[strategy]["wraps_midnight"] = wraps_midnight
+        strategy_config[strategy]["win_start"] = win_start
+        strategy_config[strategy]["win_end"] = win_end
+    elif strategy == "Random Start":
+        strategy_config[strategy]["flat_price"] = flat_price
+        strategy_config[strategy]["random_seed"] = random_seed
+
+
 # Run Caldera Here
 
-power_profile_df = run_icm_sim(CE_data, SE_data)
-
 time_col = "sim_time_hours"
-y_cols = [c for c in power_profile_df.columns if c != time_col]
+all_power_profile = {}  # scenario -> Series
 
-# Streamlit native chart
-st.line_chart(power_profile_df, x=time_col, y=y_cols)
+for strategy in scenarios:
+    df = run_icm_sim(CE_data, SE_data, strategy, strategy_config)
 
-if st.checkbox('Show Result'):
-    st.subheader('Power Profile Result')
-    st.write(power_profile_df)
+    # identify the power column 
+    power_cols = [c for c in df.columns if c != time_col]
+    if len(power_cols) != 1:
+        raise ValueError(f"{strategy}: expected 1 power column, got {power_cols}")
 
-tab1, tab2 = st.tabs(["Tab 1", "Tab2"])
-tab1.write("this is tab 1")
-tab2.write("this is tab 2")
+    power_col = power_cols[0]
+    s = df.set_index(time_col)[power_col]
+    s.name = str(strategy)
+    all_power_profile[strategy] = s
 
-# You can also use "with" notation:
-with tab1:
-    st.radio("Select one:", [1, 2])
+# align on time index and make wide dataframe: index=time, columns=scenarios
+plot_df = pd.concat(all_power_profile.values(), axis=1).reset_index()
+
+# Streamlit chart: multiple y columns on same plot
+y_cols = [c for c in plot_df.columns if c != time_col]
+st.line_chart(plot_df, x=time_col, y=y_cols)
+
+if st.checkbox("Show Result"):
+    st.subheader("Power Profile Result")
+    st.dataframe(plot_df)
