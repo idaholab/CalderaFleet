@@ -14,6 +14,41 @@ from ui_helpers import (
 )
 
 
+def calculate_electricity_price(df, scenarios, strategy_config):
+
+    def flat_price(strategy, df, strategy_config):
+        price = strategy_config[strategy]["flat_price"]
+        total_cost = (df[strategy].sum() / 60) * price
+        return total_cost
+
+    def TOU_price(strategy, df, strategy_config):
+              
+        peak_wraps_midnight = strategy_config[strategy]["wraps_midnight"]
+        win_start = strategy_config[strategy]["win_start"]
+        win_end   = strategy_config[strategy]["win_end"]
+
+        if not peak_wraps_midnight:
+            off_peak_start = win_end - 24
+            off_peak_end = win_start
+        else:
+            off_peak_start = win_end
+            off_peak_end   = win_start
+        
+
+    price_result = {}
+
+    for scenario in scenarios:
+        if scenario == "Uncontrolled" or scenario == "Random Start":
+            price_result[scenario] = flat_price("Uncontrolled", df, strategy_config)
+
+        #elif scenario == "Time of Use Immediate" or scenario == "Time of Use Random":
+        #    price_result[scenario] = TOU_price("Uncontrolled", df, strategy_config)
+
+    print(price_result)
+    return price_result
+    
+
+
 SCRIPT_DIR = Path(__file__).resolve().parent
 LOGO_PATH = SCRIPT_DIR.parent / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
@@ -63,6 +98,7 @@ show_optional_dataframe(
     subheader="Raw Supply Equipment data",
     df=SE_data,
 )
+
 show_optional_dataframe(
     checkbox_label="Show Dwell Data",
     subheader="Raw Dwell data",
@@ -82,19 +118,20 @@ with c1:
     ):
         st.session_state["analysis_mode"] = "Caldera_ICM"
 
-with c2:
-    if st.button("Run Analysis 2",
-    type="primary" if st.session_state["analysis_mode"] == "analysis2" else "secondary", 
-    use_container_width=True
-    ):
-        st.session_state["analysis_mode"] = "analysis2"
 
-with c3:
-    if st.button("Run Analysis 3", 
-    type="primary" if st.session_state["analysis_mode"] == "analysis3" else "secondary", 
-    use_container_width=True
-    ):
-        st.session_state["analysis_mode"] = "analysis3"
+#with c2:
+#    if st.button("Run Analysis 2",
+#    type="primary" if st.session_state["analysis_mode"] == "analysis2" else "secondary", 
+#    use_container_width=True
+#    ):
+#        st.session_state["analysis_mode"] = "analysis2"
+#
+#with c3:
+#    if st.button("Run Analysis 3", 
+#    type="primary" if st.session_state["analysis_mode"] == "analysis3" else "secondary", 
+#    use_container_width=True
+#    ):
+#        st.session_state["analysis_mode"] = "analysis3"
 
 mode = st.session_state["analysis_mode"]
 
@@ -182,7 +219,7 @@ time_col = "sim_time_hours"
 all_power_profile = {}  # scenario -> Series
 
 for strategy in scenarios:
-    df = run_icm_sim(CE_data, SE_data, strategy, strategy_config)
+    df = run_icm_sim(CE_data, SE_data, strategy, strategy_config[strategy])
 
     # identify the power column 
     power_cols = [c for c in df.columns if c != time_col]
@@ -201,6 +238,19 @@ plot_df = pd.concat(all_power_profile.values(), axis=1).reset_index()
 y_cols = [c for c in plot_df.columns if c != time_col]
 st.line_chart(plot_df, x=time_col, y=y_cols)
 
-if st.checkbox("Show Result"):
-    st.subheader("Power Profile Result")
-    st.dataframe(plot_df)
+show_optional_dataframe(
+    checkbox_label="Show Result Data",
+    subheader="Power Profile Result Data",
+    df=plot_df,
+)
+
+price_result = calculate_electricity_price(plot_df, scenarios, strategy_config)
+
+st.subheader("Total Electricity Cost by Control Strategy")
+
+for strategy, cost in price_result.items():
+    st.metric(
+        label=strategy,
+        value=f"${cost:,.2f}"
+    )
+

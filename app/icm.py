@@ -25,9 +25,9 @@ def get_L2_control_strategy_parameters(strategy, strategy_config) -> L2_control_
         elif strategy == "Time of Use Random":
             randomization_method_residential = "M2" 
         
-        wraps_midnight = strategy_config[strategy]["wraps_midnight"]
-        win_start = strategy_config[strategy]["win_start"]
-        win_end   = strategy_config[strategy]["win_end"]
+        wraps_midnight = strategy_config["wraps_midnight"]
+        win_start = strategy_config["win_start"]
+        win_end   = strategy_config["win_end"]
 
         if not wraps_midnight:
             # Peak is [win_start, win_end) → Off-peak wraps midnight: [win_end, 24) ∪ [0, win_start)
@@ -40,14 +40,13 @@ def get_L2_control_strategy_parameters(strategy, strategy_config) -> L2_control_
 
     else:
         if strategy == "Random Start":
-            random_seed = strategy_config[strategy]["random_seed"]
+            random_seed = strategy_config["random_seed"]
         randomization_method_residential = "M1"
         TOU_start_residential = 1 
         TOU_end_residential = 7
 
     TOU_start_public = 10
     TOU_end_public = 16
-
 
     randomization_method_public = "M2"
     M1_delay_period_hrs = 0.25
