@@ -12,6 +12,11 @@ RUN apt-get install -y --no-install-recommends \
     build-essential git cmake pkg-config libbz2-dev libxml2-dev libzip-dev libboost-all-dev lua5.2 liblua5.2-dev libtbb-dev curl bzip2
 RUN apt-get update && apt-get install -y --no-install-recommends \
     clang lld llvm
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libomp-dev
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libboost-all-dev
+
 
 RUN apt-get update
 RUN apt-get install -y --no-install-recommends ca-certificates wget libssl-dev pkg-config
@@ -114,16 +119,12 @@ RUN pip install "pybind11[global]"
 ######
 #######
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libomp-dev
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libboost-all-dev
-
 RUN mkdir extern
 COPY ./Caldera_CDM ${WORKDIR}/extern/Caldera_CDM
 RUN mkdir ./extern/Caldera_CDM/build
-RUN cd ./extern/Caldera_CDM/build && cmake -DUSING_OSRM_ON_MAC=1 \
+RUN cd ./extern/Caldera_CDM/build && cmake \
+    -DUSING_OSRM_ON_MAC=1 \
+    -DCOMPILE_ON_DOCKER_FOR_CDM_AND_OSRM=1 \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_C_COMPILER=clang \
     -DCMAKE_CXX_COMPILER=clang++ \
