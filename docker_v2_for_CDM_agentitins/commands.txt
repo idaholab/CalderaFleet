@@ -1,0 +1,27 @@
+
+
+To build the container:
+
+cd <This directory>
+docker build -t cdm_for_agent_itins .
+
+
+NOTE: I copied just the right version of Caldera_CDM into this directory
+and also "host_signatures.txt" that I copy into the Docker container
+(but I might not need the host_signatures.txt.. not sure.)
+
+
+
+To run the container:
+
+docker run --mount type=bind,source=/Users/schmsk2/Documents/locdev/agent_itins_shared_read_only_data,target=/app/extern/agent_itins_shared_read_only_data -it cdm_for_agent_itins /bin/bash
+
+
+
+Inside the container:
+
+conda init && source ~/.bashrc && conda activate py310
+python extern/Caldera_CDM/sims/sim_calderafleet_agent_test/frompy_sim_calderafleet_agent_test.py
+
+
+

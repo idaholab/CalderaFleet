@@ -1,0 +1,37 @@
+
+
+
+
+--------
+DOCKER
+--------
+
+docker ps
+docker ps -a
+
+Keep an eye on /var/lib location for accumulation of images and volumes
+ 
+docker system df
+docker rm $(docker ps -aq)
+docker image prune -a
+docker volume rm $(docker volume ls)
+docker system prune -a
+docker system prune -a --volumes     (for a full reset)
+
+docker kill $(docker ps -aq)     (kill everything)
+
+docker stop <the_id>
+
+
+------
+Mounting a directory when you run docker.
+------
+
+docker run --mount type=bind,source=/path/on/host,target=/path/in/container your_image_name
+
+docker run --mount type=bind,source=/opt/everest/steven,target=/root/steven -v /var/run/docker.sock:/var/run/docker.sock --entrypoint /bin/bash -itd my_everest_docker_img_v01
+
+docker run --mount type=bind,source=/Users/schmsk2/Documents/locdev/everest_notes,target=/Users/schmsk2/Documents/locdev/everest_notes --entrypoint /bin/bash -itd my_everest_docker_img_v01
+
+
+
