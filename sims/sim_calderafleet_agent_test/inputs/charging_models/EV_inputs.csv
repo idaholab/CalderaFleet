@@ -1,0 +1,6 @@
+EV_type,battery_chemistry,usable_battery_size_kWh,range_miles,efficiency_Wh/Mile,AC_charge_rate_kW,DCFC_capable,max_c_rate,pack_voltage_at_peak_power_V
+longhaul_EV_300,LTO,578.0,320,1804,15.8976,TRUE,2.9,1500
+longhaul_EV_500,LTO,963.0,534,1804,15.8976,TRUE,2.5,1500
+drayage_EV_150,LTO,246.85,124,1998,15.8976,TRUE,2.9,1500
+drayage_EV_300,LTO,493.71,248,1998,15.8976,TRUE,2.9,1500
+drayage_EV_500,LTO,822.88,411,1998,15.8976,TRUE,2.5,1500

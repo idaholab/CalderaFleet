@@ -3,6 +3,40 @@
 
 
 
+######## COPY --from=builder ${BUILDERWORKDIR}/extern/Caldera_CDM/sims/sim_calderafleet_agent_test ${WORKDIR}/extern/Caldera_CDM/sims/sim_calderafleet_agent_test
+######## COPY --from=builder ${BUILDERWORKDIR}/libs ${WORKDIR}/extern/Caldera_CDM/libs
+
+
+
+
+
+
+# Ensure lib exists even if the build doesn't emit it.
+RUN mkdir -p libs
+
+RUN cd extern/Caldera_ICM \
+    && mkdir build \
+    && cd build \
+    && cmake -Dpybind11_DIR="$(python -m pybind11 --cmakedir)" ../ \
+    && make -j"$(nproc)" \
+    && make install \
+    && if [ -d extern/Caldera_ICM/libs ]; then \
+        mkdir -p libs; \
+        cp -a extern/Caldera_ICM/libs/. libs/; \
+      fi
+
+
+
+
+
+
+
+
+
+
+
+
+
 git checkout v6.0.0 && \
 git checkout -b build-v6.0.0 v6.0.0
 ###########    git checkout v5.27.1 && \

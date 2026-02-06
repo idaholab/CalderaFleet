@@ -46,6 +46,13 @@ docker build -t calderafleet-image -f docker/Dockerfile .
 docker run -p 8501:8501 calderafleet-image
 ```
 
+## Build and Run Streamlit app for Caldera_CDM with osrm-backend
+```
+docker build -t calderafleet-image-cdm-osrm -f docker/Dockerfile_CDM_osrm .
+docker run -p 8501:8501 calderafleet-image-cdm-osrm
+```
+
+
 ## Open browser
 
 ```

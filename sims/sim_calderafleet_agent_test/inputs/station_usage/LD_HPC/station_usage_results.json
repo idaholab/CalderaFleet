@@ -1,0 +1,64 @@
+[
+    {
+        "CE_class_ids": [ 1, 2, 3, 4, 5 ],
+        "SE_type_weights" :
+        [            
+            {
+                "SE_type": "L1_1440",
+                "weight": 0.04
+            },
+            {
+                "SE_type": "L2_17280",
+                "weight": 0.04
+            },
+            {
+                "SE_type": "dcfc_50",
+                "weight": 0.07666666667
+            },
+            {
+                "SE_type": "dcfc_50_pr",
+                "weight": 0.07666666666
+            },
+            {
+                "SE_type": "xfc_150",
+                "weight": 0.07666666667
+            },
+            {
+                "SE_type": "xfc_150_pr",
+                "weight": 0.07666666666
+            },
+            {
+                "SE_type": "xfc_250",
+                "weight": 0.07666666667
+            },
+            {
+                "SE_type": "xfc_250_pr",
+                "weight": 0.07666666666
+            },
+            {
+                "SE_type": "xfc_350",
+                "weight": 0.07666666667
+            },
+            {
+                "SE_type": "xfc_350_pr",
+                "weight": 0.07666666666
+            },
+            {
+                "SE_type": "xfc_500kW",
+                "weight": 0.07666666667
+            },
+            {
+                "SE_type": "xfc_1000kW",
+                "weight": 0.07666666666
+            },
+            {
+                "SE_type": "xfc_2000kW",
+                "weight": 0.07666666667
+            },
+            {
+                "SE_type": "xfc_3000kW",
+                "weight": 0.07666666666
+            }
+        ]
+    }
+]

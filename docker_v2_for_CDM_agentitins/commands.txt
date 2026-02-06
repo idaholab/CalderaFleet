@@ -25,3 +25,32 @@ python extern/Caldera_CDM/sims/sim_calderafleet_agent_test/frompy_sim_calderafle
 
 
 
+
+
+
+####
+####
+####
+####
+####
+####
+####
+####
+####
+
+
+
+From the CalderaFleet directory:
+
+docker build -t calderafleet-image-cdm-osrm -f docker/Dockerfile_CDM_osrm .
+docker run --mount type=bind,source=/Users/schmsk2/Documents/locdev/agent_itins_shared_read_only_data,target=/app/CalderaFleet/agent_itins_shared_read_only_data -it calderafleet-image-cdm-osrm /bin/bash
+
+Inside the container:
+
+conda init && source ~/.bashrc && conda activate py310
+python sims/sim_calderafleet_agent_test/agent_itins_test.py
+
+
+
+
+

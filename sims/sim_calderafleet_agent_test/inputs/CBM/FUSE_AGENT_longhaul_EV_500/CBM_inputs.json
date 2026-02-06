@@ -1,0 +1,34 @@
+{
+    "time_sections": [
+        {
+            "time_hist_index": "FUSE_AGENT_all_vehicle_types_PARKSTART_00.csv",
+            "forecast_horizon_scalar_index": "00-24",
+            "independent_hist_indexes": [
+                "FUSE_AGENT_all_vehicle_types_PARKDUR_00.csv"
+            ],
+            "dependent_histogram_groups": [
+                "charge_soc"
+            ],
+            "histogram_checks": [
+                {
+                    "check_enum": "min_endSOC_minus_chargeSizeSOC_enum",
+                    "check_value": 0.01
+                }
+            ]
+        }
+    ],
+    "dependent_histogram_groups": [
+        {
+            "group_id": "charge_soc",
+            "group_weight": [
+                232922.0
+            ],
+            "histogram_groups": [
+                [
+                    "FUSE_AGENT_bev_suv_truck_xfc_gen3_SOCEND_00.csv",
+                    "FUSE_AGENT_bev_suv_truck_xfc_gen3_SOCSIZE_00.csv"
+                ]
+            ]
+        }
+    ]
+}
