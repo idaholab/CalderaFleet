@@ -45,6 +45,10 @@ From the CalderaFleet directory:
 docker build -t calderafleet-image-cdm-osrm -f docker/Dockerfile_CDM_osrm .
 docker run --mount type=bind,source=/Users/schmsk2/Documents/locdev/agent_itins_shared_read_only_data,target=/app/CalderaFleet/agent_itins_shared_read_only_data -it calderafleet-image-cdm-osrm /bin/bash
 
+If you need more RAM for a larger map area:
+docker run --memory=22g --memory-swap=10g --mount type=bind,source=/Users/schmsk2/Documents/locdev/agent_itins_shared_read_only_data,target=/app/CalderaFleet/agent_itins_shared_read_only_data -it calderafleet-image-cdm-osrm /bin/bash
+
+
 Inside the container:
 
 conda init && source ~/.bashrc && conda activate py310

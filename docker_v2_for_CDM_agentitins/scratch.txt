@@ -1,6 +1,22 @@
 
 
 
+###
+### FROM WITHIN THE agent_itins_shared_read_only_data/map_data/tmp_uswest DIRECTORY:
+###
+
+Just bigger than all of Utah:
+osmium extract -b -114.224413,36.925248,-108.764480,42.218638 -o utah-260205.osm us-west-260205.osm.pbf
+
+osrm-extract ./utah-260205.osm -p ../../../osrm-backend/profiles/car.lua
+osrm-contract "./utah-260205"
+osrm-routed "./utah-260205"   ### <--- This one just runs on a port so other processes can send requests. So, generally not required.
+
+
+
+
+
+
 
 
 ######## COPY --from=builder ${BUILDERWORKDIR}/extern/Caldera_CDM/sims/sim_calderafleet_agent_test ${WORKDIR}/extern/Caldera_CDM/sims/sim_calderafleet_agent_test

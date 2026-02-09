@@ -281,6 +281,7 @@ RUN apt-get install -y --no-install-recommends \
     libomp-dev \
     libboost-all-dev \
     ca-certificates \
+    osmium-tool \
     wget
 RUN rm -rf /var/lib/apt/lists/*
 
@@ -330,6 +331,7 @@ ENV PATH=/opt/conda/bin:$PATH
 ## Copy the important results to the container for runtime.
 COPY --from=builder /usr/local /usr/local
 COPY --from=builder ${BUILDERWORKDIR}/libs ${WORKDIR}/libs
+COPY --from=builder ${BUILDERWORKDIR}/extern/osrm-backend/profiles ${WORKDIR}/osrm-backend/profiles
 
 RUN ldconfig
 ENV LD_LIBRARY_PATH=/usr/local/lib:/usr/local/lib64
