@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-from pathlib import Path
+from pathlib import Path    ###    Note:   to get string version do this: str( p.resolve() )
 from PIL import Image
 import uuid
 import tempfile
@@ -64,8 +64,8 @@ def choose(mode: str):
     st.session_state.page = "main"
 
 
-path_A_title = "Compute dwell-events from agent itineraries move-events"
-path_B_title = "Produce power profile from dwell-events"
+path_A_title = "Start with Agent-Itineraries Simulation"
+path_B_title = "Start with Power-Profile Simulation"
 
 # 2) Start page buttons
 start_page_disabled_buttons = (st.session_state.page != "start")
@@ -147,17 +147,71 @@ def pathway_A():
     #########################
     ####   Pathway A   ######
     #########################
+    
+    ## --------------
+    ## Set the paths.
+    ## --------------
+    
+    sim_dir = upload_base / "sim_dir"
+    sim_dir.mkdir()
 
-    st.title(path_A_title)
-    upload_move_events_file_str = "Upload Move-Events File"
-    upload_move_events_help_str = "Dwell Events are when the EV is parked next to a charger"
-    data_load_state, ok, msg, data = upload_csv_file_from_user( upload_move_events_file_str, upload_move_events_help_str )
-
-    if ok:
-        data_load_state.write("Data Validation Successfull !!!")
-    else:
-        st.error(f"Validation failed: {msg}")
-        st.stop()
+    #############################
+    ## INPUTS DIR AND SUB DIRS ##
+    #############################
+    
+    inputs_dir = sim_dir / "inputs"
+    inputs_dir.mkdir()
+    
+    CE_class_dir = inputs_dir / "CE_class"
+    CE_class_dir.mkdir()
+    
+    charging_models_dir = inputs_dir / "charging_models"
+    charging_models_dir.mkdir()
+    
+    costs_dir = inputs_dir / "costs"
+    costs_dir.mkdir()
+    
+    itin_caches_dir_BASE_NAME = "itin_caches"
+    itin_caches_dir = inputs_dir / itin_caches_dir_BASE_NAME
+    itin_caches_dir.mkdir()
+    
+    itineraries_dir_BASE_NAME = "itineraries"
+    itineraries_dir = inputs_dir / itineraries_dir_BASE_NAME
+    itineraries_dir.mkdir()
+    
+    station_usage_dir = inputs_dir / "station_usage"
+    station_usage_dir.mkdir()
+    station_usage_LD_HPC_dir = station_usage_dir / "LD_HPC"
+    station_usage_LD_HPC_dir.mkdir()
+    
+    topology_dir_BASE_NAME = "topology"
+    topology_dir = inputs_dir / topology_dir_BASE_NAME
+    topology_dir.mkdir()
+    
+    ### TODO: After loading 'global.json', make a dir with each CE_class name in 'CE_class'.
+    ### TODO: After loading 'global.json', make a dir with each CE_class name in 'itin_caches'.
+    ### TODO: After loading 'global.json', make a dir with each CE_class name in 'itineraries'.
+    
+    ###################
+    ##  OUTPUTS DIR  ##
+    ###################
+    
+    outputs_dir = sim_dir / "outputs"
+    outputs_dir.mkdir()
+    
+    ## Files to upload or generate:
+    ##    global.json
+    ##    itinerary_initial_socs_v2.csv        (for each CE_class)
+    ##    itinerary_target_final_socs_v2.csv   (for each CE_class)
+    ##    itinerary_move_events_v2.csv         (for each CE_class)
+    ##    Files for inputs/costs
+    ##    station_usage_base.csv               (Generate??)
+    ##    station_usage_results.json           (Generate??)
+    ##    SE.csv                               (topology)
+    ##    station.csv                          (topology)
+    
+    
+    
 
 
 
@@ -169,7 +223,7 @@ def pathway_B():
     ####   Pathway B   ######
     #########################
     
-    st.title(path_B_title)
+    
     upload_dwell_events_file_str = "Upload Dwell-Events File"
     upload_dwell_events_help_str = "Dwell Events are when the EV is parked next to a charger"
     data_load_state, ok, msg, data = upload_csv_file_from_user( upload_dwell_events_file_str, upload_dwell_events_help_str )
@@ -271,10 +325,12 @@ def pathway_B():
 
 
 if st.session_state.start_mode == "A":
+    st.title(path_A_title)
     pathway_A()
     #pathway_B()
 
 elif st.session_state.start_mode == "B":
+    st.title(path_B_title)
     pathway_B()
 
 else:
