@@ -8,7 +8,12 @@ import time
 import json
 
 # Import CDM
-sys.path.insert( 1, os.path.join( "./", "libs" ) )
+libs_dir_option_1 = os.path.join( "./", "libs" )
+libs_dir_option_2 = os.path.join( "./extern/Caldera_CDM", "libs" )
+if os.path.isdir( libs_dir_option_1 ):
+    sys.path.insert( 1, libs_dir_option_1 )
+elif os.path.isdir( libs_dir_option_2 ):
+    sys.path.insert( 1, libs_dir_option_2 )
 from Caldera_CDM import CDM
 from Caldera_CDM import SA_inputs
 from Caldera_CDM import SE_type_inputs

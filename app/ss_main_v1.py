@@ -3,6 +3,7 @@ from pathlib import Path
 import uuid
 import pandas as pd
 import tempfile
+import os
 
 ##from icm import run_icm_sim
 from ui_helpers import (
@@ -67,7 +68,15 @@ elif st.session_state.start_mode == "B":
     inputs_dir = "./sims/sim_calderafleet_agent_test/inputs"
     outputs_dir = "./sims/sim_calderafleet_agent_test/outputs"
     charging_models_dir = "./sims/sim_calderafleet_agent_test/inputs/charging_models"
-    maps_dir = "./agent_itins_shared_read_only_data/map_data/vaMapCH"
+    maps_dir_option_1 = "./agent_itins_shared_read_only_data/map_data/vaMapCH"
+    maps_dir_option_2 = "../agent_itins_shared_read_only_data/map_data/vaMapCH"
+    if os.path.isdir( maps_dir_option_1 ):
+        maps_dir = maps_dir_option_1
+    elif os.path.isdir( maps_dir_option_2 ):
+        maps_dir = maps_dir_option_2
+    else:
+        maps_dir = maps_dir_option_1
+        print("ERROR: Maps dir not found.")
     maps_osrm_file_name = "us-south-latest.osrm"
     title = st.empty()
     title.title("Running Caldera_CDM...")
