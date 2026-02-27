@@ -972,24 +972,36 @@ def do_CDM_sim_with_individual_files_upload():
                                             st.write("Simulation completed.")
 
             
-            
 
 
 
+def do_prepare_OSRM_backend_maps():
+    st.title("Maps Preparation UNDER CONSTRUCTION! Goodbye.")
 
 
-path_A_title = "Run Example Agent-Itineraries Simulation with Caldera_CDM"
-path_B_title = "Exit"
+
+path_A_title = "Prepare Maps from Downloaded .osm.pbf File"
+path_B_title = "Run Example Agent-Itineraries Simulation with Caldera_CDM"
+path_C_title = "Exit"
+
+
 
 # 2) Start page buttons
 start_page_disabled_buttons = (st.session_state.page != "start")
 st.title("Choose What To Do")
-col1, col2 = st.columns(2)
+col1, col2, col3 = st.columns(3)
+
 with col1:
-    st.button(path_A_title, use_container_width=True, on_click=choose, args=("B",), disabled=start_page_disabled_buttons)
+    st.button(path_C_title, use_container_width=True, on_click=choose, args=("A",), disabled=start_page_disabled_buttons)
 
 with col2:
-    st.button(path_B_title, use_container_width=True, on_click=choose, args=("A",), disabled=start_page_disabled_buttons)
+    st.button(path_B_title, use_container_width=True, on_click=choose, args=("B",), disabled=start_page_disabled_buttons)
+
+with col3:
+    st.button(path_A_title, use_container_width=True, on_click=choose, args=("C",), disabled=start_page_disabled_buttons)
+
+
+
 
 if st.session_state.page == "start":
     st.stop()  # don't render the rest until they choose
@@ -998,10 +1010,13 @@ if st.session_state.page == "start":
 #####
 
 if st.session_state.start_mode == "A":
-    st.title("Goodbye!")
+    do_prepare_OSRM_backend_maps()
 
 elif st.session_state.start_mode == "B":
     do_CDM_sim_with_individual_files_upload()
+
+elif st.session_state.start_mode == "C":
+    st.title("Goodbye!")
 
 else:
     st.warning("No start mode selected.")
