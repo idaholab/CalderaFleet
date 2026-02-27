@@ -340,6 +340,7 @@ ENV LD_LIBRARY_PATH=/usr/local/lib:/usr/local/lib64
 COPY app/ ${WORKDIR}/app/
 COPY assets/ ${WORKDIR}/assets/
 COPY sims/ ${WORKDIR}/sims/
+COPY general_CBM/ ${WORKDIR}/general_CBM/
 EXPOSE 8501
 CMD ["/opt/conda/envs/py310/bin/streamlit", "run", "app/ss_main_v3.py", "--server.address=0.0.0.0", "--server.port=8501"]
 

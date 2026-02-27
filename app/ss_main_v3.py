@@ -26,7 +26,7 @@ from cdm_helper import (
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 LOGO_PATH = SCRIPT_DIR.parent / "assets" / "CALDERACDM_Logo_Horz.jpg"
-GENERAL_CBM_PATH = SCRIPT_DIR.parent / "example_inputs" / "CBM" / "general_CBM"
+GENERAL_CBM_PATH = SCRIPT_DIR.parent / "general_CBM"
 
 st.set_page_config(
     page_title="CalderaFleet",
