@@ -7,6 +7,9 @@ import os
 import zipfile
 import json
 import shutil
+import re
+import subprocess
+
 
 ##from icm import run_icm_sim
 from ui_helpers import (
@@ -56,6 +59,24 @@ cdm_workspace_temp_dir = st.session_state.cdm_workspace_temp_dir
 st.write("Data Uploaded to : {}".format(cdm_workspace_temp_dir))
 
 
+
+
+##############################################
+# Determine the pre-mounted maps data folder #
+# (either mounted in the docker container or #
+# located one level up from the CalderaFleet #
+# directory when in development mode)        #
+##############################################
+
+maps_dir_option_1 = "./mounted_maps_data_directory"
+maps_dir_option_2 = "../agent_itins_shared_read_only_data/map_data/vaMapCH"
+if os.path.isdir( maps_dir_option_1 ):
+    maps_dir = maps_dir_option_1
+elif os.path.isdir( maps_dir_option_2 ):
+    maps_dir = maps_dir_option_2
+else:
+    maps_dir = maps_dir_option_1
+    print("ERROR: Maps dir not found.")
 
 
 
@@ -899,26 +920,7 @@ def do_CDM_sim_with_individual_files_upload():
                                     for path in Path(cdm_workspace_temp_dir).rglob("*"):
                                         st.text(path.relative_to(cdm_workspace_temp_dir))
                                     st.title("Above are the files!")
-                        
 
-                                    ##############################################
-                                    # Determine the pre-mounted maps data folder #
-                                    # (either mounted in the docker container or #
-                                    # located one level up from the CalderaFleet #
-                                    # directory when in development mode)        #
-                                    ##############################################
-
-                                    maps_dir_option_1 = "./agent_itins_shared_read_only_data/map_data/vaMapCH"
-                                    maps_dir_option_2 = "../agent_itins_shared_read_only_data/map_data/vaMapCH"
-                                    if os.path.isdir( maps_dir_option_1 ):
-                                        maps_dir = maps_dir_option_1
-                                    elif os.path.isdir( maps_dir_option_2 ):
-                                        maps_dir = maps_dir_option_2
-                                    else:
-                                        maps_dir = maps_dir_option_1
-                                        print("ERROR: Maps dir not found.")
-                                    
-                                    
                                     ####################################################################
                                     # Look at all the possible base-names in the maps directory        #
                                     # and put these as options into a drop-down for the user to select #
@@ -976,7 +978,162 @@ def do_CDM_sim_with_individual_files_upload():
 
 
 def do_prepare_OSRM_backend_maps():
-    st.title("Maps Preparation UNDER CONSTRUCTION! Goodbye.")
+    st.title("")
+    st.write(
+        "Please download an Open Street Maps '.osm.pbf' file from http://download.geofabrik.de/ " + \
+        "and then place in the mounted maps directory."
+    )
+    if st.button("Refresh dropdown"):
+        pass
+    st.write("Please select the '.osm.pbf' you wish to process from the dropdown:")
+
+    ## Loading all the map options from the maps folder and put here.
+    osmpbf_options_set = set()
+    for fnam in os.listdir(maps_dir):
+        full_path = os.path.join(maps_dir, fnam)
+        ##st.write(full_path)
+        if os.path.isfile(full_path):
+            if( full_path[-8:] == ".osm.pbf" ):
+                osmpbf_options_set.add(fnam)
+    no_selection_str = "** None Available **"
+    if( len(osmpbf_options_set) == 0 ):
+        osmpbf_options = [no_selection_str]
+    else:
+        osmpbf_options = list(osmpbf_options_set)
+
+    ## Making a selection box for the user to select the map option.
+    osmpbf_file_name = st.selectbox(
+        "Select an .osm.pbf file:",
+        osmpbf_options,
+        index=0  # default index
+    )
+    
+    if( osmpbf_file_name != no_selection_str ):
+        ### Move forward from here.
+        st.write("File selected: ",osmpbf_file_name)
+
+        if st.button("Select File"):
+            st.session_state.osmpbf_file_name = osmpbf_file_name
+        
+        if "osmpbf_file_name" in st.session_state:
+            
+            st.write("Please specify the minimum and maximum Latitude and Longitude box that contains "+ \
+                     "the area of interest (where the itineraries will travel), and fully contained within '"+osmpbf_file_name+"'.")
+
+            # Four numeric text boxes (actually numeric inputs)
+            lat_min = st.number_input("Enter MINIMUM Latitude (horizontal line furthest South). Enter number between -179 and 179.", min_value=-179.1, max_value=179.1, value=0.0, step=0.001, format="%.3f")
+            lat_max = st.number_input("Enter MAXIMUM Latitude (horizontal line furthest North). Enter number between -179 and 179.", min_value=-179.1, max_value=179.1, value=0.0, step=0.001, format="%.3f")
+            lon_min = st.number_input("Enter MINIMUM Longitude (vertical line furthest West). Enter number between -179.999 and 180.000.", min_value=-179.999, max_value=180.000, value=0.0, step=0.001, format="%.3f")
+            lon_max = st.number_input("Enter MAXIMUM Longitude (vertical line furthest East). Enter number between -179.999 and 180.000.", min_value=-179.999, max_value=180.000, value=0.0, step=0.001, format="%.3f")
+
+            st.write("Please enter a name for this region box (one word, no spaces, only alphanumerica and underscores, but the first character must be a letter):")
+            region_name = st.text_input("Name for region")
+            
+            if( lat_min < lat_max and lon_min < lon_max ):
+                st.session_state.lat_min_str = str(lat_min)
+                st.session_state.lat_max_str = str(lat_max)
+                st.session_state.lon_min_str = str(lon_min)
+                st.session_state.lon_max_str = str(lon_max)
+                st.success("✅  Valid latitude and longitude limits.")
+            else:
+                st.error("ERROR: Maximum latitude must be greater than minimum latitude, and maximum longitude must be greater than minimum longitude.")
+                if "lat_min_str" in st.session_state:
+                    del st.session_state["lat_min_str"]
+                if "lat_max_str" in st.session_state:
+                    del st.session_state["lat_max_str"]
+                if "lon_min_str" in st.session_state:
+                    del st.session_state["lon_min_str"]
+                if "lon_max_str" in st.session_state:
+                    del st.session_state["lon_max_str"]
+            
+            pattern = r"^[A-Za-z][A-Za-z0-9_]*$"
+            if region_name:
+                if re.match(pattern, region_name):
+                    st.success("Valid name ✅")
+                    st.session_state.region_name = region_name
+                else:
+                    st.error(
+                        "Invalid region name. Use only letters, numbers, and underscores.\n"
+                        "Must start with a letter and cannot contain spaces."
+                    )
+                    if "region_name" in st.session_state:
+                        del st.session_state["region_name"]
+            
+            
+        
+            if( "region_name" in st.session_state \
+                        and "lat_min_str" in st.session_state \
+                        and "lat_max_str" in st.session_state \
+                        and "lon_min_str" in st.session_state \
+                        and "lon_max_str" in st.session_state ):
+                
+                if st.button("Next"):
+                    st.session_state.done_with_region_box_and_name = True
+                
+                if( "done_with_region_box_and_name" in st.session_state ):
+                    
+                    st.write("Running the commands to generate the maps data...")
+                    
+                    ###
+                    ### Ok, now run the commands to generate the maps data.
+                    ###
+
+                    ## Running from within the Docker container:
+                    path_to_maps_folder = maps_dir
+                    path_to_osrm_vehicle_profiles_folder = "/app/CalderaFleet/osrm-backend/profiles"
+                    osrm_vehicle_profile_filename = "car.lua"
+                    original_osm_pbf_file_name = st.session_state.osmpbf_file_name
+                    new_map_base_name = st.session_state.region_name
+
+                    full_path_to_new_osm_base_name = str( Path(path_to_maps_folder) / new_map_base_name )
+                    full_path_to_original_osm_pbf_file = str( Path(path_to_maps_folder) / original_osm_pbf_file_name )
+                    full_path_to_osrm_vehicle_profile_file = str( Path(path_to_osrm_vehicle_profiles_folder) / osrm_vehicle_profile_filename )
+
+                    print("")
+                    print("")
+                    print(" path_to_maps_folder:                      ", path_to_maps_folder )
+                    print(" path_to_osrm_vehicle_profiles_folder:     ", path_to_osrm_vehicle_profiles_folder )
+                    print(" osrm_vehicle_profile_filename:            ", osrm_vehicle_profile_filename )
+                    print(" original_osm_pbf_file_name:               ", original_osm_pbf_file_name )
+                    print(" new_map_base_name:                        ", new_map_base_name )
+                    print("")
+                    print("")
+
+                    ## Run:     osmium extract -b -123.1,49.2,-122.5,49.3 -o output.osm input.osm.pbf
+                    ## Run:     osrm-extract path/to/virginia-latest.osm -p path/to/osrm-backend/profiles/car.lua
+                    ## Run:     osrm-contract "path/to/virginia-latest"
+                    minmaxlonlat_parameter_string = str(lon_min)+","+str(lat_min)+","+str(lon_max)+","+str(lat_max)
+
+                    command1 = ["osmium", "extract", "-b", minmaxlonlat_parameter_string, "-o", full_path_to_new_osm_base_name+".osm", full_path_to_original_osm_pbf_file]
+                    command2 = ["osrm-extract",full_path_to_new_osm_base_name+".osm","-p",full_path_to_osrm_vehicle_profile_file]
+                    command3 = ["osrm-contract","\""+full_path_to_new_osm_base_name+"\""]
+
+                    print( " ".join(command1) )
+                    result1 = subprocess.run(command1)
+
+                    print( " ".join(command2) )
+                    result2 = subprocess.run(command2)
+
+                    print( " ".join(command3) )
+                    result3 = subprocess.run(command3)
+
+                    #####
+                    ### Making the utah.osrm.valid_square.json file
+                    #####
+                    valid_square_dict = dict({
+                        "long_min": lon_min,
+                        "long_max": lon_max,
+                        "lat_min": lat_min,
+                        "lat_max": lat_max,
+                        "comment": new_map_base_name+".osm"
+                    })
+                    json_path = Path(path_to_maps_folder) / str(new_map_base_name+".osrm.valid_square.json")
+                    with open(json_path, "w") as f:
+                        json.dump(valid_square_dict, f, indent=4)
+
+                    st.write("Done.")
+                
+                
 
 
 
@@ -985,20 +1142,19 @@ path_B_title = "Run Example Agent-Itineraries Simulation with Caldera_CDM"
 path_C_title = "Exit"
 
 
-
 # 2) Start page buttons
 start_page_disabled_buttons = (st.session_state.page != "start")
 st.title("Choose What To Do")
 col1, col2, col3 = st.columns(3)
 
 with col1:
-    st.button(path_C_title, use_container_width=True, on_click=choose, args=("A",), disabled=start_page_disabled_buttons)
+    st.button(path_A_title, use_container_width=True, on_click=choose, args=("A",), disabled=start_page_disabled_buttons)
 
 with col2:
     st.button(path_B_title, use_container_width=True, on_click=choose, args=("B",), disabled=start_page_disabled_buttons)
 
 with col3:
-    st.button(path_A_title, use_container_width=True, on_click=choose, args=("C",), disabled=start_page_disabled_buttons)
+    st.button(path_C_title, use_container_width=True, on_click=choose, args=("C",), disabled=start_page_disabled_buttons)
 
 
 

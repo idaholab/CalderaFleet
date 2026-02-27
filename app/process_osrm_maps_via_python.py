@@ -65,7 +65,7 @@ print("")
 ###
 
 ## Running from within the Docker container:
-path_to_maps_folder = "/app/CalderaFleet/agent_itins_shared_read_only_data/map_data/vaMapCH"   ### <---- Should be the mounted directory
+path_to_maps_folder = "/app/CalderaFleet/mounted_maps_data_directory"   ### <---- Should be the mounted directory
 path_to_osrm_vehicle_profiles_folder = "/app/CalderaFleet/osrm-backend/profiles"
 osrm_vehicle_profile_filename = "car.lua"
 original_osm_pbf_file_name = "us-west-260224.osm.pbf"   ### <---- Ultimately will be input from the user 

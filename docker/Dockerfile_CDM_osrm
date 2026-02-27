@@ -282,7 +282,8 @@ RUN apt-get install -y --no-install-recommends \
     libboost-all-dev \
     ca-certificates \
     osmium-tool \
-    wget
+    wget \
+    vim
 RUN rm -rf /var/lib/apt/lists/*
 
 
@@ -340,7 +341,7 @@ COPY app/ ${WORKDIR}/app/
 COPY assets/ ${WORKDIR}/assets/
 COPY sims/ ${WORKDIR}/sims/
 EXPOSE 8501
-CMD ["/opt/conda/envs/py310/bin/streamlit", "run", "app/ss_main_v1.py", "--server.address=0.0.0.0", "--server.port=8501"]
+CMD ["/opt/conda/envs/py310/bin/streamlit", "run", "app/ss_main_v3.py", "--server.address=0.0.0.0", "--server.port=8501"]
 
 
 

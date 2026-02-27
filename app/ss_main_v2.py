@@ -124,7 +124,7 @@ elif st.session_state.start_mode == "B":
         # directory when in development mode)        #
         ##############################################
 
-        maps_dir_option_1 = "./agent_itins_shared_read_only_data/map_data/vaMapCH"
+        maps_dir_option_1 = "./mounted_maps_data_directory"
         maps_dir_option_2 = "../agent_itins_shared_read_only_data/map_data/vaMapCH"
         if os.path.isdir( maps_dir_option_1 ):
             maps_dir = maps_dir_option_1
