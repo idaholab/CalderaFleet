@@ -9,8 +9,6 @@ import json
 import shutil
 import re
 import subprocess
-
-
 ##from icm import run_icm_sim
 from ui_helpers import (
     ensure_run_dir,
@@ -37,15 +35,40 @@ st.set_page_config(
 inject_button_styles()
 render_logo(LOGO_PATH)
 
+
+# st.text("------------")
+# st.text("st.session_state keys right now, at the top of the script:")
+# session_state_keys = list(st.session_state.keys())
+# session_state_keys.sort()
+# for key in session_state_keys:
+#     st.text(key)
+# st.text("------------")
+
+
+
 # 1) Initialize your "route" once
 if "start_mode" not in st.session_state:
-    st.session_state.start_mode = None   # or "a"/"b"
+    st.session_state.start_mode = "START"
 if "page" not in st.session_state:
-    st.session_state.page = "start"      # "start" | "main"
+    st.session_state.page = "start"
+if "file_uploader_dict" not in st.session_state:
+    st.session_state.file_uploader_dict = dict()
 
-def choose(mode: str):
-    st.session_state.start_mode = mode
-    st.session_state.page = "main"
+
+
+
+
+######
+######
+######
+######
+######
+######
+def reset_app():
+    for key in list(st.session_state.keys()):
+        del st.session_state[key]
+
+
 
 
 #################################################################
@@ -92,8 +115,10 @@ def do_file_upload( instruction_to_user,
                     save_dir,
                     type_file_ext_without_dot ):
     
-    st.title("Upload file '"+name_of_file_to_upload+"'")
+    file_upload_key = (instruction_to_user,name_of_file_to_upload,save_dir,type_file_ext_without_dot)
+    uploaded_file_path = os.path.join(save_dir, name_of_file_to_upload)
     
+    st.title("Upload file '"+name_of_file_to_upload+"'")
     os.makedirs(save_dir, exist_ok=True)
     
     ###################
@@ -104,13 +129,25 @@ def do_file_upload( instruction_to_user,
         type=type_file_ext_without_dot
     )
     
+    ## Message showing the current uploaded file
     if uploaded_file is not None:
+        st.success( "Uploaded file:  "+str(uploaded_file.name) )
         # Save uploaded file to where it goes.
-        uploaded_file_path = os.path.join(save_dir, name_of_file_to_upload)
         with open(uploaded_file_path, "wb") as f:
             f.write(uploaded_file.getbuffer())
+    else:
+        st.error( "Uploaded file:  "+str(None) )
+    
+    # Button for the user to acknowledge that this is the file they wanted to upload.
+    if st.button("Done Uploading File",key=str(file_upload_key), disabled=(uploaded_file is None)):
+        if uploaded_file is not None:
+            st.session_state.file_uploader_dict[file_upload_key] = uploaded_file.getvalue()
+    
+    # If the user successfully uploaded and acknowledged it, then we return true.
+    if( file_upload_key in st.session_state.file_uploader_dict ):
         return True
     
+    # Otherwise we return false.
     return False
 
 
@@ -973,10 +1010,16 @@ def do_CDM_sim_with_individual_files_upload():
                                             
                                             st.write("Simulation completed.")
 
-            
+                                            if( st.button("🔄 Start Over", on_click=reset_app) ):
+                                                st.rerun()
 
 
-
+######
+######
+######
+######
+######
+######
 def do_prepare_OSRM_backend_maps():
     st.title("")
     st.write(
@@ -1132,47 +1175,91 @@ def do_prepare_OSRM_backend_maps():
                         json.dump(valid_square_dict, f, indent=4)
 
                     st.write("Done.")
+                    
+                    if( st.button("🔄 Start Over", on_click=reset_app) ):
+                        st.rerun()
                 
-                
+
+######
+######
+######
+######
+######
+######
+def choose(mode: str):
+    st.session_state.start_mode = mode
+    st.session_state.page = "main"
 
 
 
-path_A_title = "Prepare Maps from Downloaded .osm.pbf File"
-path_B_title = "Run Example Agent-Itineraries Simulation with Caldera_CDM"
-path_C_title = "Exit"
 
+
+###                      ###
+###                      ###
+###        ######        ###
+###      ###    ###      ###
+############    ############
+############    ############
+###      ###    ###      ###
+###        ######        ###
+###                      ###
+###                      ###
+
+
+
+
+
+path_MAPS_title = "Prepare Maps from Downloaded .osm.pbf File"
+path_AGENTITIN_title = "Run Example Agent-Itineraries Simulation with Caldera_CDM"
+path_ICM_title = "Run Caldera_ICM Power Profile Analysis"
+path_BESS_title = "Run Battery Storage System Analysis"
+path_EXIT_title = "Exit"
 
 # 2) Start page buttons
 start_page_disabled_buttons = (st.session_state.page != "start")
 st.title("Choose What To Do")
-col1, col2, col3 = st.columns(3)
+col_MAPS, col_AGENTITIN, col_ICM, col_BESS, col_EXIT = st.columns(5)
 
-with col1:
-    st.button(path_A_title, use_container_width=True, on_click=choose, args=("A",), disabled=start_page_disabled_buttons)
+with col_MAPS:
+    st.button(path_MAPS_title, use_container_width=True, on_click=choose, args=("MAPS",), disabled=start_page_disabled_buttons)
 
-with col2:
-    st.button(path_B_title, use_container_width=True, on_click=choose, args=("B",), disabled=start_page_disabled_buttons)
+with col_AGENTITIN:
+    st.button(path_AGENTITIN_title, use_container_width=True, on_click=choose, args=("AGENTITIN",), disabled=start_page_disabled_buttons)
 
-with col3:
-    st.button(path_C_title, use_container_width=True, on_click=choose, args=("C",), disabled=start_page_disabled_buttons)
+with col_ICM:
+    st.button(path_ICM_title, use_container_width=True, on_click=choose, args=("ICM",), disabled=start_page_disabled_buttons)
+    
+with col_BESS:
+    st.button(path_BESS_title, use_container_width=True, on_click=choose, args=("BESS",), disabled=start_page_disabled_buttons)
+
+with col_EXIT:
+    st.button(path_EXIT_title, use_container_width=True, on_click=choose, args=("EXIT",), disabled=start_page_disabled_buttons)
 
 
 
-
-if st.session_state.page == "start":
+if st.session_state.start_mode == "START":
     st.stop()  # don't render the rest until they choose
 
-#####
-#####
-
-if st.session_state.start_mode == "A":
+elif st.session_state.start_mode == "MAPS":
     do_prepare_OSRM_backend_maps()
 
-elif st.session_state.start_mode == "B":
+elif st.session_state.start_mode == "AGENTITIN":
     do_CDM_sim_with_individual_files_upload()
 
-elif st.session_state.start_mode == "C":
+elif st.session_state.start_mode == "ICM":
+    st.title("ICM button UNDER CONSTRUCTION. Goodbye!")
+    st.info("You may now close this browser tab.")
+    st.stop()
+
+elif st.session_state.start_mode == "BESS":
+    st.title("BESS button UNDER CONSTRUCTION. Goodbye!")
+    st.info("You may now close this browser tab.")
+    st.stop()
+
+elif st.session_state.start_mode == "EXIT":
     st.title("Goodbye!")
+    st.info("You may now close this browser tab.")
+    st.stop()
 
 else:
     st.warning("No start mode selected.")
