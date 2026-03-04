@@ -2,6 +2,7 @@ import streamlit as st
 from pathlib import Path
 import uuid
 import pandas as pd
+#import matplotlib.pyplot as plt
 
 from icm import run_icm_sim
 from ui_helpers import (
@@ -13,36 +14,57 @@ from ui_helpers import (
     upload_csv_section,
 )
 
+def flat_price_fun(strategy, df, strategy_config):
+    price = strategy_config[strategy]["flat_price"]
+    total_cost = (df[strategy].sum() / 60) * price
+    return total_cost
+
+def TOU_price_fun(strategy, df, strategy_config):     
+    peak_wraps_midnight = strategy_config[strategy]["wraps_midnight"]
+    win_start = strategy_config[strategy]["win_start"]
+    win_end   = strategy_config[strategy]["win_end"]
+
+    if not peak_wraps_midnight:
+        off_peak_start = win_end - 24
+        off_peak_end = win_start
+    else:
+        off_peak_start = win_end
+        off_peak_end   = win_start
+
+    if not peak_wraps_midnight:
+        p_start = off_peak_end
+        p_end = off_peak_start
+        mask1 = df["sim_time_hours"] >= p_start
+        mask2 =  df["sim_time_hours"] < p_end
+        peak_df = df[mask1 & mask2]
+        off_peak_df = df[~(mask1 & mask2)]
+    else:
+        op_start = off_peak_start
+        op_end = off_peak_end
+        mask1 = df["sim_time_hours"] >= op_start
+        mask2 =  df["sim_time_hours"] < op_end
+        off_peak_df = df[ mask1 & mask2]
+        peak_df = df[~(mask1 & mask2)]
+
+    peak_cost = (peak_df[strategy].sum() / 60) * strategy_config[strategy]["peak_price"]
+    off_peak_cost = (off_peak_df[strategy].sum() / 60) * strategy_config[strategy]["offpeak_price"]
+    weighted_cost = (peak_cost * len(peak_df) + off_peak_cost * len(off_peak_df)) / (len(peak_df) + len(off_peak_df))
+
+    return weighted_cost        
 
 def calculate_electricity_price(df, scenarios, strategy_config):
-
-    def flat_price(strategy, df, strategy_config):
-        price = strategy_config[strategy]["flat_price"]
-        total_cost = (df[strategy].sum() / 60) * price
-        return total_cost
-
-    def TOU_price(strategy, df, strategy_config):
-              
-        peak_wraps_midnight = strategy_config[strategy]["wraps_midnight"]
-        win_start = strategy_config[strategy]["win_start"]
-        win_end   = strategy_config[strategy]["win_end"]
-
-        if not peak_wraps_midnight:
-            off_peak_start = win_end - 24
-            off_peak_end = win_start
-        else:
-            off_peak_start = win_end
-            off_peak_end   = win_start
-        
 
     price_result = {}
 
     for scenario in scenarios:
         if scenario == "Uncontrolled" or scenario == "Random Start":
-            price_result[scenario] = flat_price("Uncontrolled", df, strategy_config)
+            print(scenario)
+            print(df.head())
+            print(strategy_config)
+            price_result[scenario] = flat_price_fun(scenario, df, strategy_config)
 
-        #elif scenario == "Time of Use Immediate" or scenario == "Time of Use Random":
-        #    price_result[scenario] = TOU_price("Uncontrolled", df, strategy_config)
+        elif scenario == "Time of Use Immediate" or scenario == "Time of Use Random":
+            price_result[scenario] = TOU_price_fun(scenario, df, strategy_config)
 
     print(price_result)
     return price_result
@@ -208,6 +230,8 @@ for strategy in scenarios:
         strategy_config[strategy]["wraps_midnight"] = wraps_midnight
         strategy_config[strategy]["win_start"] = win_start
         strategy_config[strategy]["win_end"] = win_end
+        strategy_config[strategy]["peak_price"] = peak_price
+        strategy_config[strategy]["offpeak_price"] = offpeak_price
     elif strategy == "Random Start":
         strategy_config[strategy]["flat_price"] = flat_price
         strategy_config[strategy]["random_seed"] = random_seed
@@ -246,11 +270,29 @@ show_optional_dataframe(
 
 price_result = calculate_electricity_price(plot_df, scenarios, strategy_config)
 
+
 st.subheader("Total Electricity Cost by Control Strategy")
 
-for strategy, cost in price_result.items():
-    st.metric(
-        label=strategy,
-        value=f"${cost:,.2f}"
-    )
+# Create 4 columns
+cols = st.columns(4)
+
+for i, (strategy, cost) in enumerate(price_result.items()):
+    with cols[i % 4]:
+        st.metric(
+            label=strategy,
+            value=f"${cost:,.2f}"
+        )
+
+st.subheader("Electricity Cost Comparison")
+
+cost_df = pd.DataFrame.from_dict(
+    price_result,
+    orient="index",
+    columns=["Total Cost ($)"]
+)
+
+col_left, col_mid, col_right = st.columns([2, 2, 2])
+
+with col_mid:
+    st.bar_chart(cost_df)
 
