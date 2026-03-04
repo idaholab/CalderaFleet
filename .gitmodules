@@ -7,3 +7,6 @@
 [submodule "extern/osrm-backend"]
 	path = extern/osrm-backend
 	url = https://github.com/Project-OSRM/osrm-backend.git
+[submodule "extern/CalderaBESS"]
+	path = extern/CalderaBESS
+	url = https://github.inl.gov/Caldera/CalderaBESS.git
