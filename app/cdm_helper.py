@@ -145,7 +145,7 @@ def run_CDM_test_run( inputs_dir,
     ## ----------------------
     n_days_to_process = 9
     WRITE_USER_READABLE_ITINERARIES_TO_FILE_BEFORE_SIM = False
-    WRITE_USER_READABLE_ITINERARIES_TO_FILE_AFTER_SIM = True
+    WRITE_USER_READABLE_ITINERARIES_TO_FILE_AFTER_SIM = False
     CDM.run_agent_itineraries_simulation( CDM_obj,
                                           inputs_dir,
                                           outputs_dir,

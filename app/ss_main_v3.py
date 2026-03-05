@@ -9,7 +9,7 @@ import json
 import shutil
 import re
 import subprocess
-##from icm import run_icm_sim
+#from icm import run_icm_sim
 from ui_helpers import (
     ensure_run_dir,
     inject_button_styles,
@@ -53,22 +53,8 @@ if "page" not in st.session_state:
     st.session_state.page = "start"
 if "file_uploader_dict" not in st.session_state:
     st.session_state.file_uploader_dict = dict()
-
-
-
-
-
-######
-######
-######
-######
-######
-######
-def reset_app():
-    for key in list(st.session_state.keys()):
-        del st.session_state[key]
-
-
+if "user_working_files_set" not in st.session_state:
+    st.session_state.user_working_files_set = set()
 
 
 #################################################################
@@ -80,8 +66,6 @@ if "cdm_workspace_temp_dir" not in st.session_state:
 cdm_workspace_temp_dir = st.session_state.cdm_workspace_temp_dir
 
 st.write("Data Uploaded to : {}".format(cdm_workspace_temp_dir))
-
-
 
 
 ##############################################
@@ -102,6 +86,28 @@ else:
     print("ERROR: Maps dir not found.")
 
 
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+def back_to_start_of_app():
+    keys_that_persist = set([
+        "user_working_files_set",
+        "cdm_workspace_temp_dir",
+        "cdm_workspace_temp_dir_obj"
+    ])
+    for key in list(st.session_state.keys()):
+        if( not (key in keys_that_persist) ):
+            del st.session_state[key]
 
 
 ######
@@ -139,12 +145,13 @@ def do_file_upload( instruction_to_user,
         st.error( "Uploaded file:  "+str(None) )
     
     # Button for the user to acknowledge that this is the file they wanted to upload.
-    if st.button("Done Uploading File",key=str(file_upload_key), disabled=(uploaded_file is None)):
+    if st.button("Verify Selection",key=str(file_upload_key), disabled=(uploaded_file is None)):
         if uploaded_file is not None:
             st.session_state.file_uploader_dict[file_upload_key] = uploaded_file.getvalue()
     
     # If the user successfully uploaded and acknowledged it, then we return true.
     if( file_upload_key in st.session_state.file_uploader_dict ):
+        st.session_state.user_working_files_set.add(str(uploaded_file_path))
         return True
     
     # Otherwise we return false.
@@ -773,6 +780,50 @@ def generate_CE_class_folders( inputs_dir ):
 
 
 
+######
+######
+######
+######
+def generate_user_available_maps_set():
+    
+    map_options_set = set()
+    full_path_map_options_set = set()
+    for fnam in os.listdir(maps_dir):
+        full_path = os.path.join(maps_dir, fnam)
+        if os.path.isfile(full_path):
+            print(fnam)
+            base1, ext1 = os.path.splitext(fnam)
+            base2, ext2 = os.path.splitext(base1)
+            if( ext2 == ".osrm" ):
+                map_options_set.add(base1)
+                full_path_map_options_set.add( os.path.join(maps_dir, base1)+"*" )
+    return map_options_set, full_path_map_options_set
+    
+
+
+
+######
+######
+######
+######
+def generate_user_available_osm_pbf_set():
+    osmpbf_options_set = set()
+    full_path_osmpbf_options_set = set()
+    for fnam in os.listdir(maps_dir):
+        full_path = os.path.join(maps_dir, fnam)
+        ##st.write(full_path)
+        if os.path.isfile(full_path):
+            if( full_path[-8:] == ".osm.pbf" ):
+                osmpbf_options_set.add(fnam)
+                full_path_osmpbf_options_set.add( full_path )
+    return osmpbf_options_set, full_path_osmpbf_options_set
+
+
+
+
+
+
+
 
 ######
 ######
@@ -952,11 +1003,11 @@ def do_CDM_sim_with_individual_files_upload():
                                     # Generate the station usage files
                                     create_station_usage_files( inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map )
 
-                                    # Show extracted file structure
-                                    st.subheader("Uploaded files")
-                                    for path in Path(cdm_workspace_temp_dir).rglob("*"):
-                                        st.text(path.relative_to(cdm_workspace_temp_dir))
-                                    st.title("Above are the files!")
+                                    # # Show extracted file structure
+                                    # st.subheader("Uploaded files")
+                                    # for path in Path(cdm_workspace_temp_dir).rglob("*"):
+                                    #     st.text(path.relative_to(cdm_workspace_temp_dir))
+                                    # st.title("Above are the files!")
 
                                     ####################################################################
                                     # Look at all the possible base-names in the maps directory        #
@@ -966,15 +1017,7 @@ def do_CDM_sim_with_individual_files_upload():
                                     st.write("Select a map")
 
                                     ## Loading all the map options from the maps folder and put here.
-                                    map_options_set = set()
-                                    for fnam in os.listdir(maps_dir):
-                                        full_path = os.path.join(maps_dir, fnam)
-                                        if os.path.isfile(full_path):
-                                            print(fnam)
-                                            base1, ext1 = os.path.splitext(fnam)
-                                            base2, ext2 = os.path.splitext(base1)
-                                            if( ext2 == ".osrm" ):
-                                                map_options_set.add(base1)
+                                    map_options_set, full_path_map_options_set = generate_user_available_maps_set()
                                     #map_options = ["us-south-latest.osrm", "hello.osrm", "starwars.osrm"]
                                     map_options = list(map_options_set)
                                     
@@ -1008,10 +1051,21 @@ def do_CDM_sim_with_individual_files_upload():
                                                               maps_dir,
                                                               maps_osrm_name )
                                             
+                                            # Loop over the new files in the outputs dir to add them to "st.session_state.user_working_files_set.add(uploaded_file_path)"
+                                            for fnam in os.listdir(outputs_dir):
+                                                full_path = os.path.join(outputs_dir, fnam)
+                                                st.session_state.user_working_files_set.add(full_path)
+                                            
                                             st.write("Simulation completed.")
 
-                                            if( st.button("🔄 Start Over", on_click=reset_app) ):
+                                            if( st.button("🔄 Start Over", on_click=back_to_start_of_app) ):
                                                 st.rerun()
+
+
+
+
+
+
 
 
 ######
@@ -1031,13 +1085,7 @@ def do_prepare_OSRM_backend_maps():
     st.write("Please select the '.osm.pbf' you wish to process from the dropdown:")
 
     ## Loading all the map options from the maps folder and put here.
-    osmpbf_options_set = set()
-    for fnam in os.listdir(maps_dir):
-        full_path = os.path.join(maps_dir, fnam)
-        ##st.write(full_path)
-        if os.path.isfile(full_path):
-            if( full_path[-8:] == ".osm.pbf" ):
-                osmpbf_options_set.add(fnam)
+    osmpbf_options_set, full_path_osmpbf_options_set = generate_user_available_osm_pbf_set()
     no_selection_str = "** None Available **"
     if( len(osmpbf_options_set) == 0 ):
         osmpbf_options = [no_selection_str]
@@ -1176,9 +1224,68 @@ def do_prepare_OSRM_backend_maps():
 
                     st.write("Done.")
                     
-                    if( st.button("🔄 Start Over", on_click=reset_app) ):
+                    if( st.button("🔄 Start Over", on_click=back_to_start_of_app) ):
                         st.rerun()
                 
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+def do_ICM_power_profile_analysis():
+    
+    # data_load_state = st.text("Validating Data")
+    # try:
+    #     CE_data = load_csv(CE_uploaded_path)
+    #     SE_data = load_csv(SE_uploaded_path)
+    # except Exception as exc:
+    #     st.error(f"Validation failed: {exc}")
+    #     st.stop()
+    # 
+    # icm_scenarios = st.multiselect(
+    #     "Select scenarios to run",
+    #     ["Uncontrolled", "Time of Use Immediate", "Time of Use Random", "Random Start"],
+    #     default=["Uncontrolled"],
+    # )
+    # 
+    # icm_strategy_config = {}
+    # for icm_strategy in icm_scenarios:
+    #     icm_strategy_config[icm_strategy] = {}
+    #     if icm_strategy == "Uncontrolled":
+    #         icm_strategy_config[icm_strategy]["flat_price"] = flat_price
+    #     elif icm_strategy == "Time of Use Immediate" or icm_strategy == "Time of Use Random":
+    #         icm_strategy_config[icm_strategy]["wraps_midnight"] = wraps_midnight
+    #         icm_strategy_config[icm_strategy]["win_start"] = win_start
+    #         icm_strategy_config[icm_strategy]["win_end"] = win_end
+    #     elif icm_strategy == "Random Start":
+    #         icm_strategy_config[icm_strategy]["flat_price"] = flat_price
+    #         icm_strategy_config[icm_strategy]["random_seed"] = random_seed
+    # 
+    # for icm_strategy in icm_scenarios:
+    #     df = run_icm_sim(CE_data, SE_data, icm_strategy, icm_strategy_config[icm_strategy])
+
+    st.title("ICM_power_profile_analysis button UNDER CONSTRUCTION!")
+    if( st.button("🔄 Start Over", on_click=back_to_start_of_app) ):
+        st.rerun()
+
+
+def do_BESS_analysis():
+    st.title("BESS button UNDER CONSTRUCTION!")
+    if( st.button("🔄 Start Over", on_click=back_to_start_of_app) ):
+        st.rerun()
+
+
+
+
+
 
 ######
 ######
@@ -1205,17 +1312,33 @@ def choose(mode: str):
 ###                      ###
 ###                      ###
 
+st.subheader("User Files List")
+with st.container(height=150):  # height in pixels
+    items_list = list(st.session_state.user_working_files_set)
+    items_list.sort()
+    for item in items_list:
+        st.write(item)
 
-
-
+st.subheader("User Maps List")
+with st.container(height=150):  # height in pixels
+    items_list = []
+    osmpbf_options_set, full_path_osmpbf_options_set = generate_user_available_osm_pbf_set()
+    map_options_set, full_path_map_options_set = generate_user_available_maps_set()
+    for item in full_path_osmpbf_options_set:
+        items_list.append(item)
+    for item in full_path_map_options_set:
+        items_list.append(item)
+    items_list.sort()
+    for item in items_list:
+        st.write(item)
 
 path_MAPS_title = "Prepare Maps from Downloaded .osm.pbf File"
-path_AGENTITIN_title = "Run Example Agent-Itineraries Simulation with Caldera_CDM"
+path_AGENTITIN_title = "Run Caldera_CDM Agent-Itineraries Simulation"
 path_ICM_title = "Run Caldera_ICM Power Profile Analysis"
 path_BESS_title = "Run Battery Storage System Analysis"
 path_EXIT_title = "Exit"
 
-# 2) Start page buttons
+# Start page buttons
 start_page_disabled_buttons = (st.session_state.page != "start")
 st.title("Choose What To Do")
 col_MAPS, col_AGENTITIN, col_ICM, col_BESS, col_EXIT = st.columns(5)
@@ -1237,6 +1360,7 @@ with col_EXIT:
 
 
 
+
 if st.session_state.start_mode == "START":
     st.stop()  # don't render the rest until they choose
 
@@ -1247,15 +1371,11 @@ elif st.session_state.start_mode == "AGENTITIN":
     do_CDM_sim_with_individual_files_upload()
 
 elif st.session_state.start_mode == "ICM":
-    st.title("ICM button UNDER CONSTRUCTION. Goodbye!")
-    st.info("You may now close this browser tab.")
-    st.stop()
+    do_ICM_power_profile_analysis()
 
 elif st.session_state.start_mode == "BESS":
-    st.title("BESS button UNDER CONSTRUCTION. Goodbye!")
-    st.info("You may now close this browser tab.")
-    st.stop()
-
+    do_BESS_analysis()
+    
 elif st.session_state.start_mode == "EXIT":
     st.title("Goodbye!")
     st.info("You may now close this browser tab.")
