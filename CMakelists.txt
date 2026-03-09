@@ -94,3 +94,14 @@ SET(INSTALL_DIR ${PROJECT_SOURCE_DIR}/libs)
 set(CMAKE_INSTALL_PREFIX ${INSTALL_DIR})
 
 add_subdirectory(extern/Caldera_ICM)
+add_subdirectory(extern/CalderaBESS)
+
+install(
+  DIRECTORY "${CMAKE_SOURCE_DIR}/extern/CalderaBESS/src/Helpers"
+  DESTINATION "BESS"
+)
+
+install(
+  DIRECTORY "${CMAKE_SOURCE_DIR}/extern/CalderaBESS/EC_bat_params"
+  DESTINATION "BESS"
+)

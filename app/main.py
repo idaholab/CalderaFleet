@@ -14,6 +14,8 @@ from ui_helpers import (
     upload_csv_section,
 )
 
+from bess import run_bess_sim
+
 def flat_price_fun(strategy, df, strategy_config):
     price = strategy_config[strategy]["flat_price"]
     total_cost = (df[strategy].sum() / 60) * price
@@ -167,17 +169,23 @@ st.write(f"selected {mode}")
 
 #==================
 
+uncontrolled_str = "Uncontrolled"
+TOU_imm_str = "Time of Use Immediate"
+TOU_rand_str = "Time of Use Random"
+rand_start_str = "Random Start"
+peak_shave_BES_str = "Peak Shave With BES"
+
 scenarios = st.multiselect(
     "Select scenarios to run",
-    ["Uncontrolled", "Time of Use Immediate", "Time of Use Random", "Random Start"],
-    default=["Uncontrolled"],
+    [uncontrolled_str, TOU_imm_str, TOU_rand_str, rand_start_str, peak_shave_BES_str],
+    default=[uncontrolled_str],
 )
 
-if "Uncontrolled" in scenarios:
+if uncontrolled_str in scenarios:
     with st.expander("Uncontrolled inputs", expanded=True):
         flat_price = st.number_input("Electricity Price 1 ($/kWh)", min_value=0.0, value=0.15, step=0.01)
 
-if any(s in scenarios for s in ("Time of Use Immediate", "Time of Use Random")):
+if any(s in scenarios for s in (TOU_imm_str, TOU_rand_str)):
     with st.expander("Time-of-use inputs", expanded=True):
         wraps_midnight = st.checkbox("Peak period crosses midnight", value=False)
 
@@ -216,25 +224,36 @@ if any(s in scenarios for s in ("Time of Use Immediate", "Time of Use Random")):
             f"{win_end}:00-24:00"
     )
 
-if "Random Start" in scenarios:
+if rand_start_str in scenarios:
     with st.expander("Random start inputs", expanded=True):
         flat_price = st.number_input("Electricity Price 2 ($/kWh)", min_value=0.0, value=0.15, step=0.01)
         random_seed = st.number_input("Random Seed", min_value=0, value=0, step=1)
 
+if peak_shave_BES_str in scenarios:
+    with st.expander("Peak shaving with battery energy storage inputs"):
+        init_soc = st.number_input("Initial State of Battery (%)", min_value=10, max_value=90, value=50, step=5)
+        station_limit_kW = st.number_input("Peak Shave Limit (kW)", min_value=0, max_value=2000, value=1000, step=100)
+        battery_kWh = st.number_input("Battery Size (kWh)", min_value=50, max_value=1000, value=150, step=50)
+
 strategy_config = {}
 for strategy in scenarios:
     strategy_config[strategy] = {}
-    if strategy == "Uncontrolled":
+    if strategy == uncontrolled_str:
         strategy_config[strategy]["flat_price"] = flat_price
-    elif strategy == "Time of Use Immediate" or strategy == "Time of Use Random":
+    elif strategy == TOU_imm_str or strategy == TOU_rand_str:
         strategy_config[strategy]["wraps_midnight"] = wraps_midnight
         strategy_config[strategy]["win_start"] = win_start
         strategy_config[strategy]["win_end"] = win_end
         strategy_config[strategy]["peak_price"] = peak_price
         strategy_config[strategy]["offpeak_price"] = offpeak_price
-    elif strategy == "Random Start":
+    elif strategy == rand_start_str:
         strategy_config[strategy]["flat_price"] = flat_price
         strategy_config[strategy]["random_seed"] = random_seed
+    elif strategy == peak_shave_BES_str:
+        strategy_config[strategy]["init_soc"] = init_soc
+        strategy_config[strategy]["station_limit_kW"] = station_limit_kW
+        strategy_config[strategy]["battery_kWh"] = battery_kWh
+
 
 
 # Run Caldera Here
@@ -243,8 +262,16 @@ time_col = "sim_time_hours"
 all_power_profile = {}  # scenario -> Series
 
 for strategy in scenarios:
-    df = run_icm_sim(CE_data, SE_data, strategy, strategy_config[strategy])
 
+    if strategy != peak_shave_BES_str:
+        df = run_icm_sim(CE_data, SE_data, strategy, strategy_config[strategy])
+    else:
+        df = run_icm_sim(CE_data, SE_data, uncontrolled_str, strategy_config[uncontrolled_str])
+        df[strategy] = run_bess_sim(df[uncontrolled_str], strategy_config[strategy])
+        df = df.drop(uncontrolled_str, axis = 1)
+        print(df)
+
+    
     # identify the power column 
     power_cols = [c for c in df.columns if c != time_col]
     if len(power_cols) != 1:
@@ -255,6 +282,9 @@ for strategy in scenarios:
     s.name = str(strategy)
     all_power_profile[strategy] = s
 
+# BESS implementation goes here
+
+#
 # align on time index and make wide dataframe: index=time, columns=scenarios
 plot_df = pd.concat(all_power_profile.values(), axis=1).reset_index()
 

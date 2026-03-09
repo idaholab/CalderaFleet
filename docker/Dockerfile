@@ -1,7 +1,8 @@
 FROM python:3.11-slim AS builder
 
-ARG PROJECT_NAME=CalderaICM
-ARG PROJECT_DIR=Caldera_ICM
+ARG PROJECT_NAME=CalderaFleet
+ARG ICM_DIR=Caldera_ICM
+ARG BESS_DIR=CalderaBESS
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -45,21 +46,35 @@ RUN mkdir -p /opt/src/libs
 
 # Build from the local submodule checked into the project.
 COPY . /opt/src
-RUN cd /opt/src/extern/${PROJECT_DIR} \
+RUN cd /opt/src/extern/${ICM_DIR} \
     && mkdir build \
     && cd build \
     && cmake -Dpybind11_DIR="$(python -m pybind11 --cmakedir)" ../ \
     && make -j"$(nproc)" \
     && make install \
-    && if [ -d /opt/src/extern/${PROJECT_DIR}/libs ]; then \
+    && if [ -d /opt/src/extern/${ICM_DIR}/libs ]; then \
         mkdir -p /opt/src/libs; \
-        cp -a /opt/src/extern/${PROJECT_DIR}/libs/. /opt/src/libs/; \
+        cp -a /opt/src/extern/${ICM_DIR}/libs/. /opt/src/libs/; \
       fi
+
+RUN cd /opt/src/extern/${BESS_DIR} \
+    && mkdir build \
+    && cd build \
+    && cmake -Dpybind11_DIR="$(python -m pybind11 --cmakedir)" ../ \
+    && make -j"$(nproc)" \
+    && make install \
+    && if [ -d /opt/src/extern/${BESS_DIR}/libs ]; then \
+        mkdir -p /opt/src/libs; \
+        cp -a /opt/src/extern/${BESS_DIR}/libs/. /opt/src/libs/; \
+      fi
+
 
 FROM python:3.11-slim AS runtime
 
 ENV PYTHONUNBUFFERED=1
 ENV DEBIAN_FRONTEND=noninteractive
+
+ARG BESS_DIR=CalderaBESS
 
 # --- Zscaler / INL certs configs (runtime) ---
 RUN apt-get update \
@@ -98,5 +113,6 @@ WORKDIR /app/CalderaFleet
 
 COPY app/ /app/CalderaFleet/app/
 COPY assets/ /app/CalderaFleet/assets/
+COPY extern/${BESS_DIR}/src/Helpers/ /app/CalderaFleet/app/BESS_Helpers/
 EXPOSE 8501
 CMD ["streamlit", "run", "app/main.py", "--server.address=0.0.0.0", "--server.port=8501"]
