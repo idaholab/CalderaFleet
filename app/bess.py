@@ -31,11 +31,11 @@ import numpy as np
 
 #==========================================
 
-def run_bess_sim(station_demand_kW_profile, bess_config):
-    print(bess_config)
-    station_limit_kW = bess_config["station_limit_kW"]
-    battery_kWh = bess_config["battery_kWh"]
-    init_soc = bess_config["init_soc"]
+def run_bess_sim(station_demand_kW_profile, config):
+    
+    station_limit_kW = config["battery_inputs"]["station_limit_kW"]
+    battery_kWh = config["battery_inputs"]["battery_kWh"]
+    init_soc = config["battery_inputs"]["init_soc"]
 
     #EC_params_file = 'neGraph_peNMC333.txt'
     EC_params_file = 'neGraph_peLFP.txt'

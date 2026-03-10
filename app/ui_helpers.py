@@ -87,7 +87,7 @@ def upload_csv_section(
         st.stop()
 
     csv_path = persist_upload(uploaded, run_dir)
-    st.write(f"{uploaded_label_prefix} Data Uploaded to : {csv_path}")
+    #st.write(f"{uploaded_label_prefix} Data Uploaded to : {csv_path}")
     return csv_path
 
 

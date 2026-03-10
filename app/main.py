@@ -2,6 +2,7 @@ import streamlit as st
 from pathlib import Path
 import uuid
 import pandas as pd
+import altair as alt
 #import matplotlib.pyplot as plt
 
 from icm import run_icm_sim
@@ -15,62 +16,7 @@ from ui_helpers import (
 )
 
 from bess import run_bess_sim
-
-def flat_price_fun(strategy, df, strategy_config):
-    price = strategy_config[strategy]["flat_price"]
-    total_cost = (df[strategy].sum() / 60) * price
-    return total_cost
-
-def TOU_price_fun(strategy, df, strategy_config):     
-    peak_wraps_midnight = strategy_config[strategy]["wraps_midnight"]
-    win_start = strategy_config[strategy]["win_start"]
-    win_end   = strategy_config[strategy]["win_end"]
-
-    if not peak_wraps_midnight:
-        off_peak_start = win_end - 24
-        off_peak_end = win_start
-    else:
-        off_peak_start = win_end
-        off_peak_end   = win_start
-
-    if not peak_wraps_midnight:
-        p_start = off_peak_end
-        p_end = off_peak_start
-        mask1 = df["sim_time_hours"] >= p_start
-        mask2 =  df["sim_time_hours"] < p_end
-        peak_df = df[mask1 & mask2]
-        off_peak_df = df[~(mask1 & mask2)]
-    else:
-        op_start = off_peak_start
-        op_end = off_peak_end
-        mask1 = df["sim_time_hours"] >= op_start
-        mask2 =  df["sim_time_hours"] < op_end
-        off_peak_df = df[ mask1 & mask2]
-        peak_df = df[~(mask1 & mask2)]
-
-    peak_cost = (peak_df[strategy].sum() / 60) * strategy_config[strategy]["peak_price"]
-    off_peak_cost = (off_peak_df[strategy].sum() / 60) * strategy_config[strategy]["offpeak_price"]
-    weighted_cost = (peak_cost * len(peak_df) + off_peak_cost * len(off_peak_df)) / (len(peak_df) + len(off_peak_df))
-
-    return weighted_cost        
-
-def calculate_electricity_price(df, scenarios, strategy_config):
-
-    price_result = {}
-
-    for scenario in scenarios:
-        if scenario == "Uncontrolled" or scenario == "Random Start":
-            print(scenario)
-            print(df.head())
-            print(strategy_config)
-            price_result[scenario] = flat_price_fun(scenario, df, strategy_config)
-
-        elif scenario == "Time of Use Immediate" or scenario == "Time of Use Random":
-            price_result[scenario] = TOU_price_fun(scenario, df, strategy_config)
-
-    print(price_result)
-    return price_result
-    
+from cost_functions import calculate_electricity_price
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -142,7 +88,6 @@ with c1:
     ):
         st.session_state["analysis_mode"] = "Caldera_ICM"
 
-
 #with c2:
 #    if st.button("Run Analysis 2",
 #    type="primary" if st.session_state["analysis_mode"] == "analysis2" else "secondary", 
@@ -169,24 +114,100 @@ st.write(f"selected {mode}")
 
 #==================
 
+st.title("Select Cost Structure")
+
+flat_price_str = "Flat price"
+TOU_price_str = "Time-of-use pricing"
+demand_charge_price_str = "Demand charge pricing"
+
+cost_structure = st.radio(
+    "What is your cost structure?",
+    [flat_price_str, TOU_price_str, demand_charge_price_str],
+    index=0,
+    horizontal=True,
+)
+
+config = {}
+if cost_structure == flat_price_str:
+    config[flat_price_str] = {}
+
+    with st.expander("Flat price inputs", expanded=True):
+        flat_price = st.number_input(
+            "Electricity Price ($/kWh)",
+            min_value=0.0,
+            value=0.15,
+            step=0.01
+        )
+        config[flat_price_str]["flat_price"] = flat_price
+
+elif cost_structure == TOU_price_str:
+    config[TOU_price_str] = {}
+
+    with st.expander("Time-of-use pricing inputs", expanded=True):
+        
+        peak_price = st.number_input(
+            "Peak price ($/kWh)",
+            min_value=0.0,
+            value=0.30,
+            step=0.01
+        )
+
+        offpeak_price = st.number_input(
+            "Off-peak price ($/kWh)",
+            min_value=0.0,
+            value=0.12,
+            step=0.01
+        )
+
+    config[TOU_price_str]["peak_price"] = peak_price
+    config[TOU_price_str]["offpeak_price"] = offpeak_price
+    
+elif cost_structure == demand_charge_price_str:
+    config[demand_charge_price_str] = {}
+
+    with st.expander("Demand charge inputs", expanded=True):
+        energy_price = st.number_input(
+            "Energy price ($/kWh)",
+            min_value=0.0,
+            value=0.15,
+            step=0.01
+        )
+        capacity_price = st.number_input(
+            "Capacity price ($/kW)",
+            min_value=0.0,
+            value=10.0,
+            step=0.5
+        )
+    config[demand_charge_price_str]["energy_price"] = energy_price
+    config[demand_charge_price_str]["capacity_price"] = capacity_price
+
+#=================
+
+st.title("Select Charging Strategy")
+
 uncontrolled_str = "Uncontrolled"
 TOU_imm_str = "Time of Use Immediate"
 TOU_rand_str = "Time of Use Random"
 rand_start_str = "Random Start"
 peak_shave_BES_str = "Peak Shave With BES"
 
+recommended_scenarios_by_cost_structure = {
+    flat_price_str: [uncontrolled_str],
+    TOU_price_str: [uncontrolled_str, TOU_imm_str, TOU_rand_str],
+    demand_charge_price_str: [uncontrolled_str, rand_start_str, peak_shave_BES_str],
+}
+
 scenarios = st.multiselect(
-    "Select scenarios to run",
+    "What charging strategies do you want to include?",
     [uncontrolled_str, TOU_imm_str, TOU_rand_str, rand_start_str, peak_shave_BES_str],
-    default=[uncontrolled_str],
+    default=recommended_scenarios_by_cost_structure[cost_structure],
 )
 
-if uncontrolled_str in scenarios:
-    with st.expander("Uncontrolled inputs", expanded=True):
-        flat_price = st.number_input("Electricity Price 1 ($/kWh)", min_value=0.0, value=0.15, step=0.01)
+if cost_structure == TOU_price_str or TOU_rand_str in scenarios or TOU_imm_str in scenarios:
 
-if any(s in scenarios for s in (TOU_imm_str, TOU_rand_str)):
-    with st.expander("Time-of-use inputs", expanded=True):
+    config["TOU_window_inputs"] = {}
+    with st.expander("Time-of-use window inputs", expanded=True):
+
         wraps_midnight = st.checkbox("Peak period crosses midnight", value=False)
 
         label = (
@@ -202,75 +223,51 @@ if any(s in scenarios for s in (TOU_imm_str, TOU_rand_str)):
             step=1
         )
 
-        peak_price = st.number_input(
-            "Peak price ($/kWh)",
-            min_value=0.0,
-            value=0.30,
-            step=0.01
-        )
+        if not wraps_midnight:
+            st.caption(f"Peak pricing from {win_start}:00 to {win_end}:00")
+        else:
+            st.caption(
+                f"Peak pricing from 0:00-{win_start}:00 and "
+                f"{win_end}:00-24:00"
+            )
+    
+    config["TOU_window_inputs"]["wraps_midnight"] = wraps_midnight
+    config["TOU_window_inputs"]["win_start"] = win_start
+    config["TOU_window_inputs"]["win_end"] = win_end
 
-        offpeak_price = st.number_input(
-            "Off-peak price ($/kWh)",
-            min_value=0.0,
-            value=0.12,
-            step=0.01
-        )
 
-    if not wraps_midnight:
-        st.caption(f"Peak pricing from {win_start}:00 to {win_end}:00")
-    else:
-        st.caption(
-            f"Peak pricing from 0:00-{win_start}:00 and "
-            f"{win_end}:00-24:00"
-    )
+if rand_start_str in scenarios or TOU_rand_str in scenarios:
 
-if rand_start_str in scenarios:
-    with st.expander("Random start inputs", expanded=True):
-        flat_price = st.number_input("Electricity Price 2 ($/kWh)", min_value=0.0, value=0.15, step=0.01)
+    with st.expander("Provide random seed for stochastic strategies", expanded=True):
         random_seed = st.number_input("Random Seed", min_value=0, value=0, step=1)
+    config["random_seed"] = random_seed
 
 if peak_shave_BES_str in scenarios:
-    with st.expander("Peak shaving with battery energy storage inputs"):
+    config["battery_inputs"] = {}
+    with st.expander("Provide battery parameter", expanded=True):
         init_soc = st.number_input("Initial State of Battery (%)", min_value=10, max_value=90, value=50, step=5)
-        station_limit_kW = st.number_input("Peak Shave Limit (kW)", min_value=0, max_value=2000, value=1000, step=100)
+        station_limit_kW = st.number_input("Peak Shave Limit (kW)", min_value=0, max_value=2000, value=15, step=5)
         battery_kWh = st.number_input("Battery Size (kWh)", min_value=50, max_value=1000, value=150, step=50)
 
-strategy_config = {}
-for strategy in scenarios:
-    strategy_config[strategy] = {}
-    if strategy == uncontrolled_str:
-        strategy_config[strategy]["flat_price"] = flat_price
-    elif strategy == TOU_imm_str or strategy == TOU_rand_str:
-        strategy_config[strategy]["wraps_midnight"] = wraps_midnight
-        strategy_config[strategy]["win_start"] = win_start
-        strategy_config[strategy]["win_end"] = win_end
-        strategy_config[strategy]["peak_price"] = peak_price
-        strategy_config[strategy]["offpeak_price"] = offpeak_price
-    elif strategy == rand_start_str:
-        strategy_config[strategy]["flat_price"] = flat_price
-        strategy_config[strategy]["random_seed"] = random_seed
-    elif strategy == peak_shave_BES_str:
-        strategy_config[strategy]["init_soc"] = init_soc
-        strategy_config[strategy]["station_limit_kW"] = station_limit_kW
-        strategy_config[strategy]["battery_kWh"] = battery_kWh
-
+    config["battery_inputs"]["init_soc"] = init_soc
+    config["battery_inputs"]["station_limit_kW"] = station_limit_kW
+    config["battery_inputs"]["battery_kWh"] = battery_kWh
 
 
 # Run Caldera Here
 
 time_col = "sim_time_hours"
-all_power_profile = {}  # scenario -> Series
+all_power_profile = {}
 
 for strategy in scenarios:
 
     if strategy != peak_shave_BES_str:
-        df = run_icm_sim(CE_data, SE_data, strategy, strategy_config[strategy])
+        df = run_icm_sim(CE_data, SE_data, strategy, config)
     else:
-        df = run_icm_sim(CE_data, SE_data, uncontrolled_str, strategy_config[uncontrolled_str])
-        df[strategy] = run_bess_sim(df[uncontrolled_str], strategy_config[strategy])
+        df = run_icm_sim(CE_data, SE_data, uncontrolled_str, config)
+        df[strategy] = run_bess_sim(df[uncontrolled_str], config)
         df = df.drop(uncontrolled_str, axis = 1)
         print(df)
-
     
     # identify the power column 
     power_cols = [c for c in df.columns if c != time_col]
@@ -281,8 +278,6 @@ for strategy in scenarios:
     s = df.set_index(time_col)[power_col]
     s.name = str(strategy)
     all_power_profile[strategy] = s
-
-# BESS implementation goes here
 
 #
 # align on time index and make wide dataframe: index=time, columns=scenarios
@@ -298,7 +293,7 @@ show_optional_dataframe(
     df=plot_df,
 )
 
-price_result = calculate_electricity_price(plot_df, scenarios, strategy_config)
+price_result = calculate_electricity_price(plot_df, scenarios, config)
 
 
 st.subheader("Total Electricity Cost by Control Strategy")
@@ -313,7 +308,6 @@ for i, (strategy, cost) in enumerate(price_result.items()):
             value=f"${cost:,.2f}"
         )
 
-st.subheader("Electricity Cost Comparison")
 
 cost_df = pd.DataFrame.from_dict(
     price_result,
@@ -321,8 +315,48 @@ cost_df = pd.DataFrame.from_dict(
     columns=["Total Cost ($)"]
 )
 
-col_left, col_mid, col_right = st.columns([2, 2, 2])
+cost_chart_df = (
+    cost_df.reset_index()
+    .rename(columns={"index": "Control Strategy"})
+    .sort_values("Total Cost ($)", ascending=True)
+)
 
-with col_mid:
-    st.bar_chart(cost_df)
+min_cost = cost_chart_df["Total Cost ($)"].min()
+cost_chart_df["is_lowest_cost"] = cost_chart_df["Total Cost ($)"] == min_cost
+strategy_order = cost_chart_df["Control Strategy"].tolist()
 
+bars = alt.Chart(cost_chart_df).mark_bar(cornerRadiusEnd=6).encode(
+    y=alt.Y(
+        "Control Strategy:N",
+        sort=strategy_order,
+        title=None
+    ),
+    x=alt.X(
+        "Total Cost ($):Q",
+        title="Total Cost ($)",
+        axis=alt.Axis(format="$,.2f")
+    ),
+    color=alt.condition(
+        "datum.is_lowest_cost",
+        alt.value("#2E8B57"),
+        alt.value("#4C78A8")
+    ),
+    tooltip=[
+        alt.Tooltip("Control Strategy:N", title="Control Strategy"),
+        alt.Tooltip("Total Cost ($):Q", title="Total Cost", format="$,.2f"),
+    ],
+)
+
+labels = alt.Chart(cost_chart_df).mark_text(
+    align="left",
+    baseline="middle",
+    dx=6
+).encode(
+    y=alt.Y("Control Strategy:N", sort=strategy_order),
+    x=alt.X("Total Cost ($):Q"),
+    text=alt.Text("Total Cost ($):Q", format="$,.2f"),
+)
+
+chart_height = max(260, 44 * len(cost_chart_df))
+st.altair_chart((bars + labels).properties(height=chart_height), width='stretch')
+st.caption("Green bar indicates the lowest total cost.")

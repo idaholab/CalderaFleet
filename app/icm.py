@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(SCRIPT_DIR, "..", "libs"))
 from Caldera_ICM import interface_to_SE_groups
 from Caldera_globals import *
 
-def get_L2_control_strategy_parameters(strategy, strategy_config) -> L2_control_strategy_parameters:
+def get_L2_control_strategy_parameters(strategy, config) -> L2_control_strategy_parameters:
     
     random_seed = 100
     if strategy == "Time of Use Immediate" or strategy == "Time of Use Random":
@@ -25,9 +25,14 @@ def get_L2_control_strategy_parameters(strategy, strategy_config) -> L2_control_
         elif strategy == "Time of Use Random":
             randomization_method_residential = "M2" 
         
-        wraps_midnight = strategy_config["wraps_midnight"]
-        win_start = strategy_config["win_start"]
-        win_end   = strategy_config["win_end"]
+        if "TOU_window_inputs" in config:
+            wraps_midnight = config["TOU_window_inputs"]["wraps_midnight"]
+            win_start = config["TOU_window_inputs"]["win_start"]
+            win_end   = config["TOU_window_inputs"]["win_end"]
+        else:
+            wraps_midnight = False # peak period crosses midnight
+            win_start = 16
+            win_end   = 23
 
         if not wraps_midnight:
             # Peak is [win_start, win_end) → Off-peak wraps midnight: [win_end, 24) ∪ [0, win_start)
@@ -40,7 +45,7 @@ def get_L2_control_strategy_parameters(strategy, strategy_config) -> L2_control_
 
     else:
         if strategy == "Random Start":
-            random_seed = strategy_config["random_seed"]
+            random_seed = config["random_seed"]
         randomization_method_residential = "M1"
         TOU_start_residential = 1 
         TOU_end_residential = 7
@@ -202,7 +207,7 @@ def df_to_SE_groups(df: pd.DataFrame) -> List[SE_group_configuration]:
     return [SE_group_configuration(gid, ses) for gid, ses in groups.items()]
 
 @st.cache_data
-def run_icm_sim(CE_df, SE_df, strategy, strategy_config):
+def run_icm_sim(CE_df, SE_df, strategy, config):
 
     charge_events = df_to_charge_events(CE_df, strategy)
     se_groups = df_to_SE_groups(SE_df)
@@ -256,7 +261,7 @@ def run_icm_sim(CE_df, SE_df, strategy, strategy_config):
     forecast_load_akW = [0.0] * steps
     
     adjustment_interval_hrs = 0.0
-    L2_parameters = get_L2_control_strategy_parameters(strategy, strategy_config)
+    L2_parameters = get_L2_control_strategy_parameters(strategy, config)
     ensure_pev_charge_needs_met = True
 
     start_unix_time_sec = 0.0
