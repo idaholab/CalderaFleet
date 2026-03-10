@@ -3,6 +3,7 @@ from pathlib import Path
 import uuid
 import pandas as pd
 import altair as alt
+import plotly.graph_objects as go
 #import matplotlib.pyplot as plt
 
 from icm import run_icm_sim
@@ -36,32 +37,35 @@ BASE_DIR = SCRIPT_DIR.parent / "tmp"
 run_dir = ensure_run_dir(BASE_DIR, str(uuid.uuid4()))
 
 with st.sidebar:
-    with st.expander("Data Upload & Validation", expanded=True):
-        SE_uploaded_path = upload_csv_section(
-            title="Supply Equipments",
-            label="Upload Supply Equipments Data",
-            help_text="Supply Equipments are chargers to which electric vehicles connect to charge.",
-            run_dir=run_dir,
-            uploaded_label_prefix="SE",
-        )
+    st.header("Input Upload")
+    st.caption("Upload required files and validate before configuring strategies.")
 
-        CE_uploaded_path = upload_csv_section(
-            title="Dwell Events",
-            label="Upload Dwell Events",
-            help_text="Dwell Events are when the EV is parked next to a charger",
-            run_dir=run_dir,
-            uploaded_label_prefix="CE",
-        )
+    SE_uploaded_path = upload_csv_section(
+        title="Supply Equipments",
+        label="Upload Supply Equipments Data",
+        help_text="Supply Equipments are chargers to which electric vehicles connect to charge.",
+        run_dir=run_dir,
+        uploaded_label_prefix="SE",
+    )
 
-        data_load_state = st.text("Validating Data")
-        try:
-            CE_data = load_csv(CE_uploaded_path)
-            SE_data = load_csv(SE_uploaded_path)
-        except Exception as exc:
-            st.error(f"Validation failed: {exc}")
-            st.stop()
+    CE_uploaded_path = upload_csv_section(
+        title="Dwell Events",
+        label="Upload Dwell Events",
+        help_text="Dwell Events are when the EV is parked next to a charger",
+        run_dir=run_dir,
+        uploaded_label_prefix="CE",
+    )
 
-        data_load_state.write("Data Validation Successful !!!")
+    data_load_state = st.text("Validating Data")
+    try:
+        CE_data = load_csv(CE_uploaded_path)
+        SE_data = load_csv(SE_uploaded_path)
+    except Exception as exc:
+        st.error(f"Validation failed: {exc}")
+        st.stop()
+
+    data_load_state.write("Data Validation Successful !!!")
+    st.divider()
 
 st.success("Data loaded and validated.")
 st.caption(
@@ -121,10 +125,9 @@ show_optional_dataframe(
 #==================
 
 with st.sidebar:
-    st.header("Configuration")
-    st.caption("Set pricing and charging strategies configurations. Results appear on the main panel.")
 
     st.subheader("Select Cost Structure")
+    st.caption("Choose pricing model, then provide required rates.")
 
     flat_price_str = "Flat price"
     TOU_price_str = "Time-of-use pricing"
@@ -191,7 +194,9 @@ with st.sidebar:
         config[demand_charge_price_str]["energy_price"] = energy_price
         config[demand_charge_price_str]["capacity_price"] = capacity_price
 
+    st.divider()
     st.subheader("Select Charging Strategy")
+    st.caption("Pick one or more strategies to compare under the selected cost structure.")
 
     uncontrolled_str = "Uncontrolled"
     TOU_imm_str = "Time of Use Immediate"
@@ -261,11 +266,21 @@ with st.sidebar:
         config["battery_inputs"]["station_limit_kW"] = station_limit_kW
         config["battery_inputs"]["battery_kWh"] = battery_kWh
 
-    run_simulation_clicked = st.button(
+    st.divider()
+    col_run, col_reset = st.columns(2)
+    run_simulation_clicked = col_run.button(
         "Run Simulation",
         type="primary",
-        use_container_width=True,
+        width='stretch',
     )
+    reset_inputs_clicked = col_reset.button(
+        "Reset Inputs",
+        width='stretch',
+    )
+
+if reset_inputs_clicked:
+    st.session_state.clear()
+    st.rerun()
 
 
 # Run Caldera Here
@@ -285,6 +300,43 @@ current_run_signature = repr(
         "config": config,
     }
 )
+
+st.subheader("Current Configuration")
+summary_lines = [
+    f"Cost Structure: {cost_structure}",
+    f"Charging Strategies: {', '.join(scenarios) if scenarios else 'None'}",
+]
+
+if flat_price_str in config:
+    summary_lines.append(f"Electricity Price: ${config[flat_price_str]['flat_price']:.2f}/kWh")
+elif TOU_price_str in config:
+    summary_lines.append(
+        f"TOU Prices: Peak ${config[TOU_price_str]['peak_price']:.2f}/kWh, "
+        f"Off-peak ${config[TOU_price_str]['offpeak_price']:.2f}/kWh"
+    )
+elif demand_charge_price_str in config:
+    summary_lines.append(
+        f"Demand Prices: Energy \${config[demand_charge_price_str]['energy_price']:.2f}/kWh, "
+        f"Capacity \${config[demand_charge_price_str]['capacity_price']:.2f}/kW"
+    )
+
+if "TOU_window_inputs" in config:
+    summary_lines.append(
+        f"TOU Window: {config['TOU_window_inputs']['win_start']}:00 to {config['TOU_window_inputs']['win_end']}:00 "
+        f"(crosses midnight: {config['TOU_window_inputs']['wraps_midnight']})"
+    )
+if "random_seed" in config:
+    summary_lines.append(f"Random Seed: {config['random_seed']}")
+if "battery_inputs" in config:
+    summary_lines.append(
+        f"Battery: SoC {config['battery_inputs']['init_soc']}%, "
+        f"Limit {config['battery_inputs']['station_limit_kW']} kW, "
+        f"Size {config['battery_inputs']['battery_kWh']} kWh"
+    )
+
+for line in summary_lines:
+    st.caption(line)
+st.divider()
 
 if run_simulation_clicked:
     with st.spinner("Refreshing results with new inputs..."):
@@ -332,8 +384,29 @@ plot_df = st.session_state["last_run_plot_df"]
 price_result = st.session_state["last_run_price_result"]
 
 # Streamlit chart: multiple y columns on same plot
+st.subheader("Power Profile")
 y_cols = [c for c in plot_df.columns if c != time_col]
-st.line_chart(plot_df, x=time_col, y=y_cols)
+if y_cols:
+    fig = go.Figure()
+    for line_name in y_cols:
+        fig.add_trace(
+            go.Scatter(
+                x=plot_df[time_col],
+                y=plot_df[line_name],
+                mode="lines",
+                name=line_name,
+            )
+        )
+
+    fig.update_layout(
+        xaxis_title="Simulation Time (hours)",
+        yaxis_title="Power (kW)",
+        legend_title="Strategy",
+        hovermode="x unified",
+    )
+    st.plotly_chart(fig, use_container_width=True)
+else:
+    st.info("No power profile lines available to plot.")
 
 show_optional_dataframe(
     checkbox_label="Show Result Data",
