@@ -35,33 +35,39 @@ render_logo(LOGO_PATH)
 BASE_DIR = SCRIPT_DIR.parent / "tmp"
 run_dir = ensure_run_dir(BASE_DIR, str(uuid.uuid4()))
 
-SE_uploaded_path = upload_csv_section(
-    title="Supply Equipments",
-    label="Upload Supply Equipments Data",
-    help_text="Supply Equipments are chargers to which electric vehicles connect to charge.",
-    run_dir=run_dir,
-    uploaded_label_prefix="SE",
+with st.sidebar:
+    with st.expander("Data Upload & Validation", expanded=True):
+        SE_uploaded_path = upload_csv_section(
+            title="Supply Equipments",
+            label="Upload Supply Equipments Data",
+            help_text="Supply Equipments are chargers to which electric vehicles connect to charge.",
+            run_dir=run_dir,
+            uploaded_label_prefix="SE",
+        )
+
+        CE_uploaded_path = upload_csv_section(
+            title="Dwell Events",
+            label="Upload Dwell Events",
+            help_text="Dwell Events are when the EV is parked next to a charger",
+            run_dir=run_dir,
+            uploaded_label_prefix="CE",
+        )
+
+        data_load_state = st.text("Validating Data")
+        try:
+            CE_data = load_csv(CE_uploaded_path)
+            SE_data = load_csv(SE_uploaded_path)
+        except Exception as exc:
+            st.error(f"Validation failed: {exc}")
+            st.stop()
+
+        data_load_state.write("Data Validation Successful !!!")
+
+st.success("Data loaded and validated.")
+st.caption(
+    f"Supply Equipments: {len(SE_data):,} rows | "
+    f"Dwell Events: {len(CE_data):,} rows"
 )
-
-
-CE_uploaded_path = upload_csv_section(
-    title="Dwell Events",
-    label="Upload Dwell Events",
-    help_text="Dwell Events are when the EV is parked next to a charger",
-    run_dir=run_dir,
-    uploaded_label_prefix="CE",
-)
-
-
-data_load_state = st.text("Validating Data")
-try:
-    CE_data = load_csv(CE_uploaded_path)
-    SE_data = load_csv(SE_uploaded_path)
-except Exception as exc:
-    st.error(f"Validation failed: {exc}")
-    st.stop()
-
-data_load_state.write("Data Validation Successful !!!")
 
 show_optional_dataframe(
     checkbox_label="Show Supply Equipment Data",
@@ -75,18 +81,18 @@ show_optional_dataframe(
     df=CE_data,
 )
 
-st.title("Choose an analysis")
-c1, c2, c3 = st.columns(3)
+#st.title("Choose an analysis")
+#c1, c2, c3 = st.columns(3)
 
-if "analysis_mode" not in st.session_state:
-    st.session_state["analysis_mode"] = None
+#if "analysis_mode" not in st.session_state:
+#    st.session_state["analysis_mode"] = None
 
-with c1:
-    if st.button("Power Profile Generation", 
-    type="primary" if st.session_state["analysis_mode"] == "Caldera_ICM" else "secondary",
-    use_container_width=True
-    ):
-        st.session_state["analysis_mode"] = "Caldera_ICM"
+#with c1:
+#    if st.button("Power Profile Generation", 
+#    type="primary" if st.session_state["analysis_mode"] == "Caldera_ICM" else "secondary",
+#    use_container_width=True
+#    ):
+#        st.session_state["analysis_mode"] = "Caldera_ICM"
 
 #with c2:
 #    if st.button("Run Analysis 2",
@@ -102,186 +108,228 @@ with c1:
 #    ):
 #        st.session_state["analysis_mode"] = "analysis3"
 
-mode = st.session_state["analysis_mode"]
+#mode = st.session_state["analysis_mode"]
 
-if mode is None:
-    st.info("Pick an analysis above.")
-    st.stop()
+#if mode is None:
+#    st.info("Pick an analysis above.")
+#    st.stop()
 
-mode = st.session_state.get("analysis_mode")
+#mode = st.session_state.get("analysis_mode")
 
-st.write(f"selected {mode}")
+#st.write(f"selected {mode}")
 
 #==================
 
-st.title("Select Cost Structure")
+with st.sidebar:
+    st.header("Configuration")
+    st.caption("Set pricing and charging strategies configurations. Results appear on the main panel.")
 
-flat_price_str = "Flat price"
-TOU_price_str = "Time-of-use pricing"
-demand_charge_price_str = "Demand charge pricing"
+    st.subheader("Select Cost Structure")
 
-cost_structure = st.radio(
-    "What is your cost structure?",
-    [flat_price_str, TOU_price_str, demand_charge_price_str],
-    index=0,
-    horizontal=True,
-)
+    flat_price_str = "Flat price"
+    TOU_price_str = "Time-of-use pricing"
+    demand_charge_price_str = "Demand charge pricing"
 
-config = {}
-if cost_structure == flat_price_str:
-    config[flat_price_str] = {}
+    cost_structure = st.radio(
+        "What is your cost structure?",
+        [flat_price_str, TOU_price_str, demand_charge_price_str],
+        index=0,
+        horizontal=True,
+    )
 
-    with st.expander("Flat price inputs", expanded=True):
-        flat_price = st.number_input(
-            "Electricity Price ($/kWh)",
-            min_value=0.0,
-            value=0.15,
-            step=0.01
-        )
-        config[flat_price_str]["flat_price"] = flat_price
+    config = {}
+    if cost_structure == flat_price_str:
+        config[flat_price_str] = {}
 
-elif cost_structure == TOU_price_str:
-    config[TOU_price_str] = {}
-
-    with st.expander("Time-of-use pricing inputs", expanded=True):
-        
-        peak_price = st.number_input(
-            "Peak price ($/kWh)",
-            min_value=0.0,
-            value=0.30,
-            step=0.01
-        )
-
-        offpeak_price = st.number_input(
-            "Off-peak price ($/kWh)",
-            min_value=0.0,
-            value=0.12,
-            step=0.01
-        )
-
-    config[TOU_price_str]["peak_price"] = peak_price
-    config[TOU_price_str]["offpeak_price"] = offpeak_price
-    
-elif cost_structure == demand_charge_price_str:
-    config[demand_charge_price_str] = {}
-
-    with st.expander("Demand charge inputs", expanded=True):
-        energy_price = st.number_input(
-            "Energy price ($/kWh)",
-            min_value=0.0,
-            value=0.15,
-            step=0.01
-        )
-        capacity_price = st.number_input(
-            "Capacity price ($/kW)",
-            min_value=0.0,
-            value=10.0,
-            step=0.5
-        )
-    config[demand_charge_price_str]["energy_price"] = energy_price
-    config[demand_charge_price_str]["capacity_price"] = capacity_price
-
-#=================
-
-st.title("Select Charging Strategy")
-
-uncontrolled_str = "Uncontrolled"
-TOU_imm_str = "Time of Use Immediate"
-TOU_rand_str = "Time of Use Random"
-rand_start_str = "Random Start"
-peak_shave_BES_str = "Peak Shave With BES"
-
-recommended_scenarios_by_cost_structure = {
-    flat_price_str: [uncontrolled_str],
-    TOU_price_str: [uncontrolled_str, TOU_imm_str, TOU_rand_str],
-    demand_charge_price_str: [uncontrolled_str, rand_start_str, peak_shave_BES_str],
-}
-
-scenarios = st.multiselect(
-    "What charging strategies do you want to include?",
-    [uncontrolled_str, TOU_imm_str, TOU_rand_str, rand_start_str, peak_shave_BES_str],
-    default=recommended_scenarios_by_cost_structure[cost_structure],
-)
-
-if cost_structure == TOU_price_str or TOU_rand_str in scenarios or TOU_imm_str in scenarios:
-
-    config["TOU_window_inputs"] = {}
-    with st.expander("Time-of-use window inputs", expanded=True):
-
-        wraps_midnight = st.checkbox("Peak period crosses midnight", value=False)
-
-        label = (
-            "Peak window (hour of day)"
-            if not wraps_midnight
-            else "Off-peak window (hour of day)"
-        )
-
-        win_start, win_end = st.slider(
-            label,
-            0, 24,
-            value=(16, 21),
-            step=1
-        )
-
-        if not wraps_midnight:
-            st.caption(f"Peak pricing from {win_start}:00 to {win_end}:00")
-        else:
-            st.caption(
-                f"Peak pricing from 0:00-{win_start}:00 and "
-                f"{win_end}:00-24:00"
+        with st.expander("Flat price inputs", expanded=True):
+            flat_price = st.number_input(
+                "Electricity Price ($/kWh)",
+                min_value=0.0,
+                value=0.15,
+                step=0.01
             )
-    
-    config["TOU_window_inputs"]["wraps_midnight"] = wraps_midnight
-    config["TOU_window_inputs"]["win_start"] = win_start
-    config["TOU_window_inputs"]["win_end"] = win_end
+            config[flat_price_str]["flat_price"] = flat_price
+
+    elif cost_structure == TOU_price_str:
+        config[TOU_price_str] = {}
+
+        with st.expander("Time-of-use pricing inputs", expanded=True):
+
+            peak_price = st.number_input(
+                "Peak price ($/kWh)",
+                min_value=0.0,
+                value=0.30,
+                step=0.01
+            )
+
+            offpeak_price = st.number_input(
+                "Off-peak price ($/kWh)",
+                min_value=0.0,
+                value=0.12,
+                step=0.01
+            )
+
+        config[TOU_price_str]["peak_price"] = peak_price
+        config[TOU_price_str]["offpeak_price"] = offpeak_price
+
+    elif cost_structure == demand_charge_price_str:
+        config[demand_charge_price_str] = {}
+
+        with st.expander("Demand charge inputs", expanded=True):
+            energy_price = st.number_input(
+                "Energy price ($/kWh)",
+                min_value=0.0,
+                value=0.15,
+                step=0.01
+            )
+            capacity_price = st.number_input(
+                "Capacity price ($/kW)",
+                min_value=0.0,
+                value=10.0,
+                step=0.5
+            )
+        config[demand_charge_price_str]["energy_price"] = energy_price
+        config[demand_charge_price_str]["capacity_price"] = capacity_price
+
+    st.subheader("Select Charging Strategy")
+
+    uncontrolled_str = "Uncontrolled"
+    TOU_imm_str = "Time of Use Immediate"
+    TOU_rand_str = "Time of Use Random"
+    rand_start_str = "Random Start"
+    peak_shave_BES_str = "Peak Shave With BES"
+
+    recommended_scenarios_by_cost_structure = {
+        flat_price_str: [uncontrolled_str],
+        TOU_price_str: [uncontrolled_str, TOU_imm_str, TOU_rand_str],
+        demand_charge_price_str: [uncontrolled_str, rand_start_str, peak_shave_BES_str],
+    }
+
+    scenarios = st.multiselect(
+        "What charging strategies do you want to include?",
+        [uncontrolled_str, TOU_imm_str, TOU_rand_str, rand_start_str, peak_shave_BES_str],
+        default=recommended_scenarios_by_cost_structure[cost_structure],
+    )
+
+    if cost_structure == TOU_price_str or TOU_rand_str in scenarios or TOU_imm_str in scenarios:
+
+        config["TOU_window_inputs"] = {}
+        with st.expander("Time-of-use window inputs", expanded=True):
+
+            wraps_midnight = st.checkbox("Peak period crosses midnight", value=False)
+
+            label = (
+                "Peak window (hour of day)"
+                if not wraps_midnight
+                else "Off-peak window (hour of day)"
+            )
+
+            win_start, win_end = st.slider(
+                label,
+                0, 24,
+                value=(16, 21),
+                step=1
+            )
+
+            if not wraps_midnight:
+                st.caption(f"Peak pricing from {win_start}:00 to {win_end}:00")
+            else:
+                st.caption(
+                    f"Peak pricing from 0:00-{win_start}:00 and "
+                    f"{win_end}:00-24:00"
+                )
+
+        config["TOU_window_inputs"]["wraps_midnight"] = wraps_midnight
+        config["TOU_window_inputs"]["win_start"] = win_start
+        config["TOU_window_inputs"]["win_end"] = win_end
 
 
-if rand_start_str in scenarios or TOU_rand_str in scenarios:
+    if rand_start_str in scenarios or TOU_rand_str in scenarios:
 
-    with st.expander("Provide random seed for stochastic strategies", expanded=True):
-        random_seed = st.number_input("Random Seed", min_value=0, value=0, step=1)
-    config["random_seed"] = random_seed
+        with st.expander("Provide random seed for stochastic strategies", expanded=True):
+            random_seed = st.number_input("Random Seed", min_value=0, value=0, step=1)
+        config["random_seed"] = random_seed
 
-if peak_shave_BES_str in scenarios:
-    config["battery_inputs"] = {}
-    with st.expander("Provide battery parameter", expanded=True):
-        init_soc = st.number_input("Initial State of Battery (%)", min_value=10, max_value=90, value=50, step=5)
-        station_limit_kW = st.number_input("Peak Shave Limit (kW)", min_value=0, max_value=2000, value=15, step=5)
-        battery_kWh = st.number_input("Battery Size (kWh)", min_value=50, max_value=1000, value=150, step=50)
+    if peak_shave_BES_str in scenarios:
+        config["battery_inputs"] = {}
+        with st.expander("Provide battery parameter", expanded=True):
+            init_soc = st.number_input("Initial State of Battery (%)", min_value=10, max_value=90, value=50, step=5)
+            station_limit_kW = st.number_input("Peak Shave Limit (kW)", min_value=0, max_value=2000, value=15, step=5)
+            battery_kWh = st.number_input("Battery Size (kWh)", min_value=50, max_value=1000, value=150, step=50)
 
-    config["battery_inputs"]["init_soc"] = init_soc
-    config["battery_inputs"]["station_limit_kW"] = station_limit_kW
-    config["battery_inputs"]["battery_kWh"] = battery_kWh
+        config["battery_inputs"]["init_soc"] = init_soc
+        config["battery_inputs"]["station_limit_kW"] = station_limit_kW
+        config["battery_inputs"]["battery_kWh"] = battery_kWh
+
+    run_simulation_clicked = st.button(
+        "Run Simulation",
+        type="primary",
+        use_container_width=True,
+    )
 
 
 # Run Caldera Here
 
+if "last_run_plot_df" not in st.session_state:
+    st.session_state["last_run_plot_df"] = None
+if "last_run_price_result" not in st.session_state:
+    st.session_state["last_run_price_result"] = None
+if "last_run_signature" not in st.session_state:
+    st.session_state["last_run_signature"] = None
+
 time_col = "sim_time_hours"
-all_power_profile = {}
+current_run_signature = repr(
+    {
+        "cost_structure": cost_structure,
+        "scenarios": scenarios,
+        "config": config,
+    }
+)
 
-for strategy in scenarios:
+if run_simulation_clicked:
+    with st.spinner("Refreshing results with new inputs..."):
+        all_power_profile = {}
 
-    if strategy != peak_shave_BES_str:
-        df = run_icm_sim(CE_data, SE_data, strategy, config)
-    else:
-        df = run_icm_sim(CE_data, SE_data, uncontrolled_str, config)
-        df[strategy] = run_bess_sim(df[uncontrolled_str], config)
-        df = df.drop(uncontrolled_str, axis = 1)
-        print(df)
-    
-    # identify the power column 
-    power_cols = [c for c in df.columns if c != time_col]
-    if len(power_cols) != 1:
-        raise ValueError(f"{strategy}: expected 1 power column, got {power_cols}")
+        for strategy in scenarios:
 
-    power_col = power_cols[0]
-    s = df.set_index(time_col)[power_col]
-    s.name = str(strategy)
-    all_power_profile[strategy] = s
+            if strategy != peak_shave_BES_str:
+                df = run_icm_sim(CE_data, SE_data, strategy, config)
+            else:
+                df = run_icm_sim(CE_data, SE_data, uncontrolled_str, config)
+                df[strategy] = run_bess_sim(df[uncontrolled_str], config)
+                df = df.drop(uncontrolled_str, axis = 1)
+                print(df)
+            
+            # identify the power column 
+            power_cols = [c for c in df.columns if c != time_col]
+            if len(power_cols) != 1:
+                raise ValueError(f"{strategy}: expected 1 power column, got {power_cols}")
 
-#
-# align on time index and make wide dataframe: index=time, columns=scenarios
-plot_df = pd.concat(all_power_profile.values(), axis=1).reset_index()
+            power_col = power_cols[0]
+            s = df.set_index(time_col)[power_col]
+            s.name = str(strategy)
+            all_power_profile[strategy] = s
+
+        #
+        # align on time index and make wide dataframe: index=time, columns=scenarios
+        plot_df = pd.concat(all_power_profile.values(), axis=1).reset_index()
+
+    with st.spinner("Calculating costs..."):
+        price_result = calculate_electricity_price(plot_df, scenarios, config)
+
+    st.session_state["last_run_plot_df"] = plot_df
+    st.session_state["last_run_price_result"] = price_result
+    st.session_state["last_run_signature"] = current_run_signature
+
+if st.session_state["last_run_plot_df"] is None or st.session_state["last_run_price_result"] is None:
+    st.info("Set your inputs in the sidebar, then click Run Simulation.")
+    st.stop()
+
+if st.session_state["last_run_signature"] != current_run_signature:
+    st.info("Inputs changed. Click Run Simulation to refresh results.")
+
+plot_df = st.session_state["last_run_plot_df"]
+price_result = st.session_state["last_run_price_result"]
 
 # Streamlit chart: multiple y columns on same plot
 y_cols = [c for c in plot_df.columns if c != time_col]
@@ -292,8 +340,6 @@ show_optional_dataframe(
     subheader="Power Profile Result Data",
     df=plot_df,
 )
-
-price_result = calculate_electricity_price(plot_df, scenarios, config)
 
 
 st.subheader("Total Electricity Cost by Control Strategy")
