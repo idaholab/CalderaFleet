@@ -10,7 +10,8 @@ import streamlit as st
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, os.path.join(SCRIPT_DIR, "..", "libs"))
+PROJECT_ROOT = SCRIPT_DIR.parents[2]
+sys.path.insert(0, str(PROJECT_ROOT / "libs"))
 
 from Caldera_ICM import interface_to_SE_groups
 from Caldera_globals import *

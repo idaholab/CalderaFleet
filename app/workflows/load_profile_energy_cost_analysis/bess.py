@@ -1,14 +1,16 @@
 import os
 import sys
+from pathlib import Path
 
 file_dir = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 # This should never be inserted at index = 0 because
 # the path at index = 0 should not be changed becuase
 # some libraries require this.
 # We are inserting at index 1.
 index = 1
-sys.path.insert(index, os.path.join(file_dir, "..", "libs"))
-sys.path.insert(index, os.path.join(file_dir, "..", "libs", "BESS", "Helpers"))
+sys.path.insert(index, str(PROJECT_ROOT / "libs"))
+sys.path.insert(index, str(PROJECT_ROOT / "libs" / "BESS" / "Helpers"))
 
 #======================================
 
@@ -41,7 +43,7 @@ def run_bess_sim(station_demand_kW_profile, config):
     EC_params_file = 'neGraph_peLFP.txt'
     #EC_params_file = 'neGraph_peNMC532.txt'
 
-    EC_params_path = os.path.join(file_dir, "..", "libs", "BESS", "EC_bat_params", EC_params_file)
+    EC_params_path = PROJECT_ROOT / "libs" / "BESS" / "EC_bat_params" / EC_params_file
     load_params = load_EC_battery_parameters(EC_params_path)
     (is_successful_EC_bat, EC_bat_params_dict) = load_params.load()
 

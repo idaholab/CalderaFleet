@@ -1,13 +1,19 @@
 import streamlit as st
 from pathlib import Path
+import sys
 import uuid
 import pandas as pd
 import altair as alt
 import plotly.graph_objects as go
 #import matplotlib.pyplot as plt
 
-from icm import run_icm_sim
-from ui_helpers import (
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = SCRIPT_DIR.parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from app.workflows.load_profile_energy_cost_analysis.icm import run_icm_sim
+from app.ui_helpers import (
     ensure_run_dir,
     inject_button_styles,
     load_csv,
@@ -16,12 +22,13 @@ from ui_helpers import (
     upload_csv_section,
 )
 
-from bess import run_bess_sim
-from cost_functions import calculate_electricity_price
+from app.workflows.load_profile_energy_cost_analysis.bess import run_bess_sim
+from app.workflows.load_profile_energy_cost_analysis.cost_functions import (
+    calculate_electricity_price,
+)
 
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-LOGO_PATH = SCRIPT_DIR.parent / "assets" / "CALDERACDM_Logo_Horz.jpg"
+LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
 st.set_page_config(
     page_title="CalderaFleet",
@@ -32,8 +39,19 @@ st.set_page_config(
 inject_button_styles()
 render_logo(LOGO_PATH)
 
+home_col, _ = st.columns((1, 5))
+with home_col:
+    try:
+        st.page_link(
+            "home.py",
+            label="Home",
+            icon=":material/home:",
+        )
+    except Exception:
+        st.caption("Home navigation is available when this workflow is opened from the main app.")
 
-BASE_DIR = SCRIPT_DIR.parent / "tmp"
+
+BASE_DIR = PROJECT_ROOT / "tmp"
 run_dir = ensure_run_dir(BASE_DIR, str(uuid.uuid4()))
 
 with st.sidebar:
@@ -84,45 +102,6 @@ show_optional_dataframe(
     subheader="Raw Dwell data",
     df=CE_data,
 )
-
-#st.title("Choose an analysis")
-#c1, c2, c3 = st.columns(3)
-
-#if "analysis_mode" not in st.session_state:
-#    st.session_state["analysis_mode"] = None
-
-#with c1:
-#    if st.button("Power Profile Generation", 
-#    type="primary" if st.session_state["analysis_mode"] == "Caldera_ICM" else "secondary",
-#    use_container_width=True
-#    ):
-#        st.session_state["analysis_mode"] = "Caldera_ICM"
-
-#with c2:
-#    if st.button("Run Analysis 2",
-#    type="primary" if st.session_state["analysis_mode"] == "analysis2" else "secondary", 
-#    use_container_width=True
-#    ):
-#        st.session_state["analysis_mode"] = "analysis2"
-#
-#with c3:
-#    if st.button("Run Analysis 3", 
-#    type="primary" if st.session_state["analysis_mode"] == "analysis3" else "secondary", 
-#    use_container_width=True
-#    ):
-#        st.session_state["analysis_mode"] = "analysis3"
-
-#mode = st.session_state["analysis_mode"]
-
-#if mode is None:
-#    st.info("Pick an analysis above.")
-#    st.stop()
-
-#mode = st.session_state.get("analysis_mode")
-
-#st.write(f"selected {mode}")
-
-#==================
 
 with st.sidebar:
 
@@ -308,16 +287,16 @@ summary_lines = [
 ]
 
 if flat_price_str in config:
-    summary_lines.append(f"Electricity Price: ${config[flat_price_str]['flat_price']:.2f}/kWh")
+    summary_lines.append(f"Electricity Price: \\${config[flat_price_str]['flat_price']:.2f}/kWh")
 elif TOU_price_str in config:
     summary_lines.append(
-        f"TOU Prices: Peak ${config[TOU_price_str]['peak_price']:.2f}/kWh, "
-        f"Off-peak ${config[TOU_price_str]['offpeak_price']:.2f}/kWh"
+        f"TOU Prices: Peak \\${config[TOU_price_str]['peak_price']:.2f}/kWh, "
+        f"Off-peak \\${config[TOU_price_str]['offpeak_price']:.2f}/kWh"
     )
 elif demand_charge_price_str in config:
     summary_lines.append(
-        f"Demand Prices: Energy \${config[demand_charge_price_str]['energy_price']:.2f}/kWh, "
-        f"Capacity \${config[demand_charge_price_str]['capacity_price']:.2f}/kW"
+        f"Demand Prices: Energy \\${config[demand_charge_price_str]['energy_price']:.2f}/kWh, "
+        f"Capacity \\${config[demand_charge_price_str]['capacity_price']:.2f}/kW"
     )
 
 if "TOU_window_inputs" in config:
