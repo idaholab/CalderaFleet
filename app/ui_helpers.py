@@ -45,17 +45,6 @@ def render_logo(logo_path: Path) -> None:
     with col2:
         st.image(str(logo_path))
 
-
-def ensure_run_dir(base_dir: Path, run_id: str) -> Path:
-    if "run_dir" not in st.session_state:
-        st.session_state.run_dir = base_dir / run_id
-
-    run_dir = Path(st.session_state.run_dir)
-    run_dir.mkdir(parents=True, exist_ok=True)
-    st.session_state.run_dir = run_dir
-    return run_dir
-
-
 def persist_upload(uploaded_file, run_dir: Path) -> Path:
     run_dir = Path(run_dir)
     safe_name = Path(uploaded_file.name).name

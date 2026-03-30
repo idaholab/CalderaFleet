@@ -1,12 +1,22 @@
-from pathlib import Path
-
 import streamlit as st
+from pathlib import Path
+import tempfile
 
 from ui_helpers import render_logo
 
-
 SCRIPT_DIR = Path(__file__).resolve().parent
 LOGO_PATH = SCRIPT_DIR.parent / "assets" / "CALDERACDM_Logo_Horz.jpg"
+
+#######################################
+# Create the workspace work directories
+#######################################
+if "workspace_temp_dir" not in st.session_state:
+    st.session_state.workspace_temp_dir_obj = tempfile.TemporaryDirectory()
+    st.session_state.workspace_temp_dir = Path(st.session_state.workspace_temp_dir_obj.name)
+    st.session_state.icm_run_dir = st.session_state.workspace_temp_dir / "icm"
+    st.session_state.cdm_run_dir = st.session_state.workspace_temp_dir / "cdm"
+    st.session_state.icm_run_dir.mkdir(parents=True, exist_ok=True)
+    st.session_state.cdm_run_dir.mkdir(parents=True, exist_ok=True)
 
 st.set_page_config(
     page_title="CalderaFleet Workflows",
@@ -42,25 +52,30 @@ st.markdown(
 render_logo(LOGO_PATH)
 
 st.title("Choose a Workflow")
-st.caption("Click a workflow card to launch it.")
+st.text("Click a workflow button to launch it.")
 
 workflows = [
     {
-        "key": "agent_itineraries_1",
+        "key": "cdm_analysis",
         "title": "Fleet Route Viability Analysis",
-        "description": "Evaluate fleet itineraries to confirm which can operate successfully as EVs and identify those that need changes to charging or vehicle assumptions.",
+        "description": "Evaluate the viability of a fleet of vehicles traveling pre-" \
+                       "determined routes, determine whether routes are " \
+                       "completed successfully, and identify required changes to " \
+                       "vehicle specifications or battery charging plans.",
         "target_page": "pages/1_load_fleet_route_analysis_workflow.py",
         "enabled": True,
     },
     {
         "key": "icm_analysis",
         "title": "Station Power Demand Profile and Energy Cost Analysis",
-        "description": "Launches app/main.py and runs the existing ICM simulation page.",
+        "description": "Evaluate the power demand profile from a set of charge events, " \
+                       "the associated electricity costs, and the effectiveness of " \
+                       "smart-charge management strategies.",
         "target_page": "pages/2_load_profile_energy_cost_workflow.py",
         "enabled": True,
     }
 ]
-
+                                                                                        
 col1, col2 = st.columns(2, gap="large")
 columns = [col1, col2]
 
@@ -74,4 +89,4 @@ for index, workflow in enumerate(workflows):
         ):
             st.session_state["selected_workflow"] = workflow["key"]
             st.switch_page(workflow["target_page"])
-        st.caption(workflow["description"])
+        st.text(workflow["description"])

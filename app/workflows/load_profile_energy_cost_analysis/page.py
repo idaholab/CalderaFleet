@@ -14,7 +14,6 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.workflows.load_profile_energy_cost_analysis.icm import run_icm_sim
 from app.ui_helpers import (
-    ensure_run_dir,
     inject_button_styles,
     load_csv,
     render_logo,
@@ -29,11 +28,8 @@ from app.workflows.load_profile_energy_cost_analysis.cost_functions import (
 
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
-st.set_page_config(
-    page_title="CalderaFleet",
-    page_icon=LOGO_PATH,
-    layout="wide",
-)
+if( "pageICM_session_state" not in st.session_state ):
+    st.session_state.pageICM_session_state = dict()
 
 inject_button_styles()
 render_logo(LOGO_PATH)
@@ -50,27 +46,31 @@ with home_col:
         st.caption("Home navigation is available when this workflow is opened from the main app.")
 
 st.title("Station Power Demand Profile and Energy Cost Analysis")
+st.text("Follow instructions in the sidebar on the left to begin.")
 
-BASE_DIR = PROJECT_ROOT / "tmp"
-run_dir = ensure_run_dir(BASE_DIR, str(uuid.uuid4()))
-
+st.set_page_config(
+    page_title="CalderaFleet",
+    page_icon=LOGO_PATH,
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 with st.sidebar:
     st.header("Input Upload")
     st.caption("Upload required files and validate before configuring strategies.")
 
     SE_uploaded_path = upload_csv_section(
-        title="Supply Equipments",
+        title="Supply Equipment file ('SE_ICM.csv')",
         label="Upload Supply Equipments Data",
         help_text="Supply Equipments are chargers to which electric vehicles connect to charge.",
-        run_dir=run_dir,
+        run_dir=st.session_state.icm_run_dir,
         uploaded_label_prefix="SE",
     )
 
     CE_uploaded_path = upload_csv_section(
-        title="Dwell Events",
+        title="Dwell Events file ('CE_ICM.csv')",
         label="Upload Dwell Events",
         help_text="Dwell Events are when the EV is parked next to a charger",
-        run_dir=run_dir,
+        run_dir=st.session_state.icm_run_dir,
         uploaded_label_prefix="CE",
     )
 
@@ -258,18 +258,18 @@ with st.sidebar:
     )
 
 if reset_inputs_clicked:
-    st.session_state.clear()
+    st.session_state.pageICM_session_state.clear()
     st.rerun()
 
 
 # Run Caldera Here
 
-if "last_run_plot_df" not in st.session_state:
-    st.session_state["last_run_plot_df"] = None
-if "last_run_price_result" not in st.session_state:
-    st.session_state["last_run_price_result"] = None
-if "last_run_signature" not in st.session_state:
-    st.session_state["last_run_signature"] = None
+if "last_run_plot_df" not in st.session_state.pageICM_session_state:
+    st.session_state.pageICM_session_state["last_run_plot_df"] = None
+if "last_run_price_result" not in st.session_state.pageICM_session_state:
+    st.session_state.pageICM_session_state["last_run_price_result"] = None
+if "last_run_signature" not in st.session_state.pageICM_session_state:
+    st.session_state.pageICM_session_state["last_run_signature"] = None
 
 time_col = "sim_time_hours"
 current_run_signature = repr(
@@ -348,19 +348,19 @@ if run_simulation_clicked:
     with st.spinner("Calculating costs..."):
         price_result = calculate_electricity_price(plot_df, scenarios, config)
 
-    st.session_state["last_run_plot_df"] = plot_df
-    st.session_state["last_run_price_result"] = price_result
-    st.session_state["last_run_signature"] = current_run_signature
+    st.session_state.pageICM_session_state["last_run_plot_df"] = plot_df
+    st.session_state.pageICM_session_state["last_run_price_result"] = price_result
+    st.session_state.pageICM_session_state["last_run_signature"] = current_run_signature
 
-if st.session_state["last_run_plot_df"] is None or st.session_state["last_run_price_result"] is None:
+if st.session_state.pageICM_session_state["last_run_plot_df"] is None or st.session_state.pageICM_session_state["last_run_price_result"] is None:
     st.info("Set your inputs in the sidebar, then click Run Simulation.")
     st.stop()
 
-if st.session_state["last_run_signature"] != current_run_signature:
+if st.session_state.pageICM_session_state["last_run_signature"] != current_run_signature:
     st.info("Inputs changed. Click Run Simulation to refresh results.")
 
-plot_df = st.session_state["last_run_plot_df"]
-price_result = st.session_state["last_run_price_result"]
+plot_df = st.session_state.pageICM_session_state["last_run_plot_df"]
+price_result = st.session_state.pageICM_session_state["last_run_price_result"]
 
 # Streamlit chart: multiple y columns on same plot
 st.subheader("Power Profile")
