@@ -27,7 +27,6 @@ from app.workflows.load_profile_energy_cost_analysis.cost_functions import (
     calculate_electricity_price,
 )
 
-
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
 st.set_page_config(
@@ -50,6 +49,7 @@ with home_col:
     except Exception:
         st.caption("Home navigation is available when this workflow is opened from the main app.")
 
+st.title("Station Power Demand Profile and Energy Cost Analysis")
 
 BASE_DIR = PROJECT_ROOT / "tmp"
 run_dir = ensure_run_dir(BASE_DIR, str(uuid.uuid4()))

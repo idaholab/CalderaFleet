@@ -1,0 +1,48 @@
+import streamlit as st
+from pathlib import Path
+import sys
+import uuid
+import pandas as pd
+import altair as alt
+import plotly.graph_objects as go
+#import matplotlib.pyplot as plt
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = SCRIPT_DIR.parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from app.ui_helpers import (
+    ensure_run_dir,
+    inject_button_styles,
+    load_csv,
+    render_logo,
+    show_optional_dataframe,
+    upload_csv_section,
+)
+
+LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
+
+st.set_page_config(
+    page_title="CalderaFleet",
+    page_icon=LOGO_PATH,
+    layout="wide",
+)
+
+inject_button_styles()
+render_logo(LOGO_PATH)
+
+home_col, _ = st.columns((1, 5))
+with home_col:
+    try:
+        st.page_link(
+            "home.py",
+            label="Home",
+            icon=":material/home:",
+        )
+    except Exception:
+        st.caption("Home navigation is available when this workflow is opened from the main app.")
+
+st.title("Fleet Route Viability Analysis")
+
+

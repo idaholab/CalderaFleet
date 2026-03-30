@@ -47,29 +47,22 @@ st.caption("Click a workflow card to launch it.")
 workflows = [
     {
         "key": "agent_itineraries_1",
-        "title": "Itinerary Electrification Validator",
+        "title": "Fleet Route Viability Analysis",
         "description": "Evaluate fleet itineraries to confirm which can operate successfully as EVs and identify those that need changes to charging or vehicle assumptions.",
-        "target_page": "pages/ss_main_v3.py",
+        "target_page": "pages/1_load_fleet_route_analysis_workflow.py",
         "enabled": True,
     },
     {
         "key": "icm_analysis",
-        "title": "Station Demand and Energy Cost Analysis",
+        "title": "Station Power Demand Profile and Energy Cost Analysis",
         "description": "Launches app/main.py and runs the existing ICM simulation page.",
-        "target_page": "pages/1_load_profile_energy_cost_workflow.py",
+        "target_page": "pages/2_load_profile_energy_cost_workflow.py",
         "enabled": True,
-    },
-    {
-        "key": "map_extraction",
-        "title": "Map Extraction for Itinerary Analysis",
-        "description": ".",
-        "target_page": "",
-        "enabled": False,
-    },
+    }
 ]
 
-col1, col2, col3 = st.columns(3, gap="large")
-columns = [col1, col2, col3]
+col1, col2 = st.columns(2, gap="large")
+columns = [col1, col2]
 
 for index, workflow in enumerate(workflows):
     with columns[index % 3]:
