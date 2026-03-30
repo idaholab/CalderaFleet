@@ -95,6 +95,7 @@ set(CMAKE_INSTALL_PREFIX ${INSTALL_DIR})
 
 add_subdirectory(extern/Caldera_ICM)
 add_subdirectory(extern/CalderaBESS)
+add_subdirectory(extern/Caldera_CDM)
 
 install(
   DIRECTORY "${CMAKE_SOURCE_DIR}/extern/CalderaBESS/src/Helpers"
