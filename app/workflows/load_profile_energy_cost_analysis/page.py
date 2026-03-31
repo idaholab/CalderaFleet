@@ -1,10 +1,13 @@
 import streamlit as st
 from pathlib import Path
 import sys
+import tempfile
 import uuid
 import pandas as pd
 import altair as alt
 import plotly.graph_objects as go
+import shutil
+import os
 #import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -14,6 +17,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.workflows.load_profile_energy_cost_analysis.icm import run_icm_sim
 from app.ui_helpers import (
+    set_initial_global_variables_in_session_state,
     inject_button_styles,
     load_csv,
     render_logo,
@@ -26,10 +30,12 @@ from app.workflows.load_profile_energy_cost_analysis.cost_functions import (
     calculate_electricity_price,
 )
 
+set_initial_global_variables_in_session_state()
+
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
-if( "pageICM_session_state" not in st.session_state ):
-    st.session_state.pageICM_session_state = dict()
+if "ICM_input_files_source_mode" not in st.session_state.pageICM_session_state:
+    st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = "SELECT_ICM_UPLOAD_SOURCE_START"
 
 inject_button_styles()
 render_logo(LOGO_PATH)
@@ -45,6 +51,12 @@ with home_col:
     except Exception:
         st.caption("Home navigation is available when this workflow is opened from the main app.")
 
+if( "icm_inputs_dir" not in st.session_state.pageICM_session_state ):
+    st.session_state.pageICM_session_state["icm_inputs_dir"] = ( st.session_state.icm_run_dir / "inputs" )
+    st.session_state.pageICM_session_state["icm_inputs_dir"].mkdir(parents=True, exist_ok=True)
+icm_inputs_dir = st.session_state.pageICM_session_state["icm_inputs_dir"]
+
+
 st.title("Station Power Demand Profile and Energy Cost Analysis")
 st.text("Follow instructions in the sidebar on the left to begin.")
 
@@ -57,33 +69,240 @@ st.set_page_config(
 with st.sidebar:
     st.header("Input Upload")
     st.caption("Upload required files and validate before configuring strategies.")
+    
+    # Choose whether to upload SE_*.csv and CE_*.csv file from disk or from User Files List
+    st.header("Where do you want to get the input files from?")
+    col_left, col_right = st.columns(2)
+    
+    def choose_where_to_get_icm_input_files_from(mode: str):
+        st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = mode
+    with col_left:
+        st.button(
+            "Upload",
+            use_container_width=True,
+            on_click=choose_where_to_get_icm_input_files_from,
+            args=("UPLOAD",),
+            disabled=False)
+    with col_right:
+        st.button(
+            "Select from simulation output",
+            use_container_width=True,
+            on_click=choose_where_to_get_icm_input_files_from,
+            args=("USER_FILES",),
+            disabled=False)
+    
+    if st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "SELECT_ICM_UPLOAD_SOURCE_START":
+        st.stop()  # don't render the rest until they choose
+    
+    elif( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "UPLOAD" ):
 
-    SE_uploaded_path = upload_csv_section(
-        title="Supply Equipment file ('SE_ICM.csv')",
-        label="Upload Supply Equipments Data",
-        help_text="Supply Equipments are chargers to which electric vehicles connect to charge.",
-        run_dir=st.session_state.icm_run_dir,
-        uploaded_label_prefix="SE",
-    )
-
-    CE_uploaded_path = upload_csv_section(
-        title="Dwell Events file ('CE_ICM.csv')",
-        label="Upload Dwell Events",
-        help_text="Dwell Events are when the EV is parked next to a charger",
-        run_dir=st.session_state.icm_run_dir,
-        uploaded_label_prefix="CE",
-    )
+        SE_uploaded_path = upload_csv_section(
+            title="Supply Equipment file ('SE_ICM.csv')",
+            label="Upload Supply Equipments Data",
+            help_text="Supply Equipments are chargers to which electric vehicles connect to charge.",
+            run_dir=st.session_state.icm_run_dir,
+            uploaded_label_prefix="SE",
+        )
+        
+        CE_uploaded_path = upload_csv_section(
+            title="Dwell Events file ('CE_ICM.csv')",
+            label="Upload Dwell Events",
+            help_text="Dwell Events are when the EV is parked next to a charger",
+            run_dir=st.session_state.icm_run_dir,
+            uploaded_label_prefix="CE",
+        )
+        
+        EV_inputs_uploaded_path = upload_csv_section(
+            title="EV inputs data file ('EV_inputs.csv')",
+            label="Upload EV_inputs.csv file",
+            help_text="",
+            run_dir=st.session_state.icm_run_dir,
+            uploaded_label_prefix="EV_",
+        )
+        
+        EVSE_inputs_uploaded_path = upload_csv_section(
+            title="EVSE inputs data file ('EVSE_inputs.csv')",
+            label="Upload EVSE_inputs.csv file",
+            help_text="",
+            run_dir=st.session_state.icm_run_dir,
+            uploaded_label_prefix="EVSE_",
+        )
+        
+        shutil.copy(SE_uploaded_path, icm_inputs_dir / "SE_ICM.csv")
+        shutil.copy(CE_uploaded_path, icm_inputs_dir / "CE_ICM.csv")
+        shutil.copy(EV_inputs_uploaded_path, icm_inputs_dir / "EV_inputs.csv")
+        shutil.copy(EVSE_inputs_uploaded_path, icm_inputs_dir / "EVSE_inputs.csv")
+    
+    elif( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "USER_FILES" ):
+        st.header("Select ICM input files from User Files")
+        
+        ## The directories where the CDM outputs 
+        cdm_outputs_dir = st.session_state.cdm_outputs_dir
+        cdm_charging_models_dir = st.session_state.cdm_inputs_dir / "charging_models"
+        
+        ## --- helper function ---
+        def generate_CE_ICM_list():
+            full_path_ce_icm_options_set = set()
+            for check_in_dir in [icm_inputs_dir,cdm_outputs_dir]:
+                if os.path.exists(check_in_dir):
+                    for fnam in os.listdir(check_in_dir):
+                        full_path = os.path.join(check_in_dir, fnam)
+                        if os.path.isfile(full_path):
+                            if( fnam[0:3] == "CE_" and fnam[-4:] == ".csv" ):
+                                full_path_ce_icm_options_set.add(full_path)
+            full_path_ce_icm_options_list = list(full_path_ce_icm_options_set)
+            full_path_ce_icm_options_list.sort()
+            return full_path_ce_icm_options_list
+        ## --- helper function ---
+        def generate_SE_ICM_list():
+            full_path_se_icm_options_set = set()
+            for check_in_dir in [icm_inputs_dir,cdm_outputs_dir]:
+                if os.path.exists(check_in_dir):
+                    for fnam in os.listdir(check_in_dir):
+                        full_path = os.path.join(check_in_dir, fnam)
+                        if os.path.isfile(full_path):
+                            if( fnam[0:3] == "SE_" and fnam[-4:] == ".csv" ):
+                                full_path_se_icm_options_set.add(full_path)
+            full_path_se_icm_options_list = list(full_path_se_icm_options_set)
+            full_path_se_icm_options_list.sort()
+            return full_path_se_icm_options_list
+        ## --- helper function ---
+        def generate_EV_inputs_options_list():
+            full_path_EVinputs_options_set = set()
+            for check_in_dir in [icm_inputs_dir,cdm_charging_models_dir]:
+                if os.path.exists(check_in_dir):
+                    for fnam in os.listdir(check_in_dir):
+                        full_path = os.path.join(check_in_dir, fnam)
+                        if os.path.isfile(full_path):
+                            if( fnam == "EV_inputs.csv" ):
+                                full_path_EVinputs_options_set.add(full_path)
+            full_path_EVinputs_options_list = list(full_path_EVinputs_options_set)
+            full_path_EVinputs_options_list.sort()
+            return full_path_EVinputs_options_list
+        ## --- helper function ---
+        def generate_EVSE_inputs_options_list():
+            full_path_EVSEinputs_options_set = set()
+            for check_in_dir in [icm_inputs_dir,cdm_charging_models_dir]:
+                if os.path.exists(check_in_dir):
+                    for fnam in os.listdir(check_in_dir):
+                        full_path = os.path.join(check_in_dir, fnam)
+                        if os.path.isfile(full_path):
+                            if( fnam == "EVSE_inputs.csv" ):
+                                full_path_EVSEinputs_options_set.add(full_path)
+            full_path_EVSEinputs_options_list = list(full_path_EVSEinputs_options_set)
+            full_path_EVSEinputs_options_list.sort()
+            return full_path_EVSEinputs_options_list
+        CE_ICM_options_list = generate_CE_ICM_list()
+        SE_ICM_options_list = generate_SE_ICM_list()
+        EV_inputs_options_list = generate_EV_inputs_options_list()
+        EVSE_inputs_options_list =generate_EVSE_inputs_options_list()
+        
+        ## Making a selection box for the user to select the CE_ICM.csv from the CDM's outputs.
+        src_CE_ICM_csv_file_path = st.selectbox(
+            "Select a CE_*.csv file",
+            CE_ICM_options_list,
+            index=0  # default index
+        )
+        
+        ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
+        src_SE_ICM_csv_file_path = st.selectbox(
+            "Select a SE_*.csv file",
+            SE_ICM_options_list,
+            index=0  # default index
+        )
+        
+        ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
+        src_EVinputs_csv_file_path = st.selectbox(
+            "Select an EV_inputs.csv file",
+            EV_inputs_options_list,
+            index=0  # default index
+        )
+        
+        ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
+        src_EVSEinputs_csv_file_path = st.selectbox(
+            "Select an EVSE_inputs.csv file",
+            EVSE_inputs_options_list,
+            index=0  # default index
+        )
+        
+        if( src_CE_ICM_csv_file_path == None or \
+            src_SE_ICM_csv_file_path == None or \
+            src_EVinputs_csv_file_path == None or \
+            src_EVSEinputs_csv_file_path == None ):
+            st.text("No files to select.")
+            def select_go_back():
+                st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = "SELECT_ICM_UPLOAD_SOURCE_START"
+            if( st.button("Go back", on_click=select_go_back) ):
+                st.rerun()
+            st.stop()
+        
+        dst_SE_ICM_csv_file_path = os.path.join( icm_inputs_dir, Path(src_SE_ICM_csv_file_path).name )
+        dst_CE_ICM_csv_file_path = os.path.join( icm_inputs_dir, Path(src_CE_ICM_csv_file_path).name )
+        dst_EVinputs_csv_file_path = os.path.join( icm_inputs_dir, Path(src_EVinputs_csv_file_path).name )
+        dst_EVSEinputs_csv_file_path = os.path.join( icm_inputs_dir, Path(src_EVSEinputs_csv_file_path).name )
+        
+        ## The button to acknowledge selection.
+        def select_icm_input_files_choose():
+            shutil.copy(src_CE_ICM_csv_file_path, dst_CE_ICM_csv_file_path)
+            shutil.copy(src_SE_ICM_csv_file_path, dst_SE_ICM_csv_file_path)
+            shutil.copy(src_EVinputs_csv_file_path, dst_EVinputs_csv_file_path)
+            shutil.copy(src_EVSEinputs_csv_file_path, dst_EVSEinputs_csv_file_path)
+            st.session_state.pageICM_session_state["icm_input_CE_ICM_file_path"] = dst_CE_ICM_csv_file_path
+            st.session_state.pageICM_session_state["icm_input_SE_ICM_file_path"] = dst_SE_ICM_csv_file_path
+            st.session_state.pageICM_session_state["icm_input_EVinputs_file_path"] = dst_EVinputs_csv_file_path
+            st.session_state.pageICM_session_state["icm_input_EVSEinputs_file_path"] = dst_EVSEinputs_csv_file_path
+            CE_uploaded_path = Path(dst_CE_ICM_csv_file_path)
+            SE_uploaded_path = Path(dst_SE_ICM_csv_file_path)
+            EV_inputs_uploaded_path = Path(dst_EVinputs_csv_file_path)
+            EVSE_inputs_uploaded_path = Path(dst_EVSEinputs_csv_file_path)
+        if( st.button("Select ICM input files", on_click=select_icm_input_files_choose) ):
+            pass
+        
+        if( "icm_input_SE_ICM_file_path" in st.session_state.pageICM_session_state and \
+            "icm_input_CE_ICM_file_path" in st.session_state.pageICM_session_state and \
+            "icm_input_EVinputs_file_path" in st.session_state.pageICM_session_state and \
+            "icm_input_EVSEinputs_file_path" in st.session_state.pageICM_session_state ):
+            pass
+        else:
+            st.stop()
 
     data_load_state = st.text("Validating Data")
     try:
         CE_data = load_csv(CE_uploaded_path)
         SE_data = load_csv(SE_uploaded_path)
+        EV_inputs_data = load_csv(EV_inputs_uploaded_path)
+        EVSE_inputs_data = load_csv(EVSE_inputs_uploaded_path)
     except Exception as exc:
         st.error(f"Validation failed: {exc}")
         st.stop()
 
     data_load_state.write("Data Validation Successful !!!")
     st.divider()
+
+
+with st.sidebar:
+    
+    st.subheader("Select Number of Days to Simulate")
+    
+    simulation_length_days = int(st.number_input(
+        "Simulation length (number of days)",
+        min_value=1,
+        value=9,
+        step=1
+    ))
+    
+    # Button for the user to acknowledge that the above selection is complete
+    if( "simulation_length_days_selected" not in st.session_state.pageICM_session_state or \
+        (not st.session_state.pageICM_session_state["simulation_length_days_selected"])
+    ):
+        if st.button("Verify Selection"):
+            st.session_state.pageICM_session_state["simulation_length_days_selected"] = True
+        else:
+            st.session_state.pageICM_session_state["simulation_length_days_selected"] = False
+        if( not st.session_state.pageICM_session_state["simulation_length_days_selected"] ):
+            st.stop() 
+
+
 
 st.success("Data loaded and validated.")
 st.caption(
@@ -324,9 +543,9 @@ if run_simulation_clicked:
         for strategy in scenarios:
 
             if strategy != peak_shave_BES_str:
-                df = run_icm_sim(CE_data, SE_data, strategy, config)
+                df = run_icm_sim(CE_data, SE_data, strategy, config, icm_inputs_dir, simulation_length_days)
             else:
-                df = run_icm_sim(CE_data, SE_data, uncontrolled_str, config)
+                df = run_icm_sim(CE_data, SE_data, uncontrolled_str, config, icm_inputs_dir, simulation_length_days)
                 df[strategy] = run_bess_sim(df[uncontrolled_str], config)
                 df = df.drop(uncontrolled_str, axis = 1)
                 print(df)

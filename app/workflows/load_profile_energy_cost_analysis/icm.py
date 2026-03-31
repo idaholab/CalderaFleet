@@ -208,7 +208,12 @@ def df_to_SE_groups(df: pd.DataFrame) -> List[SE_group_configuration]:
     return [SE_group_configuration(gid, ses) for gid, ses in groups.items()]
 
 @st.cache_data
-def run_icm_sim(CE_df, SE_df, strategy, config):
+def run_icm_sim(CE_df,
+                SE_df,
+                strategy,
+                config,
+                icm_inputs_dir=str(SCRIPT_DIR),
+                simulation_length_days=1 ):
 
     charge_events = df_to_charge_events(CE_df, strategy)
     se_groups = df_to_SE_groups(SE_df)
@@ -266,7 +271,7 @@ def run_icm_sim(CE_df, SE_df, strategy, config):
     ensure_pev_charge_needs_met = True
 
     start_unix_time_sec = 0.0
-    end_unix_time_sec = 24*3600
+    end_unix_time_sec = simulation_length_days*24*3600
     timestep_sec = 60
 
     pu_Vrms = {}
@@ -289,7 +294,7 @@ def run_icm_sim(CE_df, SE_df, strategy, config):
         ensure_pev_charge_needs_met
     )
 
-    icm = interface_to_SE_groups(str(SCRIPT_DIR), icm_inputs)
+    icm = interface_to_SE_groups(icm_inputs_dir, icm_inputs)
     print("ICM initialized")
     
     icm.add_charge_events(charge_events)

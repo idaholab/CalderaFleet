@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import tempfile
 
 import pandas as pd
 import streamlit as st
@@ -38,6 +39,36 @@ def inject_button_styles() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+
+def set_initial_global_variables_in_session_state():
+    #######################################
+    # Create the workspace work directories
+    #######################################
+    if "workspace_temp_dir" not in st.session_state:
+        st.session_state.workspace_temp_dir = Path(tempfile.TemporaryDirectory().name)
+    if "icm_run_dir" not in st.session_state:
+        st.session_state.icm_run_dir = st.session_state.workspace_temp_dir / "icm"
+        st.session_state.icm_run_dir.mkdir(parents=True, exist_ok=True)
+    if "cdm_run_dir" not in st.session_state:
+        st.session_state.cdm_run_dir = st.session_state.workspace_temp_dir / "cdm"
+        st.session_state.cdm_run_dir.mkdir(parents=True, exist_ok=True)
+    if "cdm_inputs_uf_dir" not in st.session_state:
+        st.session_state.cdm_inputs_uf_dir = st.session_state.workspace_temp_dir / "cdm" / "inputs_uf"
+        st.session_state.cdm_inputs_uf_dir.mkdir(parents=True, exist_ok=True)
+    if "cdm_inputs_simplecsv_dir" not in st.session_state:
+        st.session_state.cdm_inputs_simplecsv_dir = st.session_state.workspace_temp_dir / "cdm" / "inputs_simplecsv"
+        st.session_state.cdm_inputs_simplecsv_dir.mkdir(parents=True, exist_ok=True)
+    if "cdm_inputs_dir" not in st.session_state:
+        st.session_state.cdm_inputs_dir = st.session_state.workspace_temp_dir / "cdm" / "inputs"
+        st.session_state.cdm_inputs_dir.mkdir(parents=True, exist_ok=True)
+    if "cdm_outputs_dir" not in st.session_state:
+        st.session_state.cdm_outputs_dir = st.session_state.workspace_temp_dir / "cdm" / "outputs"
+        st.session_state.cdm_outputs_dir.mkdir(parents=True, exist_ok=True)
+    if( "pageICM_session_state" not in st.session_state ):
+        st.session_state.pageICM_session_state = dict()
+    if( "pageCDM_session_state" not in st.session_state ):
+        st.session_state.pageCDM_session_state = dict()
 
 
 def render_logo(logo_path: Path) -> None:

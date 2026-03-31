@@ -1,6 +1,7 @@
 import streamlit as st
 from pathlib import Path
 import sys
+import tempfile
 import uuid
 import pandas as pd
 import altair as alt
@@ -13,13 +14,15 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.ui_helpers import (
-    ensure_run_dir,
+    set_initial_global_variables_in_session_state,
     inject_button_styles,
     load_csv,
     render_logo,
     show_optional_dataframe,
     upload_csv_section,
 )
+
+set_initial_global_variables_in_session_state()
 
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 

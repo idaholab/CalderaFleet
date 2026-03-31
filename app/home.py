@@ -2,21 +2,15 @@ import streamlit as st
 from pathlib import Path
 import tempfile
 
-from ui_helpers import render_logo
+from ui_helpers import (
+    render_logo,
+    set_initial_global_variables_in_session_state
+)
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 LOGO_PATH = SCRIPT_DIR.parent / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
-#######################################
-# Create the workspace work directories
-#######################################
-if "workspace_temp_dir" not in st.session_state:
-    st.session_state.workspace_temp_dir_obj = tempfile.TemporaryDirectory()
-    st.session_state.workspace_temp_dir = Path(st.session_state.workspace_temp_dir_obj.name)
-    st.session_state.icm_run_dir = st.session_state.workspace_temp_dir / "icm"
-    st.session_state.cdm_run_dir = st.session_state.workspace_temp_dir / "cdm"
-    st.session_state.icm_run_dir.mkdir(parents=True, exist_ok=True)
-    st.session_state.cdm_run_dir.mkdir(parents=True, exist_ok=True)
+set_initial_global_variables_in_session_state()
 
 st.set_page_config(
     page_title="CalderaFleet Workflows",
