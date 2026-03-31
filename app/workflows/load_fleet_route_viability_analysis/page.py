@@ -9,9 +9,10 @@ import plotly.graph_objects as go
 #import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+PARENT_OF_APP = SCRIPT_DIR.parents[1]
 PROJECT_ROOT = SCRIPT_DIR.parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+if str(PARENT_OF_APP) not in sys.path:
+    sys.path.insert(0, str(PARENT_OF_APP))
 
 from app.ui_helpers import (
     set_initial_global_variables_in_session_state,
@@ -47,5 +48,16 @@ with home_col:
         st.caption("Home navigation is available when this workflow is opened from the main app.")
 
 st.title("Fleet Route Viability Analysis")
+
+# workflow = st.session_state.workflows_dict["osrm_map_load"]
+# if st.button(
+#     "Generate Map",
+#     key=f"workflow_button_{workflow['key']}"+"_on_cdm_page"
+# ):
+#     st.session_state["selected_workflow"] = workflow["key"]
+#     st.switch_page(workflow["target_page"])
+
+# if st.button("Generate Map"):
+#     st.switch_page("pages/0_load_OSRM_maps_workflow.py")
 
 

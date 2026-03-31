@@ -1,0 +1,340 @@
+import streamlit as st
+from pathlib import Path
+import sys
+import tempfile
+import uuid
+import pandas as pd
+import altair as alt
+import plotly.graph_objects as go
+import os
+import numpy
+#import matplotlib.pyplot as plt
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+PARENT_OF_APP = SCRIPT_DIR.parents[1]
+PROJECT_ROOT = SCRIPT_DIR.parents[2]
+if str(PARENT_OF_APP) not in sys.path:
+    sys.path.insert(0, str(PARENT_OF_APP))
+
+from app.ui_helpers import (
+    set_initial_global_variables_in_session_state,
+    inject_button_styles,
+    load_csv,
+    render_logo,
+    show_optional_dataframe,
+    upload_csv_section,
+)
+
+set_initial_global_variables_in_session_state()
+
+LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
+
+st.set_page_config(
+    page_title="CalderaFleet",
+    page_icon=LOGO_PATH,
+    layout="wide",
+)
+
+inject_button_styles()
+render_logo(LOGO_PATH)
+
+def back_to_top_of_maps_page():
+    keys_that_persist = set([])
+    for key in list(st.session_state.pageMAPS_session_state.keys()):
+        if( not (key in keys_that_persist) ):
+            del st.session_state.pageMAPS_session_state[key]
+
+home_col, _ = st.columns((1, 5))
+with home_col:
+    try:
+        back_to_top_of_maps_page()
+        st.page_link(
+            "home.py",
+            label="Home",
+            icon=":material/home:",
+        )
+    except Exception:
+        st.caption("Home navigation is available when this workflow is opened from the main app.")
+
+
+
+
+
+
+
+
+
+###                      ###
+###                      ###
+###        ######        ###
+###      ###    ###      ###
+############    ############
+############    ############
+###      ###    ###      ###
+###        ######        ###
+###                      ###
+###                      ###
+            ####
+            ####
+         ##########
+           ######
+             ##
+
+maps_dir_option_1 = "./mounted_maps_data_directory"
+maps_dir_option_2 = "../agent_itins_shared_read_only_data/map_data/vaMapCH"
+if os.path.isdir( maps_dir_option_1 ):
+    maps_dir = maps_dir_option_1
+elif os.path.isdir( maps_dir_option_2 ):
+    maps_dir = maps_dir_option_2
+else:
+    maps_dir = maps_dir_option_1
+    print("ERROR: 'maps_dir' not found. It should be mounted in the docker container or be in the right spot for debugging.")
+    st.caption("ERROR: 'maps_dir' not found. It should be mounted in the docker container or be in the right spot for debugging.")
+
+######
+######
+######
+######
+def generate_user_available_maps_set():
+    map_options_set = set()
+    full_path_map_options_set = set()
+    for fnam in os.listdir(maps_dir):
+        full_path = os.path.join(maps_dir, fnam)
+        if os.path.isfile(full_path):
+            #print(fnam)
+            base1, ext1 = os.path.splitext(fnam)
+            base2, ext2 = os.path.splitext(base1)
+            if( ext2 == ".osrm" ):
+                map_options_set.add(base1)
+                full_path_map_options_set.add( os.path.join(maps_dir, base1)+"*" )
+    return map_options_set, full_path_map_options_set
+
+######
+######
+######
+######
+def generate_user_available_osm_pbf_set():
+    osmpbf_options_set = set()
+    full_path_osmpbf_options_set = set()
+    for fnam in os.listdir(maps_dir):
+        full_path = os.path.join(maps_dir, fnam)
+        ##st.write(full_path)
+        if os.path.isfile(full_path):
+            if( full_path[-8:] == ".osm.pbf" ):
+                osmpbf_options_set.add(fnam)
+                full_path_osmpbf_options_set.add( full_path )
+    return osmpbf_options_set, full_path_osmpbf_options_set
+
+st.subheader("User Maps Files")
+osmpbf_options_set, full_path_osmpbf_options_set = generate_user_available_osm_pbf_set()
+map_options_set, full_path_map_options_set = generate_user_available_maps_set()
+pix_height = int( numpy.max([ int(numpy.max( [int(30*(len(full_path_osmpbf_options_set)+len(full_path_map_options_set))), 70] )), 200 ]) )
+with st.container(height=pix_height):  # height in pixels
+    items_list = []
+    for item in full_path_osmpbf_options_set:
+        items_list.append(item)
+    for item in full_path_map_options_set:
+        items_list.append(item)
+    items_list.sort()
+    for item in items_list:
+        st.write(item)
+
+
+             ##
+           ######
+         ##########
+            ####
+            ####
+###                      ###
+###                      ###
+###        ######        ###
+###      ###    ###      ###
+############    ############
+############    ############
+###      ###    ###      ###
+###        ######        ###
+###                      ###
+###                      ###
+
+
+
+
+
+print("[1] osmpbf_file_name in st.session_state.pageMAPS_session_state: ", ("osmpbf_file_name" in st.session_state.pageMAPS_session_state) )
+print("[1] len(st.session_state.pageMAPS_session_state): ",len(st.session_state.pageMAPS_session_state) )
+
+
+st.title("Preparing Maps")
+st.write(
+    "Please download an Open Street Maps '.osm.pbf' file from http://download.geofabrik.de/ " + \
+    "and then place in the mounted maps directory."
+)
+st.write(
+    "Then, push the 'refresh dropdown' button and " \
+    "then select your '.osm.pbf' file you wish to process from the dropdown."
+)
+
+col1, col2 = st.columns(2, gap="small")
+with col1:
+    ## Loading all the map options from the maps folder and put here.
+    osmpbf_options_set, full_path_osmpbf_options_set = generate_user_available_osm_pbf_set()
+    no_selection_str = "** None Available **"
+    if( len(osmpbf_options_set) == 0 ):
+        osmpbf_options = [no_selection_str]
+    else:
+        osmpbf_options = list(osmpbf_options_set)
+
+    ## Making a selection box for the user to select the map option.
+    osmpbf_file_name = st.selectbox(
+        "Select an .osm.pbf file:",
+        osmpbf_options,
+        index=0  # default index
+    )
+with col2:
+    if st.button("Refresh dropdown"):
+        pass
+
+if( osmpbf_file_name != no_selection_str ):
+    ### Move forward from here.
+    st.write("File selected: ",osmpbf_file_name)
+
+    if st.button("Select File"):
+        st.session_state.pageMAPS_session_state["osmpbf_file_name"] = osmpbf_file_name
+
+    if "osmpbf_file_name" in st.session_state.pageMAPS_session_state:
+        
+        print("[2] osmpbf_file_name in st.session_state.pageMAPS_session_state: ", ("osmpbf_file_name" in st.session_state.pageMAPS_session_state) )
+        print("[2] len(st.session_state.pageMAPS_session_state): ",len(st.session_state.pageMAPS_session_state) )
+
+        st.write("Please specify the minimum and maximum Latitude and Longitude box that contains "+ \
+                 "the area of interest (where the routes will be), and fully contained within '"+osmpbf_file_name+"'.")
+
+        # Four numeric text boxes (actually numeric inputs)
+        lat_min = st.number_input("Enter MINIMUM Latitude (horizontal line furthest South). Enter number between -179 and 179.", min_value=-179.1, max_value=179.1, value=0.0, step=0.001, format="%.3f")
+        lat_max = st.number_input("Enter MAXIMUM Latitude (horizontal line furthest North). Enter number between -179 and 179.", min_value=-179.1, max_value=179.1, value=0.0, step=0.001, format="%.3f")
+        lon_min = st.number_input("Enter MINIMUM Longitude (vertical line furthest West). Enter number between -179.999 and 180.000.", min_value=-179.999, max_value=180.000, value=0.0, step=0.001, format="%.3f")
+        lon_max = st.number_input("Enter MAXIMUM Longitude (vertical line furthest East). Enter number between -179.999 and 180.000.", min_value=-179.999, max_value=180.000, value=0.0, step=0.001, format="%.3f")
+
+        st.write("Please enter a name for this region box (one word, no spaces, only alphanumerica and underscores, but the first character must be a letter):")
+        region_name = st.text_input("Name for region")
+
+        if( lat_min < lat_max and lon_min < lon_max ):
+            st.session_state.pageMAPS_session_state["lat_min_str"] = str(lat_min)
+            st.session_state.pageMAPS_session_state["lat_max_str"] = str(lat_max)
+            st.session_state.pageMAPS_session_state["lon_min_str"] = str(lon_min)
+            st.session_state.pageMAPS_session_state["lon_max_str"] = str(lon_max)
+            st.success("✅  Valid latitude and longitude limits.")
+        else:
+            st.error("ERROR: Maximum latitude must be greater than minimum latitude, and maximum longitude must be greater than minimum longitude.")
+            if "lat_min_str" in st.session_state.pageMAPS_session_state:
+                del st.session_state.pageMAPS_session_state["lat_min_str"]
+            if "lat_max_str" in st.session_state.pageMAPS_session_state:
+                del st.session_state.pageMAPS_session_state["lat_max_str"]
+            if "lon_min_str" in st.session_state.pageMAPS_session_state:
+                del st.session_state.pageMAPS_session_state["lon_min_str"]
+            if "lon_max_str" in st.session_state.pageMAPS_session_state:
+                del st.session_state.pageMAPS_session_state["lon_max_str"]
+            st.stop()
+
+        pattern = r"^[A-Za-z][A-Za-z0-9_]*$"
+        if region_name:
+            if re.match(pattern, region_name):
+                st.success("Valid name ✅")
+                st.session_state.pageMAPS_session_state["region_name"] = region_name
+            else:
+                st.error(
+                    "Invalid region name. Use only letters, numbers, and underscores.\n"
+                    "Must start with a letter and cannot contain spaces."
+                )
+                if "region_name" in st.session_state.pageMAPS_session_state:
+                    del st.session_state.pageMAPS_session_state["region_name"]
+
+
+
+        if( "region_name" in st.session_state.pageMAPS_session_state \
+                    and "lat_min_str" in st.session_state.pageMAPS_session_state \
+                    and "lat_max_str" in st.session_state.pageMAPS_session_state \
+                    and "lon_min_str" in st.session_state.pageMAPS_session_state \
+                    and "lon_max_str" in st.session_state.pageMAPS_session_state ):
+
+            if st.button("Next"):
+                st.session_state.pageMAPS_session_state["done_with_region_box_and_name"] = True
+
+            if( "done_with_region_box_and_name" in st.session_state.pageMAPS_session_state ):
+
+                st.write("Running the commands to generate the maps data...")
+
+                ###
+                ### Ok, now run the commands to generate the maps data.
+                ###
+
+                ## Running from within the Docker container:
+                path_to_maps_folder = maps_dir
+                path_to_osrm_vehicle_profiles_folder = "/app/CalderaFleet/osrm-backend/profiles"
+                osrm_vehicle_profile_filename = "car.lua"
+                original_osm_pbf_file_name = st.session_state.pageMAPS_session_state["osmpbf_file_name"]
+                new_map_base_name = st.session_state.pageMAPS_session_state["region_name"]
+
+                full_path_to_new_osm_base_name = str( Path(path_to_maps_folder) / new_map_base_name )
+                full_path_to_original_osm_pbf_file = str( Path(path_to_maps_folder) / original_osm_pbf_file_name )
+                full_path_to_osrm_vehicle_profile_file = str( Path(path_to_osrm_vehicle_profiles_folder) / osrm_vehicle_profile_filename )
+
+                print("")
+                print("")
+                print(" path_to_maps_folder:                      ", path_to_maps_folder )
+                print(" path_to_osrm_vehicle_profiles_folder:     ", path_to_osrm_vehicle_profiles_folder )
+                print(" osrm_vehicle_profile_filename:            ", osrm_vehicle_profile_filename )
+                print(" original_osm_pbf_file_name:               ", original_osm_pbf_file_name )
+                print(" new_map_base_name:                        ", new_map_base_name )
+                print("")
+                print("")
+
+                ## Run:     osmium extract -b -123.1,49.2,-122.5,49.3 -o output.osm input.osm.pbf
+                ## Run:     osrm-extract path/to/virginia-latest.osm -p path/to/osrm-backend/profiles/car.lua
+                ## Run:     osrm-contract "path/to/virginia-latest"
+                minmaxlonlat_parameter_string = str(lon_min)+","+str(lat_min)+","+str(lon_max)+","+str(lat_max)
+
+                command1 = ["osmium", "extract", "-b", minmaxlonlat_parameter_string, "-o", full_path_to_new_osm_base_name+".osm", full_path_to_original_osm_pbf_file]
+                command2 = ["osrm-extract",full_path_to_new_osm_base_name+".osm","-p",full_path_to_osrm_vehicle_profile_file]
+                command3 = ["osrm-contract","\""+full_path_to_new_osm_base_name+"\""]
+
+                print( " ".join(command1) )
+                result1 = subprocess.run(command1)
+
+                print( " ".join(command2) )
+                result2 = subprocess.run(command2)
+
+                print( " ".join(command3) )
+                result3 = subprocess.run(command3)
+
+                #####
+                ### Making the utah.osrm.valid_square.json file
+                #####
+                valid_square_dict = dict({
+                    "long_min": lon_min,
+                    "long_max": lon_max,
+                    "lat_min": lat_min,
+                    "lat_max": lat_max,
+                    "comment": new_map_base_name+".osm"
+                })
+                json_path = Path(path_to_maps_folder) / str(new_map_base_name+".osrm.valid_square.json")
+                with open(json_path, "w") as f:
+                    json.dump(valid_square_dict, f, indent=4)
+
+                st.write("Done.")
+
+                if( st.button("Load Another Map", on_click=back_to_top_of_maps_page) ):
+                    st.rerun()
+
+                workflow = st.session_state.workflows_dict["cdm_analysis"]
+                if st.button(
+                    "Done",
+                    key=f"workflow_button_{workflow['key']}"+"_on_maps_page"
+                ):
+                    back_to_top_of_maps_page()
+                    st.session_state["selected_workflow"] = workflow["key"]
+                    st.switch_page(workflow["target_page"])
+                    
+
+
+

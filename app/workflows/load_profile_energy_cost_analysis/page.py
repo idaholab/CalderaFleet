@@ -11,9 +11,10 @@ import os
 #import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+PARENT_OF_APP = SCRIPT_DIR.parents[1]
 PROJECT_ROOT = SCRIPT_DIR.parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+if str(PARENT_OF_APP) not in sys.path:
+    sys.path.insert(0, str(PARENT_OF_APP))
 
 from app.workflows.load_profile_energy_cost_analysis.icm import run_icm_sim
 from app.ui_helpers import (

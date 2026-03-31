@@ -69,6 +69,41 @@ def set_initial_global_variables_in_session_state():
         st.session_state.pageICM_session_state = dict()
     if( "pageCDM_session_state" not in st.session_state ):
         st.session_state.pageCDM_session_state = dict()
+    if( "pageMAPS_session_state" not in st.session_state ):
+        st.session_state.pageMAPS_session_state = dict()
+    if( "workflows" not in st.session_state ):
+        st.session_state.workflows = [
+            {
+                "key": "osrm_map_load",
+                "title": "Load OSRM Map",
+                "description": "Load the map required to do the fleet route analysis.",
+                "target_page": "pages/0_load_OSRM_maps_workflow.py",
+                "enabled": True,
+            },
+            {
+                "key": "cdm_analysis",
+                "title": "Fleet Route Viability Analysis",
+                "description": "Evaluate the viability of a fleet of vehicles traveling pre-" \
+                               "determined routes, determine whether routes are " \
+                               "completed successfully, and identify required changes to " \
+                               "vehicle specifications or battery charging plans.",
+                "target_page": "pages/1_load_fleet_route_analysis_workflow.py",
+                "enabled": True,
+            },
+            {
+                "key": "icm_analysis",
+                "title": "Station Power Demand Profile and Energy Cost Analysis",
+                "description": "Evaluate the power demand profile from a set of charge events, " \
+                               "the associated electricity costs, and the effectiveness of " \
+                               "smart-charge management strategies.",
+                "target_page": "pages/2_load_profile_energy_cost_workflow.py",
+                "enabled": True,
+            }
+        ]
+        st.session_state.workflows_dict = {}
+        for workflow in st.session_state.workflows:
+            st.session_state.workflows_dict[workflow["key"]] = workflow
+
 
 
 def render_logo(logo_path: Path) -> None:
