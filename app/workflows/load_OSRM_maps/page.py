@@ -11,10 +11,9 @@ import numpy
 #import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-PARENT_OF_APP = SCRIPT_DIR.parents[1]
 PROJECT_ROOT = SCRIPT_DIR.parents[2]
-if str(PARENT_OF_APP) not in sys.path:
-    sys.path.insert(0, str(PARENT_OF_APP))
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.ui_helpers import (
     set_initial_global_variables_in_session_state,
@@ -25,8 +24,6 @@ from app.ui_helpers import (
     upload_csv_section,
 )
 
-set_initial_global_variables_in_session_state()
-
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
 st.set_page_config(
@@ -34,6 +31,8 @@ st.set_page_config(
     page_icon=LOGO_PATH,
     layout="wide",
 )
+
+set_initial_global_variables_in_session_state()
 
 inject_button_styles()
 render_logo(LOGO_PATH)
@@ -57,7 +56,9 @@ with home_col:
         st.caption("Home navigation is available when this workflow is opened from the main app.")
 
 
-
+# st.write(
+#     "TESTING 123"
+# )
 
 
 
@@ -202,7 +203,7 @@ if( osmpbf_file_name != no_selection_str ):
         st.session_state.pageMAPS_session_state["osmpbf_file_name"] = osmpbf_file_name
 
     if "osmpbf_file_name" in st.session_state.pageMAPS_session_state:
-        
+
         print("[2] osmpbf_file_name in st.session_state.pageMAPS_session_state: ", ("osmpbf_file_name" in st.session_state.pageMAPS_session_state) )
         print("[2] len(st.session_state.pageMAPS_session_state): ",len(st.session_state.pageMAPS_session_state) )
 
@@ -335,6 +336,5 @@ if( osmpbf_file_name != no_selection_str ):
                     st.session_state["selected_workflow"] = workflow["key"]
                     st.switch_page(workflow["target_page"])
                     
-
 
 

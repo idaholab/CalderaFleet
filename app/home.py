@@ -14,14 +14,14 @@ from app.ui_helpers import (
     set_initial_global_variables_in_session_state
 )
 
-set_initial_global_variables_in_session_state()
-
 st.set_page_config(
     page_title="CalderaFleet Workflows",
     page_icon=LOGO_PATH,
     layout="wide",
     initial_sidebar_state="collapsed",
 )
+
+set_initial_global_variables_in_session_state()
 
 st.markdown(
     """
@@ -51,22 +51,21 @@ render_logo(LOGO_PATH)
 
 st.title("Choose a Workflow")
 st.text("Click a workflow button to launch it.")
-
-                                                                                        
-col1, col2 = st.columns(2, gap="large")
-columns = [col1, col2]
+                                                                     
+col1, col2, col3 = st.columns(3, gap="large")
+columns = [col1, col2, col3]
 
 col_index = 0
-for workflow in st.session_state.workflows:
-    if workflow["key"] in ["cdm_analysis","icm_analysis"]:
-        with columns[col_index]:
-            if st.button(
-                workflow["title"],
-                key=f"workflow_button_{workflow['key']}",
-                width='stretch',
-                disabled=not workflow["enabled"],
-            ):
-                st.session_state["selected_workflow"] = workflow["key"]
-                st.switch_page(workflow["target_page"])
-            st.text(workflow["description"])
-        col_index += 1
+for wf_key in ["osrm_map_load","cdm_analysis","icm_analysis"]:
+    workflow = st.session_state.workflows_dict[wf_key]
+    with columns[col_index]:
+        if st.button(
+            workflow["title"],
+            key=f"workflow_button_{workflow['key']}",
+            width='stretch',
+            disabled=not workflow["enabled"],
+        ):
+            st.session_state["selected_workflow"] = workflow["key"]
+            st.switch_page(workflow["target_page"])
+        st.text(workflow["description"])
+    col_index += 1

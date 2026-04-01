@@ -11,10 +11,9 @@ import os
 #import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-PARENT_OF_APP = SCRIPT_DIR.parents[1]
 PROJECT_ROOT = SCRIPT_DIR.parents[2]
-if str(PARENT_OF_APP) not in sys.path:
-    sys.path.insert(0, str(PARENT_OF_APP))
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.workflows.load_profile_energy_cost_analysis.icm import run_icm_sim
 from app.ui_helpers import (
@@ -31,9 +30,16 @@ from app.workflows.load_profile_energy_cost_analysis.cost_functions import (
     calculate_electricity_price,
 )
 
-set_initial_global_variables_in_session_state()
-
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
+
+st.set_page_config(
+    page_title="CalderaFleet",
+    page_icon=LOGO_PATH,
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+set_initial_global_variables_in_session_state()
 
 if "ICM_input_files_source_mode" not in st.session_state.pageICM_session_state:
     st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = "SELECT_ICM_UPLOAD_SOURCE_START"
@@ -60,13 +66,6 @@ icm_inputs_dir = st.session_state.pageICM_session_state["icm_inputs_dir"]
 
 st.title("Station Power Demand Profile and Energy Cost Analysis")
 st.text("Follow instructions in the sidebar on the left to begin.")
-
-st.set_page_config(
-    page_title="CalderaFleet",
-    page_icon=LOGO_PATH,
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
 with st.sidebar:
     st.header("Input Upload")
     st.caption("Upload required files and validate before configuring strategies.")
