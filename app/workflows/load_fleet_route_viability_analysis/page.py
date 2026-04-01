@@ -1235,8 +1235,15 @@ if( all_files_uploaded ):
                 map_options,
                 index=0  # default index
             )
-            if st.button("Select Map"):
-                st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
+            mcol1, mcol2, _ = st.columns((1,1,2), gap="small")
+            with mcol1:
+                if st.button("Select Map"):
+                    st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
+            with mcol2:
+                if st.button("Add new map to list...", key="link_to_osrm_map_load"):
+                    osrm_workflow = st.session_state.workflows_dict["osrm_map_load"]
+                    st.session_state["selected_workflow"] = osrm_workflow["key"]
+                    st.switch_page(osrm_workflow["target_page"])
             
             if "maps_osrm_name" in st.session_state.pageCDM_session_state:
                 st.success( "Map selected: "+str(st.session_state.pageCDM_session_state["maps_osrm_name"]) )

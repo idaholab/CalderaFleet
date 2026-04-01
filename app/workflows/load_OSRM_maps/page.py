@@ -10,6 +10,7 @@ import os
 import numpy
 import re
 import subprocess
+import json
 #import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -47,7 +48,7 @@ def back_to_top_of_maps_page():
         if( not (key in keys_that_persist) ):
             del st.session_state.pageMAPS_session_state[key]
 
-home_col, _ = st.columns((1, 5))
+home_col, goback_col, _ = st.columns((1, 1, 5))
 with home_col:
     try:
         st.page_link(
@@ -57,11 +58,12 @@ with home_col:
         )
     except Exception:
         st.caption("Home navigation is available when this workflow is opened from the main app.")
-
-
-# st.write(
-#     "TESTING 123"
-# )
+with goback_col:
+    if( st.button("Go Back",key="go_back_button_0322") ):
+        cdmpage_workflow = st.session_state.workflows_dict["cdm_analysis"]
+        back_to_top_of_maps_page()
+        st.session_state["selected_workflow"] = cdmpage_workflow["key"]
+        st.switch_page(cdmpage_workflow["target_page"])
 
 
 
@@ -138,7 +140,7 @@ st.write(
 col1, col2 = st.columns(2, gap="small")
 with col1:
     ## Loading all the map options from the maps folder and put here.
-    osmpbf_options_set, full_path_osmpbf_options_set = generate_user_available_osm_pbf_set()
+    osmpbf_options_set, full_path_osmpbf_options_set = generate_user_available_osm_pbf_set( st.session_state.maps_dir )
     no_selection_str = "** None Available **"
     if( len(osmpbf_options_set) == 0 ):
         osmpbf_options = [no_selection_str]
@@ -230,7 +232,7 @@ if( osmpbf_file_name != no_selection_str ):
                 ###
 
                 ## Running from within the Docker container:
-                path_to_maps_folder = maps_dir
+                path_to_maps_folder = st.session_state.maps_dir
                 path_to_osrm_vehicle_profiles_folder = "/app/CalderaFleet/osrm-backend/profiles"
                 osrm_vehicle_profile_filename = "car.lua"
                 original_osm_pbf_file_name = st.session_state.pageMAPS_session_state["osmpbf_file_name"]
