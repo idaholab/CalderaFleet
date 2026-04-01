@@ -5,6 +5,7 @@ import tempfile
 
 import pandas as pd
 import streamlit as st
+import os
 
 
 def inject_button_styles() -> None:
@@ -103,8 +104,21 @@ def set_initial_global_variables_in_session_state():
         st.session_state.workflows_dict = {}
         for workflow in st.session_state.workflows:
             st.session_state.workflows_dict[workflow["key"]] = workflow
-
-
+    #####
+    #####
+    #####
+    #####
+    if( "maps_dir" not in st.session_state ):
+        maps_dir_option_1 = "./mounted_maps_data_directory"
+        maps_dir_option_2 = "../agent_itins_shared_read_only_data/map_data/vaMapCH"
+        if os.path.isdir( maps_dir_option_1 ):
+            st.session_state.maps_dir = Path(maps_dir_option_1)
+        elif os.path.isdir( maps_dir_option_2 ):
+            st.session_state.maps_dir = Path(maps_dir_option_2)
+        else:
+            st.session_state.maps_dir = Path(maps_dir_option_1)
+            print("ERROR: 'maps_dir' not found. It should be mounted in the docker container or be in the right spot for debugging.")
+            st.caption("ERROR: 'maps_dir' not found. It should be mounted in the docker container or be in the right spot for debugging.")
 
 def render_logo(logo_path: Path) -> None:
     col1, col2, col3 = st.columns((1, 4, 1))
@@ -158,3 +172,38 @@ def show_optional_dataframe(
     if st.checkbox(checkbox_label):
         st.subheader(subheader)
         st.write(df)
+
+
+######
+######
+######
+######
+def generate_user_available_maps_set( maps_dir ):
+    map_options_set = set()
+    full_path_map_options_set = set()
+    for fnam in os.listdir(maps_dir):
+        full_path = os.path.join(maps_dir, fnam)
+        if os.path.isfile(full_path):
+            #print(fnam)
+            base1, ext1 = os.path.splitext(fnam)
+            base2, ext2 = os.path.splitext(base1)
+            if( ext2 == ".osrm" ):
+                map_options_set.add(base1)
+                full_path_map_options_set.add( os.path.join(maps_dir, base1)+"*" )
+    return map_options_set, full_path_map_options_set
+
+######
+######
+######
+######
+def generate_user_available_osm_pbf_set( maps_dir ):
+    osmpbf_options_set = set()
+    full_path_osmpbf_options_set = set()
+    for fnam in os.listdir(maps_dir):
+        full_path = os.path.join(maps_dir, fnam)
+        ##st.write(full_path)
+        if os.path.isfile(full_path):
+            if( full_path[-8:] == ".osm.pbf" ):
+                osmpbf_options_set.add(fnam)
+                full_path_osmpbf_options_set.add( full_path )
+    return osmpbf_options_set, full_path_osmpbf_options_set

@@ -1,0 +1,444 @@
+## Assume the existence of user-friendly input files
+## in 'path_to_user_friendly_inputs_dir' and 
+## then save the real inputs in 'output_dir'
+
+import pandas as pd
+import os
+import shutil
+from datetime import datetime, timedelta
+
+
+
+
+# output_dir = "aitin_inputs"
+# path_to_user_friendly_inputs_dir = "uf_inputs"
+# path_to_default_charging_models = "default_charging_models"
+
+
+
+
+def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
+                                  path_to_default_charging_models,
+                                  vehicles_df,
+                                  trips_df,
+                                  vehicle_types_df,
+                                  locations_df,
+                                  dwell_charging_df ):
+
+    ##### Output the following files:
+    #  
+    #   EV_inputs.csv
+    #   EVSE_inputs.csv
+    #   station.csv
+    #   private_stations.csv
+    #   SE.csv
+    #   itinerary_move_events_v2.csv
+    #   itinerary_initial_socs_v2.csv
+    #   itinerary_target_final_socs_v2.csv
+    #
+
+    ##### Example of a move events file
+    # PEV_type,itinerary_name,leg_start_time_sec,leg_end_time_sec,destination_type,EVSE_available_at_destination,start_long,start_lat,end_long,end_lat
+    # bev300_300kW,12,43546.57056,44416.15056,DwellType::Destination,_PRIVATE_{1032;1035},-76.80297360599997,37.38219592600007,-76.68500039599996,37.28608132400007
+    # bev300_300kW,12,47579.122800000005,48269.18580000001,DwellType::Destination,_PRIVATE_{1011;1017;1010},-76.68500039599996,37.28608132400007,-76.75735431699997,37.266313927000056
+    # ....
+    # bev300_300kW,12,330087.16728,330663.82128,DwellType::Destination,None,-77.37577957199994,37.35144317200008,-77.37430999699995,37.31920583800007
+
+
+    ###### Creating a dataframe from a dictionary
+    # data = {"col_1": [33, 22, 11, 100], "col_2": ["aa", "bb", "cc", "dd"]}
+    # df = pd.DataFrame.from_dict(data)
+    # # Setting the order of the columns
+    # col_titles = ["col_1", "col_2"]
+    # df = df.reindex(columns=col_titles)
+    # # Writing a dataframe to CSV
+    # df.to_csv("the_file.csv", index=False)
+
+
+    ####################
+    ## Initial things ##
+    ####################
+
+    station_id_counter = 1
+    SE_id_counter = 1
+    all_location_ids_list = locations_df["location_id"].to_list()
+    if( len( set(all_location_ids_list) ) != len(all_location_ids_list) ):
+        print("ERROR: There are probably repeat location_ids")
+    location_id_to_num_ports_map = dwell_charging_df.set_index("location_id")["number_of_ports"].to_dict()
+    for locid in all_location_ids_list:
+        if( locid not in location_id_to_num_ports_map ):
+            location_id_to_num_ports_map[locid] = 0
+    location_id_to_latitude_map = locations_df.set_index("location_id")["latitude"].to_dict()
+    location_id_to_longitude_map = locations_df.set_index("location_id")["longitude"].to_dict()
+    location_id_to_short_description = locations_df.set_index("location_id")["short_description"].to_dict()
+    location_id_to_long_description = locations_df.set_index("location_id")["long_description"].to_dict()
+    all_vehicle_ids_list = vehicles_df["vehicle_id"].to_list()
+    vehicle_id_to_EV_type_map = vehicles_df.set_index("vehicle_id")["vehicle_type"].to_dict()
+    vehicle_id_to_startSOCPercent_map = vehicles_df.set_index("vehicle_id")["start_SOC_percent"].to_dict()
+    vehicle_id_to_endSOCPercent_map = vehicles_df.set_index("vehicle_id")["target_end_SOC_percent"].to_dict()
+
+    # To be finished later.
+    station_id_to_location_id_map = dict()
+    location_id_to_station_id_map = dict()
+    for locid in all_location_ids_list:
+        location_id_to_station_id_map[locid] = None
+
+
+
+    #####################
+    ## EVSE_inputs.csv ##
+    #####################
+    shutil.copy(
+        os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ),
+        os.path.join( output_dir, "EVSE_inputs.csv" )
+    )
+
+
+
+    ###################
+    ## EV_inputs.csv ##
+    ###################
+    # EV_type,
+    # battery_chemistry,
+    # usable_battery_size_kWh,
+    # range_miles,
+    # efficiency_Wh/Mile,
+    # AC_charge_rate_kW,
+    # DCFC_capable,
+    # max_c_rate,
+    # pack_voltage_at_peak_power_V
+    evinputs_col_titles = [
+        "EV_type",
+        "battery_chemistry",
+        "usable_battery_size_kWh",
+        "range_miles",
+        "efficiency_Wh/Mile",
+        "AC_charge_rate_kW",
+        "DCFC_capable",
+        "max_c_rate",
+        "pack_voltage_at_peak_power_V"
+    ]
+    evinputs_data = dict()
+    for n in evinputs_col_titles:
+        evinputs_data[n] = []
+    for i in range(0,len(vehicle_types_df)):
+        row = vehicle_types_df.iloc[[i]]
+        EV_type = row["vehicle_type"].item()
+        battery_size_kWh = row["battery_size_kWh"].item()
+        efficiency_wh_per_mile = row["efficiency_wh_per_mile"].item()
+        evinputs_data["EV_type"].append( EV_type )
+        evinputs_data["battery_chemistry"].append( "NMC" )
+        evinputs_data["usable_battery_size_kWh"].append( battery_size_kWh )
+        evinputs_data["range_miles"].append( (battery_size_kWh/(0.001*efficiency_wh_per_mile)) )
+        evinputs_data["efficiency_Wh/Mile"].append( efficiency_wh_per_mile )
+        evinputs_data["AC_charge_rate_kW"].append( 19.2 )
+        evinputs_data["DCFC_capable"].append( "TRUE" )
+        evinputs_data["max_c_rate"].append( 3.3 )
+        evinputs_data["pack_voltage_at_peak_power_V"].append( 900 )
+    # Create the dataframe.
+    evinputs_df = pd.DataFrame.from_dict(evinputs_data) 
+    evinputs_df = evinputs_df.reindex(columns=evinputs_col_titles)
+    # Writing a dataframe to CSV
+    evinputs_df.to_csv(
+        os.path.join( output_dir, "EV_inputs.csv" ),
+        index=False
+    )
+
+
+    #################
+    ## station.csv ##
+    #################
+    # station_id,
+    # lat,
+    # long
+    ##########################
+    ## private_stations.csv ##
+    ##########################
+    # station_id
+    ############
+    ## SE.csv ##
+    ############
+    # SE_id
+    # SE_type
+    # station_id
+    station_col_titles = [
+        "station_id",
+        "lat",
+        "long"
+    ]
+    station_data = dict()
+    for n in station_col_titles:
+        station_data[n] = []
+    private_station_col_titles = [
+        "station_id"
+    ]
+    private_station_data = dict()
+    for n in private_station_col_titles:
+        private_station_data[n] = []
+
+    SE_csv_file_col_titles = [
+        "SE_id",
+        "SE_type",
+        "station_id"
+    ]
+    SE_csv_file_data = dict()
+    for n in SE_csv_file_col_titles:
+        SE_csv_file_data[n] = []
+    for i in range(0,len(dwell_charging_df)):
+        row = dwell_charging_df.iloc[[i]]
+        location_id = row["location_id"].item()
+        station_id = station_id_counter
+        EVSE_type = row["EVSE_type"].item()
+        number_of_ports = row["number_of_ports"].item()
+        
+        # Only create the station if there are more than zero ports.
+        if( number_of_ports > 0 ):
+            
+            # Finish these maps.
+            station_id_to_location_id_map[station_id] = location_id
+            location_id_to_station_id_map[location_id] = station_id
+            station_id_counter += 1
+            
+            station_data["station_id"].append( station_id )
+            station_data["lat"].append( location_id_to_latitude_map[location_id] )
+            station_data["long"].append( location_id_to_longitude_map[location_id] )
+            
+            private_station_data["station_id"].append( station_id )
+            
+            for jj in range(0,number_of_ports):
+                se_id = SE_id_counter
+                SE_csv_file_data["SE_id"].append( se_id )
+                SE_csv_file_data["SE_type"].append( EVSE_type )
+                SE_csv_file_data["station_id"].append( station_id )
+                SE_id_counter += 1
+
+    # If there are no stations, then add one in the middle of the Atlantic Ocean.
+    # (there should always be at least one station for CDM to run)
+    if( len(station_data["station_id"]) == 0 ):
+        station_id = station_id_counter
+        station_data["station_id"].append(station_id)
+        station_data["lat"].append(0.00)
+        station_data["long"].append(0.00)
+        private_station_data["station_id"].append( station_id )
+        station_id_counter += 1
+        se_id = SE_id_counter
+        SE_csv_file_data["SE_id"].append( se_id )
+        SE_csv_file_data["SE_type"].append( "L2_7200" )
+        SE_csv_file_data["station_id"].append( station_id )
+        SE_id_counter += 1
+    
+    # Create the dataframe.
+    station_df = pd.DataFrame.from_dict(station_data) 
+    station_df = station_df.reindex(columns=station_col_titles)
+    # Create the dataframe.
+    private_station_df = pd.DataFrame.from_dict(private_station_data) 
+    # Create the dataframe.
+    SE_csv_file_df = pd.DataFrame.from_dict(SE_csv_file_data) 
+    SE_csv_file_df = SE_csv_file_df.reindex(columns=SE_csv_file_col_titles)
+    # Writing a dataframes to CSV
+    station_df.to_csv(
+        os.path.join( output_dir, "station.csv" ),
+        index=False
+    )
+    private_station_df.to_csv(
+        os.path.join( output_dir, "private_stations.csv" ),
+        index=False
+    )
+    SE_csv_file_df.to_csv(
+        os.path.join( output_dir, "SE.csv" ),
+        index=False
+    )
+
+
+
+
+    ##################################
+    ## itinerary_move_events_v2.csv ##
+    ##################################
+    # PEV_type,
+    # itinerary_name,
+    # leg_start_time_sec,
+    # leg_end_time_sec,
+    # destination_type,
+    # EVSE_available_at_destination,
+    # start_long,
+    # start_lat,
+    # end_long,
+    # end_lat
+    ###################################
+    ## itinerary_initial_socs_v2.csv ##
+    ###################################
+    # itinerary_name,
+    # start_soc
+    ########################################
+    ## itinerary_target_final_socs_v2.csv ##
+    ########################################
+    # itinerary_name,
+    # end_soc
+    move_events_col_titles = [
+        "PEV_type",
+        "itinerary_name",
+        "leg_start_time_sec",
+        "leg_end_time_sec",
+        "destination_type",
+        "EVSE_available_at_destination",
+        "start_long",
+        "start_lat",
+        "end_long",
+        "end_lat"
+    ]
+    move_events_data = dict()
+    for n in move_events_col_titles:
+        move_events_data[n] = []
+    initial_socs_col_titles = [
+        "itinerary_name",
+        "start_soc"
+    ]
+    initial_socs_data = dict()
+    for n in initial_socs_col_titles:
+        initial_socs_data[n] = []
+    target_final_socs_col_titles = [
+        "itinerary_name",
+        "end_soc"
+    ]
+    target_final_socs_data = dict()
+    for n in target_final_socs_col_titles:
+        target_final_socs_data[n] = []
+
+    # --- helper function ---
+    def first_monday_morning_before(dt):
+        # Find how many days since last Monday
+        days_since_monday = dt.weekday() % 7
+        last_monday = dt - timedelta(days=days_since_monday)
+        monday_morning = last_monday.replace(hour=0, minute=0, second=0, microsecond=0)
+        # If dt is earlier than Monday morning, go back one more week
+        if monday_morning > dt:
+            monday_morning -= timedelta(days=7)
+        return monday_morning
+
+    earliest_datetime = datetime(9999, 1, 1)
+    for i in range(0,len(trips_df)):
+        row = trips_df.iloc[[i]]
+        departure_time = row["departure_time"].item().to_pydatetime()
+        arrival_time = row["arrival_time"].item().to_pydatetime()    
+        if( departure_time < earliest_datetime ):
+            earliest_datetime = departure_time
+        if( arrival_time < earliest_datetime ):
+            earliest_datetime = arrival_time
+
+    first_monday_morning_before_earliest_datetime = first_monday_morning_before( earliest_datetime )
+
+    for i in range(0,len(trips_df)):
+        row = trips_df.iloc[[i]]
+        vehicle_id = row["vehicle_id"].item()
+        departure_location_id = row["departure_location_id"].item()
+        departure_time = row["departure_time"].item().to_pydatetime()
+        arrival_location_id = row["arrival_location_id"].item()
+        arrival_time = row["arrival_time"].item().to_pydatetime()    
+        
+        departure_time_sec = int((departure_time - first_monday_morning_before_earliest_datetime).total_seconds())
+        arrival_time_sec = int((departure_time - first_monday_morning_before_earliest_datetime).total_seconds())
+
+        if( location_id_to_station_id_map[arrival_location_id] != None ):
+            evse_at_dest = "_PRIVATE_{"+str(location_id_to_station_id_map[arrival_location_id])+"}"
+        else:
+            evse_at_dest = "None"
+        
+        move_events_data["PEV_type"].append( vehicle_id_to_EV_type_map[vehicle_id] )
+        move_events_data["itinerary_name"].append( vehicle_id )
+        move_events_data["leg_start_time_sec"].append( departure_time_sec )
+        move_events_data["leg_end_time_sec"].append( arrival_time_sec )
+        move_events_data["destination_type"].append("DwellType::Destination1")
+        move_events_data["EVSE_available_at_destination"].append( evse_at_dest )
+        move_events_data["start_long"].append( location_id_to_longitude_map[departure_location_id] )
+        move_events_data["start_lat"].append( location_id_to_latitude_map[departure_location_id] )
+        move_events_data["end_long"].append( location_id_to_longitude_map[arrival_location_id] )
+        move_events_data["end_lat"].append( location_id_to_latitude_map[arrival_location_id] )
+
+    for vhid in all_vehicle_ids_list:
+        initial_socs_data["itinerary_name"].append( vhid )
+        initial_socs_data["start_soc"].append( 0.01*vehicle_id_to_startSOCPercent_map[vhid] )
+        target_final_socs_data["itinerary_name"].append( vhid )
+        target_final_socs_data["end_soc"].append( 0.01*vehicle_id_to_endSOCPercent_map[vhid] )
+
+    # Create the dataframe.
+    move_events_df = pd.DataFrame.from_dict(move_events_data) 
+    move_events_df = move_events_df.reindex(columns=move_events_col_titles)
+    # Create the dataframe.
+    initial_socs_df = pd.DataFrame.from_dict(initial_socs_data) 
+    initial_socs_df = initial_socs_df.reindex(columns=initial_socs_col_titles)
+    # Create the dataframe.
+    target_final_socs_df = pd.DataFrame.from_dict(target_final_socs_data) 
+    target_final_socs_df = target_final_socs_df.reindex(columns=target_final_socs_col_titles)
+    # Writing a dataframes to CSV
+    move_events_df.to_csv(
+        os.path.join( output_dir, "itinerary_move_events_v2.csv" ),
+        index=False
+    )
+    initial_socs_df.to_csv(
+        os.path.join( output_dir, "itinerary_initial_socs_v2.csv" ),
+        index=False
+    )
+    target_final_socs_df.to_csv(
+        os.path.join( output_dir, "itinerary_target_final_socs_v2.csv" ),
+        index=False
+    )
+
+
+
+
+def process_user_friendly_inputs_all_separate_files( path_to_user_friendly_inputs_dir,
+                                                     output_dir,
+                                                     path_to_default_charging_models ):
+    vehicles_df = pd.read_excel(
+        os.path.join( path_to_user_friendly_inputs_dir, "vehicles.xlsx" ),
+        engine="openpyxl"
+    )
+    trips_df = pd.read_excel(
+        os.path.join( path_to_user_friendly_inputs_dir, "trips.xlsx" ),
+        engine="openpyxl"
+    )
+    vehicle_types_df = pd.read_excel(
+        os.path.join( path_to_user_friendly_inputs_dir, "vehicle_types.xlsx" ),
+        engine="openpyxl"
+    )
+    locations_df = pd.read_excel(
+        os.path.join( path_to_user_friendly_inputs_dir, "locations.xlsx" ),
+        engine="openpyxl"
+    )
+    dwell_charging_df = pd.read_excel(
+        os.path.join( path_to_user_friendly_inputs_dir, "dwell_charging.xlsx" ),
+        engine="openpyxl"
+    )
+    process_user_friendly_inputs_from_pandas_dataframes( output_dir,
+                                                         path_to_default_charging_models,
+                                                         vehicles_df,
+                                                         trips_df,
+                                                         vehicle_types_df,
+                                                         locations_df,
+                                                         dwell_charging_df )
+
+
+
+def process_user_friendly_inputs_one_file_with_sheets( path_to_input_xlsx_with_sheets,
+                                                       output_dir,
+                                                       path_to_default_charging_models ):
+
+    # Pass sheet_name=None to get a dict of {sheet_name: dataframe}
+    sheets = pd.read_excel(path_to_input_xlsx_with_sheets, sheet_name=None, engine="openpyxl")
+    vehicles_df = sheets["vehicles"]
+    trips_df = sheets["trips"]
+    vehicle_types_df = sheets["vehicle_types"]
+    locations_df = sheets["locations"]
+    dwell_charging_df = sheets["dwell_charging"]
+    process_user_friendly_inputs_from_pandas_dataframes( output_dir,
+                                                         path_to_default_charging_models,
+                                                         vehicles_df,
+                                                         trips_df,
+                                                         vehicle_types_df,
+                                                         locations_df,
+                                                         dwell_charging_df )
+
+
+
+    

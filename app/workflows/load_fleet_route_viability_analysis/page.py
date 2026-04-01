@@ -6,12 +6,23 @@ import uuid
 import pandas as pd
 import altair as alt
 import plotly.graph_objects as go
+import os
+import shutil
+import numpy
+import json
 #import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+
+PATH_TO_DEFAULT_CHARGING_MODELS = PROJECT_ROOT / "default_charging_models"
+GENERAL_CBM_PATH = PROJECT_ROOT / "general_CBM"
+
+from app.workflows.load_fleet_route_viability_analysis.cdm_helper import (
+    run_CDM_test_run
+)
 
 from app.ui_helpers import (
     set_initial_global_variables_in_session_state,
@@ -20,6 +31,13 @@ from app.ui_helpers import (
     render_logo,
     show_optional_dataframe,
     upload_csv_section,
+    generate_user_available_maps_set,
+    generate_user_available_osm_pbf_set
+)
+
+from app.workflows.load_fleet_route_viability_analysis.user_friendly_files_process import (
+    process_user_friendly_inputs_all_separate_files,
+    process_user_friendly_inputs_one_file_with_sheets
 )
 
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
@@ -35,7 +53,13 @@ set_initial_global_variables_in_session_state()
 inject_button_styles()
 render_logo(LOGO_PATH)
 
-home_col, _ = st.columns((1, 5))
+def start_over():
+    keys_that_persist = set([])
+    for key in list(st.session_state.pageCDM_session_state.keys()):
+        if( not (key in keys_that_persist) ):
+            del st.session_state.pageCDM_session_state[key]
+
+home_col, startover_col, _ = st.columns((1, 1, 5))
 with home_col:
     try:
         st.page_link(
@@ -45,32 +69,1405 @@ with home_col:
         )
     except Exception:
         st.caption("Home navigation is available when this workflow is opened from the main app.")
+with startover_col:
+    if( st.button("🔄 Start Over", on_click=start_over, key="start_over_01") ):
+        st.rerun()
 
+if "file_uploader_dict" not in st.session_state.pageCDM_session_state:
+    st.session_state.pageCDM_session_state["file_uploader_dict"] = dict()
+if "user_working_files_set" not in st.session_state.pageCDM_session_state:
+    st.session_state.pageCDM_session_state["user_working_files_set"] = set()
+
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+def return_to_home():
+    try:
+        st.page_link(
+            "home.py",
+            label="Home",
+            icon=":material/home:",
+        )
+    except Exception:
+        st.caption("Home navigation is available when this workflow is opened from the main app.")
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+def do_file_upload( instruction_to_user,
+                    name_of_file_to_upload,
+                    save_dir,
+                    type_file_ext_without_dot ):
+    
+    file_upload_key = (instruction_to_user,name_of_file_to_upload,save_dir,type_file_ext_without_dot)
+    uploaded_file_path = Path(save_dir) / name_of_file_to_upload
+    
+    st.header("Upload file '"+name_of_file_to_upload+"'")
+    os.makedirs(save_dir, exist_ok=True)
+    
+    ###################
+    # Upload the file #
+    ###################
+    uploaded_file = st.file_uploader(
+        instruction_to_user,
+        type=type_file_ext_without_dot
+    )
+    
+    ## Message showing the current uploaded file
+    if uploaded_file is not None:
+        st.success( "Uploaded file:  "+str(uploaded_file.name) )
+        # Save uploaded file to where it goes.
+        with open(uploaded_file_path, "wb") as f:
+            f.write(uploaded_file.getbuffer())
+    else:
+        st.error( "Uploaded file:  "+str(None) )
+    
+    # Button for the user to acknowledge that this is the file they wanted to upload.
+    if st.button("Verify Selection",key=str(file_upload_key), disabled=(uploaded_file is None)):
+        if uploaded_file is not None:
+            st.session_state.pageCDM_session_state["file_uploader_dict"][file_upload_key] = uploaded_file.getvalue()
+    
+    # If the user successfully uploaded and acknowledged it, then we return true.
+    if( file_upload_key in st.session_state.pageCDM_session_state["file_uploader_dict"] ):
+        st.session_state.pageCDM_session_state["user_working_files_set"].add(uploaded_file_path)
+        return True
+    
+    # Otherwise we return false.
+    return False
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+def load_EVSE_types_and_levels( inputs_dir ):
+    evse_df = pd.read_csv(
+        os.path.join( inputs_dir, "charging_models", "EVSE_inputs.csv" ),
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
+    # EVSE_type
+    # EVSE_level
+    # EVSE_phase_connection
+    # AC/DC_power_limit_kW
+    # AC/DC_voltage_limits_V
+    # AC/DC_current_limit_A
+    # standby_real_power_kW
+    # standby_reactive_power_kVAR
+    evsetype_to_level_map = evse_df.set_index("EVSE_type")["EVSE_level"].to_dict()
+    return evsetype_to_level_map
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+def load_EV_types_and_data( inputs_dir ):
+    ev_df = pd.read_csv(
+        os.path.join( inputs_dir, "charging_models", "EV_inputs.csv" ),
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
+    # EV_type,
+    # battery_chemistry,
+    # usable_battery_size_kWh,
+    # range_miles,
+    # efficiency_Wh/Mile,
+    # AC_charge_rate_kW,
+    # DCFC_capable,
+    # max_c_rate,
+    # pack_voltage_at_peak_power_V
+    evtype_to_batterysizekWh_map = ev_df.set_index("EV_type")["usable_battery_size_kWh"].to_dict()
+    evtype_to_whpermile_map = ev_df.set_index("EV_type")["efficiency_Wh/Mile"].to_dict()
+    return evtype_to_batterysizekWh_map,evtype_to_whpermile_map
+
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+def load_station_ids_array( inputs_dir ):
+    stations_df = pd.read_csv(
+        os.path.join( inputs_dir, "topology", "station.csv" ),
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
+    return stations_df["station_id"].tolist()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+#  global.json
+def create_global_json_file( inputs_dir, ce_class_names_list, timestep_selection_sec, evsetype_to_level_map ):
+    global_json_dict = dict()
+    global_json_dict["simulation_timestep_sec"] = timestep_selection_sec
+    global_json_dict["simulation_start_unix_time"] = 0
+    global_json_dict["Mon_at_midnight_unix_time"] = 0
+    global_json_dict["is_weekly_not_daily_cycle"] = True
+    global_json_dict["bid_forecast_horizon_hrs"] = 24
+    global_json_dict["seed"] = 53
+    global_json_dict["CE_classes_to_load"] = []
+    for ceclassname in ce_class_names_list:
+         global_json_dict["CE_classes_to_load"].append(ceclassname)
+    global_json_dict["station_agent_inputs"] = dict({
+        "min_time_gap_between_CE_sec": 45,
+        "send_CEs_to_ICM_lead_time_sec": 300
+    })
+    global_json_dict["SE_type_inputs"] = dict()
+    for evsetype in evsetype_to_level_map:
+        is_AC = ( evsetype_to_level_map[evsetype] == "L1" or evsetype_to_level_map[evsetype] == "L2" )
+        global_json_dict["SE_type_inputs"][evsetype] = dict({
+            "CE_bid_time_step_sec": 300,
+            "rank_CE_bid__num_subbins_in_each_bid_time_step": 5,
+            "rank_CE_bid__num_subbins_in_each_kWh_time_step": 5,
+            "rank_CE_bid__end_charge_profile_as_ratio_of_peak": 0.5,
+            "rank_CE_bid__end_max_charge_time_multiplier_start_soc_PkW": 0.7,
+            "rank_CE_bid__end_average_charge_power_multiplier_start_soc_PkW": 0.7,
+            "rank_CE_bid__use_acE_not_dcE": is_AC,
+            "rank_CE_bid__use_P1_not_P2_for_dc": False
+        })
+    with open( os.path.join( inputs_dir, "global.json" ), 'w') as json_file:
+        json.dump(global_json_dict, json_file, indent=4)
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+# CBM files
+def create_CBM_files( inputs_dir ):
+    source_dir = GENERAL_CBM_PATH
+    destination_dir = os.path.join( inputs_dir, "CBM", "general_CBM" )
+    shutil.copytree(source_dir, destination_dir, dirs_exist_ok=True)
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+# Costs files
+def create_costs_files( inputs_dir, evsetypes_to_level_map ):
+        ### For now I'm hard-coding these.
+        cost_of_time_when_driving_usd_per_min = 1.00
+        cost_of_wear_and_tear_usd_per_mile = 0.05
+        cost_of_extra_inconvenience_usd_per_min = 0.25
+        LB__cost_per_min_usd = 0.05
+        LB__cost_per_kWh_usd = 0.10
+        LB__connection_cost_usd = 0.00
+        UB__cost_per_min_usd = 1.00
+        UB__cost_per_kWh_usd = 2.00
+        UB__connection_cost_usd = 5.00
+        additional_fixed_cost_usd = 1.0
+        power_limit_kW = 9000.0
+        costs_dir = os.path.join( inputs_dir, "costs" )
+        os.makedirs(costs_dir, exist_ok=True)
+        
+        #####
+        #####
+        ## Writing 'ceclasses_overhead_costs.csv'
+        data = {
+            "CE_class": [],
+            "cost_of_time_when_driving_usd_per_min": [],
+            "cost_of_wear_and_tear_usd_per_mile": [],
+            "cost_of_extra_inconvenience_usd_per_min": []
+        }
+        col_titles = [
+            "CE_class",
+            "cost_of_time_when_driving_usd_per_min",
+            "cost_of_wear_and_tear_usd_per_mile",
+            "cost_of_extra_inconvenience_usd_per_min"
+        ]
+        data["CE_class"].append("Default")
+        data["cost_of_time_when_driving_usd_per_min"].append(cost_of_time_when_driving_usd_per_min)
+        data["cost_of_wear_and_tear_usd_per_mile"].append(cost_of_wear_and_tear_usd_per_mile)
+        data["cost_of_extra_inconvenience_usd_per_min"].append(cost_of_extra_inconvenience_usd_per_min)
+        df = pd.DataFrame.from_dict(data)
+        df = df.reindex(columns=col_titles)
+        df.to_csv(os.path.join(costs_dir,"ceclasses_overhead_costs.csv"), index=False)
+        
+        
+        #####
+        #####
+        ## Writing 'evse_costs_simpleA.csv'
+        data = {
+            "EVSE_type": [],
+            "cost_per_min_usd": [],
+            "cost_per_kWh_usd": [],
+            "connection_cost_usd": []
+        }
+        col_titles = [
+            "EVSE_type",
+            "cost_per_min_usd",
+            "cost_per_kWh_usd",
+            "connection_cost_usd"
+        ]
+        for evsetype in evsetypes_to_level_map:
+            data["EVSE_type"].append(evsetype)
+            data["cost_per_min_usd"].append(UB__cost_per_min_usd)
+            data["cost_per_kWh_usd"].append(UB__cost_per_kWh_usd)
+            data["connection_cost_usd"].append(UB__connection_cost_usd)
+        df = pd.DataFrame.from_dict(data)
+        df = df.reindex(columns=col_titles)
+        df.to_csv(os.path.join(costs_dir,"evse_costs_simpleA.csv"), index=False)
+        
+        
+        #####
+        #####
+        ## Writing 'evse_costs_simpleB_lower_bound.csv'
+        data = {
+            "EVSE_type": [],
+            "cost_per_min_usd": [],
+            "cost_per_kWh_usd": [],
+            "connection_cost_usd": []
+        }
+        col_titles = [
+            "EVSE_type",
+            "cost_per_min_usd",
+            "cost_per_kWh_usd",
+            "connection_cost_usd"
+        ]
+        for evsetype in evsetypes_to_level_map:
+            data["EVSE_type"].append(evsetype)
+            data["cost_per_min_usd"].append(LB__cost_per_min_usd)
+            data["cost_per_kWh_usd"].append(LB__cost_per_kWh_usd)
+            data["connection_cost_usd"].append(LB__connection_cost_usd)
+        df = pd.DataFrame.from_dict(data)
+        df = df.reindex(columns=col_titles)
+        df.to_csv(os.path.join(costs_dir,"evse_costs_simpleB_lower_bound.csv"), index=False)
+        
+        
+        #####
+        #####
+        ## Writing 'evse_costs_simpleB_upper_bound.csv'
+        data = {
+            "EVSE_type": [],
+            "cost_per_min_usd": [],
+            "cost_per_kWh_usd": [],
+            "connection_cost_usd": []
+        }
+        col_titles = [
+            "EVSE_type",
+            "cost_per_min_usd",
+            "cost_per_kWh_usd",
+            "connection_cost_usd"
+        ]
+        for evsetype in evsetypes_to_level_map:
+            data["EVSE_type"].append(evsetype)
+            data["cost_per_min_usd"].append(UB__cost_per_min_usd)
+            data["cost_per_kWh_usd"].append(UB__cost_per_kWh_usd)
+            data["connection_cost_usd"].append(UB__connection_cost_usd)
+        df = pd.DataFrame.from_dict(data)
+        df = df.reindex(columns=col_titles)
+        df.to_csv(os.path.join(costs_dir,"evse_costs_simpleB_upper_bound.csv"), index=False)
+        
+        
+        #####
+        #####
+        ## Writing 'evse_costs_simpleC_lower_bound.csv'
+        data = {
+            "EVSE_type": [],
+            "cost_per_min_usd": [],
+            "cost_per_kWh_usd": [],
+            "connection_cost_usd": []
+        }
+        col_titles = [
+            "EVSE_type",
+            "cost_per_min_usd",
+            "cost_per_kWh_usd",
+            "connection_cost_usd"
+        ]
+        for evsetype in evsetypes_to_level_map:
+            data["EVSE_type"].append(evsetype)
+            data["cost_per_min_usd"].append(LB__cost_per_min_usd)
+            data["cost_per_kWh_usd"].append(LB__cost_per_kWh_usd)
+            data["connection_cost_usd"].append(LB__connection_cost_usd)
+        df = pd.DataFrame.from_dict(data)
+        df = df.reindex(columns=col_titles)
+        df.to_csv(os.path.join(costs_dir,"evse_costs_simpleC_lower_bound.csv"), index=False)
+        
+        
+        #####
+        #####
+        ## Writing 'evse_costs_simpleC_upper_bound.csv'
+        data = {
+            "EVSE_type": [],
+            "cost_per_min_usd": [],
+            "cost_per_kWh_usd": [],
+            "connection_cost_usd": []
+        }
+        col_titles = [
+            "EVSE_type",
+            "cost_per_min_usd",
+            "cost_per_kWh_usd",
+            "connection_cost_usd"
+        ]
+        for evsetype in evsetypes_to_level_map:
+            data["EVSE_type"].append(evsetype)
+            data["cost_per_min_usd"].append(UB__cost_per_min_usd)
+            data["cost_per_kWh_usd"].append(UB__cost_per_kWh_usd)
+            data["connection_cost_usd"].append(UB__connection_cost_usd)
+        df = pd.DataFrame.from_dict(data)
+        df = df.reindex(columns=col_titles)
+        df.to_csv(os.path.join(costs_dir,"evse_costs_simpleC_upper_bound.csv"), index=False)
+        
+        
+        #####
+        #####
+        ## Writing 'station_overhead_costs.csv'
+        #station_id,additional_fixed_cost_usd
+        #-1,1.0
+        data = {
+            "station_id": [],
+            "additional_fixed_cost_usd": []
+        }
+        col_titles = [
+            "station_id",
+            "additional_fixed_cost_usd"
+        ]
+        data["station_id"].append(-1)
+        data["additional_fixed_cost_usd"].append(additional_fixed_cost_usd)
+        df = pd.DataFrame.from_dict(data)
+        df = df.reindex(columns=col_titles)
+        df.to_csv(os.path.join(costs_dir,"station_overhead_costs.csv"), index=False)
+        
+        
+        #####
+        #####
+        ## Writing 'station_power_limits_simpleC.csv'
+        #station_id,power_limit_kW
+        #-1,3000.0
+        data = {
+            "station_id": [],
+            "power_limit_kW": []
+        }
+        col_titles = [
+            "station_id",
+            "power_limit_kW"
+        ]
+        data["station_id"].append(-1)
+        data["power_limit_kW"].append(power_limit_kW)
+        df = pd.DataFrame.from_dict(data)
+        df = df.reindex(columns=col_titles)
+        df.to_csv(os.path.join(costs_dir,"station_power_limits_simpleC.csv"), index=False)
+
+
+
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+# Station Usage files
+def create_station_usage_files( inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map ):
+    write_to_dir = os.path.join( inputs_dir, "station_usage", "LD_HPC" )
+    os.makedirs(write_to_dir, exist_ok=True)
+    
+    #####
+    #####
+    ## Writing 'station_usage_base.csv'
+    station_usage_base_file = os.path.join( write_to_dir, "station_usage_base.csv" )
+    with open(station_usage_base_file, 'w') as f:
+        f.write("Mon_at_midnight_offset_sec,0,,,\n")
+        f.write("time_slice_gap_sec,21600,,,\n")
+        f.write("station_ids,Base Usage Data,,,\n")
+        for i in station_ids_array:
+            f.write(str(i))
+            for j in range(0,28):
+                f.write(",1")
+            f.write("\n")
+    
+    #####
+    #####
+    ## Writing 'station_usage_results.json'
+    ce_class_id_list = []
+    for ceclass in ce_class_to_id_map:
+        ce_class_id_list.append( ce_class_to_id_map[ceclass] )
+    station_usage_results_json_list = [
+        dict({ 
+            "CE_class_ids": ce_class_id_list,
+            "SE_type_weights": []
+        })
+    ]
+    n_AC_chargers = 0
+    n_DC_chargers = 0
+    for evsetype in evsetypes_to_level_map:
+        level = evsetypes_to_level_map[evsetype]
+        if( level == "L1" or level == "L2" ):
+            n_AC_chargers += 1
+        else:
+            n_DC_chargers += 1
+    base_unit = 1.0 / (n_DC_chargers*2 + n_AC_chargers)
+    for evsetype in evsetypes_to_level_map:
+        level = evsetypes_to_level_map[evsetype]
+        if( level == "L1" or level == "L2" ):
+            station_usage_results_json_list[0]["SE_type_weights"].append( dict({
+                    "SE_type": evsetype,
+                    "weight": base_unit
+                })
+            )
+        else:
+            station_usage_results_json_list[0]["SE_type_weights"].append( dict({
+                    "SE_type": evsetype,
+                    "weight": 2*base_unit
+                })
+            )
+    station_usage_results_file = os.path.join( write_to_dir, "station_usage_results.json")
+    with open( station_usage_results_file, 'w') as f:
+        json.dump(station_usage_results_json_list, f, indent=4)
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+#  CE_class/<ce_class_name>/CE_class_inputs.json
+#  CE_class/<ce_class_name>/energy_vs_time.csv
+def create_CE_class_inputs_json_files( inputs_dir,
+                                       ce_class_names_list,
+                                       ce_class_to_id_map,
+                                       ce_class_to_evtype_map,
+                                       evtype_to_batterysizekWh_map,
+                                       evtype_to_whpermile_map,
+                                       evsetypes_to_level_map ):
+    ce_class_dir = os.path.join( inputs_dir, "CE_class" )
+    for ce_class_name in ce_class_names_list:
+        sub_ce_class_dir = os.path.join( ce_class_dir, ce_class_name )
+        ## energy_vs_time.csv (Not used with agent-itineraries, so just put in bogus numbers)
+        with open( os.path.join( sub_ce_class_dir, "energy_vs_time.csv" ), "w") as f:    
+            f.write("time_step_sec,86400,1-day in seconds" + "\n")
+            f.write("curve,," + "\n")
+            f.write("10000.00,," + "\n")
+            f.write("10000.00,," + "\n")
+            f.write("10000.00,," + "\n")
+            f.write("10000.00,," + "\n")
+            f.write("10000.00,," + "\n")
+            f.write("10000.00,," + "\n")
+            f.write("10000.00,," + "\n")
+        ## CE_class_inputs.json
+        CE_class_inputs_json_dict = dict()
+        CE_class_inputs_json_dict["CE_class_id"] = ce_class_to_id_map[ce_class_name]
+        CE_class_inputs_json_dict["CE_class_type"] = "PUBLIC" 
+        pev_type = ce_class_to_evtype_map[ce_class_name]
+        CE_class_inputs_json_dict["PEV_type"] = pev_type
+        CE_class_inputs_json_dict["pev_battery_kWh"] = evtype_to_batterysizekWh_map[pev_type]
+        CE_class_inputs_json_dict["watt_hour_per_mile"] = evtype_to_whpermile_map[pev_type]
+        CE_class_inputs_json_dict["num_bids_to_consider_for_scheduling"] = 1000
+        CE_class_inputs_json_dict["CBM_model"] = "general_CBM"
+        CE_class_inputs_json_dict["station_usage_model"] = "LD_HPC"
+        CE_class_inputs_json_dict["SE_types_to_charge_at"] = []
+        for evse_type in evsetypes_to_level_map:
+            level = evsetypes_to_level_map[evse_type]
+            if( level == "L1" ):
+                min_net_charge_kWh = 1
+            elif( level == "L2" ):
+                min_net_charge_kWh = 5
+            else:
+                min_net_charge_kWh = 10
+            CE_class_inputs_json_dict["SE_types_to_charge_at"].append(
+                dict({
+                    "SE_type": evse_type,
+                    "min_net_charge_kWh": min_net_charge_kWh,
+                    "step_3b_partial_charge_threashold": 0.9
+                })
+            )
+        CE_class_inputs_json_dict["average_energy_per_charge_kWh"] = 50.0
+        CE_class_inputs_json_dict["fraction_of_fleet"] = 1.0
+        with open( os.path.join( sub_ce_class_dir, "CE_class_inputs.json" ), 'w') as json_file:
+            json.dump(CE_class_inputs_json_dict, json_file, indent=4)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+def create_CE_class_folders( inputs_dir ):
+    
+    ## Read in inputs/combined_itineraries/itinerary_move_events_v2.csv
+    ##  and then determine the different EV_types that are in there.
+    ##  Then, each EV_type becomes its own CE_class.
+    ##  Then, we create the appropriate CE_classes folders.
+    
+    primary_MoveEv_df = pd.read_csv(
+        os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ),
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
+    # Grouping the lines of move events by their EV_type.
+    grouped = primary_MoveEv_df.groupby("PEV_type")
+    ev_type_names_list = list(set(grouped.groups.keys()))
+    ce_class_names_list = ev_type_names_list.copy()  ## <--- for now I'm making them the same but that could change.
+    ce_class_to_evtype_map = dict()
+    for ii,ce_class_name in enumerate(ce_class_names_list):
+        ce_class_to_evtype_map[ce_class_name] = ev_type_names_list[ii]
+    ce_class_to_id_map = dict()
+    for ii,ce_class_name in enumerate(ce_class_names_list):
+        ce_class_to_id_map[ce_class_name] = ii+1
+    
+    # Creating a different dataframe for each group (or CE_class)
+    sub_MoveEv_dfs = {name: group for name, group in grouped}
+    for ceclassname,sub_df in sub_MoveEv_dfs.items():
+        out_dir = os.path.join( inputs_dir, "itineraries", ceclassname )
+        os.makedirs(out_dir, exist_ok=True)
+        out_file_full_path = os.path.join( out_dir, "itinerary_move_events_v2.csv" )
+        sub_df.to_csv( out_file_full_path, index=False )
+    
+    primary_initialSOC_df = pd.read_csv(
+        os.path.join( inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ),
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
+    sub_initialSOC_dfs = dict()
+    for ceclassname,sub_df in sub_MoveEv_dfs.items():
+        itinerary_names = sub_df["itinerary_name"]
+        sub_initialSOC_dfs[ceclassname] = primary_initialSOC_df[
+            primary_initialSOC_df["itinerary_name"].isin(itinerary_names)
+        ]
+    for ceclassname,sub_df in sub_initialSOC_dfs.items():
+        out_dir = os.path.join( inputs_dir, "itineraries", ceclassname )
+        os.makedirs(out_dir, exist_ok=True)
+        out_file_full_path = os.path.join( out_dir, "itinerary_initial_socs_v2.csv" )
+        sub_df.to_csv( out_file_full_path, index=False )
+    
+    primary_finalSOC_df = pd.read_csv(
+        os.path.join( inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ),
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
+    sub_finalSOC_dfs = dict()
+    for ceclassname,sub_df in sub_MoveEv_dfs.items():
+        itinerary_names = sub_df["itinerary_name"]
+        sub_finalSOC_dfs[ceclassname] = primary_finalSOC_df[
+            primary_finalSOC_df["itinerary_name"].isin(itinerary_names)
+        ]
+    for ceclassname,sub_df in sub_finalSOC_dfs.items():
+        out_dir = os.path.join( inputs_dir, "itineraries", ceclassname )
+        os.makedirs(out_dir, exist_ok=True)
+        out_file_full_path = os.path.join( out_dir, "itinerary_target_final_socs_v2.csv" )
+        sub_df.to_csv( out_file_full_path, index=False )
+    
+    # Finish making the CE_class directories in the other places they are needed.
+    for ceclassname in ce_class_names_list:
+        ##### os.makedirs(os.path.join( inputs_dir, "CBM", ceclassname ), exist_ok=True)
+        os.makedirs(os.path.join( inputs_dir, "CE_class", ceclassname ), exist_ok=True)
+        os.makedirs(os.path.join( inputs_dir, "itin_caches", ceclassname ), exist_ok=True)
+    ## Make one more CBM folder that we will use unless we use a unique one.
+    os.makedirs(os.path.join( inputs_dir, "CBM", "general_CBM" ), exist_ok=True)
+
+    return ce_class_names_list, ce_class_to_id_map, ce_class_to_evtype_map
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+######
+######
+######
+######
+######
+######
+
+# The list of files we will upload:
+#    EV_inputs.csv
+#    EVSE_inputs.csv
+#    station.csv
+#    SE.csv
+#    itinerary_initial_socs_v2.csv         ## <--- all itineraries combined (a.k.a. all vehicle-types or CE_classes combined)
+#    itinerary_target_final_socs_v2.csv    ## <--- all itineraries combined (a.k.a. all vehicle-types or CE_classes combined)
+#    itinerary_move_events_v2.csv          ## <--- all itineraries combined (a.k.a. all vehicle-types or CE_classes combined)
+# Then: 
+#    Analyze the move_events file, and separate the itinerary_*.csv files into multiple CE_classes, one for each EV type.
+#    Generate the list of CE_class names
+#    Make a folder named after the CE_class in each of these new directories:
+#       CBM
+#       CE_class
+#       itin_caches
+#       itineraries
+#    Put these files where they go:
+#          charging_models/EV_inputs.csv
+#          charging_models/EVSE_inputs.csv
+#          topology/SE.csv
+#          topology/station.csv
+#    Prespare or Auto-generate the following files:
+#          CBM/<ce_class_name>/___all_the_CBM_files____
+#          CE_class/<ce_class_name>/CE_class_inputs.json
+#          CE_class/<ce_class_name>/energy_vs_time.csv
+#          costs/___all_the_costs_files____
+#          global.json
+#          itineraries/<ce_class_name>/itinerary_initial_socs_v2.csv
+#          itineraries/<ce_class_name>/itinerary_target_final_socs_v2.csv
+#          itineraries/<ce_class_name>/itinerary_move_events_v2.csv
+#          station_usage/LD_HPC/station_usage_base.csv
+#          station_usage/LD_HPC/station_usage_results.json
+
+
+st.divider()
 st.title("Fleet Route Viability Analysis")
- 
+st.divider()
+st.text("Running an agent-based simulation with Caldera CDM to track individual vehicles " \
+        "along each of their routes to ensure vehicles can complete them with sufficient "
+        "battery capacity, energy levels, and available charging.")
+st.divider()
+
+uf_inputs_dir = st.session_state.workspace_temp_dir / "cdm" / "inputs_uf"
+uf_inputs_dir.mkdir(parents=True, exist_ok=True)
+origformat_inputs_dir = st.session_state.workspace_temp_dir / "cdm" / "inputs_origformat"
+origformat_inputs_dir.mkdir(parents=True, exist_ok=True)
+inputs_dir = st.session_state.workspace_temp_dir / "cdm" / "inputs"
+inputs_dir.mkdir(parents=True, exist_ok=True)
+outputs_dir = st.session_state.workspace_temp_dir / "cdm" / "outputs"
+outputs_dir.mkdir(parents=True, exist_ok=True)
+charging_models_dir = inputs_dir / "charging_models"
+charging_models_dir.mkdir(parents=True, exist_ok=True)
+
+# Choose whether to upload SE_*.csv and CE_*.csv file from disk or from User Files List
+st.header("Do you want to upload User-Friendly input files or Original Format input files?")
+col_01, col_02, col_03 = st.columns(3)
+
+def choose_user_friendly_or_orig_format(mode: str):
+    st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] = mode
+with col_01:
+    st.button(
+        "User-Friendly - Separate Files",
+        use_container_width=True,
+        on_click=choose_user_friendly_or_orig_format,
+        args=("USER_FRIENDLY_SEPARATE_FILES",),
+        disabled=False)
+with col_02:
+    st.button(
+        "User-Friendly - One Excel File With Sheets",
+        use_container_width=True,
+        on_click=choose_user_friendly_or_orig_format,
+        args=("USER_FRIENDLY_ONE_EXCEL_FILE",),
+        disabled=False)
+with col_03:
+    st.button(
+        "Original Format",
+        use_container_width=True,
+        on_click=choose_user_friendly_or_orig_format,
+        args=("ORIGINAL_FORMAT",),
+        disabled=False)
+
+if( "CDM_user_friendly_or_orig_files_upload" not in st.session_state.pageCDM_session_state ):
+    st.stop()  # don't render the rest until they choose
+
+elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "USER_FRIENDLY_SEPARATE_FILES" ):
+
+    # "vehicle_types.xlsx"
+    # "vehicles.xlsx"
+    # "locations.xlsx"
+    # "dwell_charging.xlsx"
+    # "trips.xlsx"
+
+    file_to_upload = "vehicle_types.xlsx"
+    save_dir = uf_inputs_dir
+    success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
+    if( success ):
+        st.session_state.pageCDM_session_state["uf_upfile01"] = file_to_upload
+    
+    if( "uf_upfile01" in st.session_state.pageCDM_session_state ):
+        
+        file_to_upload = "vehicles.xlsx"
+        save_dir = uf_inputs_dir
+        success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
+        if( success ):
+            st.session_state.pageCDM_session_state["uf_upfile02"] = file_to_upload
+        
+        if( "uf_upfile02" in st.session_state.pageCDM_session_state ):
+        
+            file_to_upload = "locations.xlsx"
+            save_dir = uf_inputs_dir
+            success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
+            if( success ):
+                st.session_state.pageCDM_session_state["uf_upfile03"] = file_to_upload
+            
+            if( "uf_upfile03" in st.session_state.pageCDM_session_state ):
+            
+                file_to_upload = "dwell_charging.xlsx"
+                save_dir = uf_inputs_dir
+                success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
+                if( success ):
+                    st.session_state.pageCDM_session_state["uf_upfile04"] = file_to_upload
+                
+                if( "uf_upfile04" in st.session_state.pageCDM_session_state ):
+                
+                    file_to_upload = "trips.xlsx"
+                    save_dir = uf_inputs_dir
+                    success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
+                    if( success ):
+                        st.session_state.pageCDM_session_state["uf_upfile05"] = file_to_upload
+    
+    all_uf_files_uploaded = (
+        "uf_upfile01" in st.session_state.pageCDM_session_state and \
+        "uf_upfile02" in st.session_state.pageCDM_session_state and \
+        "uf_upfile03" in st.session_state.pageCDM_session_state and \
+        "uf_upfile04" in st.session_state.pageCDM_session_state and \
+        "uf_upfile05" in st.session_state.pageCDM_session_state
+    )
+    if( all_uf_files_uploaded ):
+        
+        process_user_friendly_inputs_all_separate_files( uf_inputs_dir, origformat_inputs_dir, PATH_TO_DEFAULT_CHARGING_MODELS )
+        
+        Path( os.path.join( inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
+        Path( os.path.join( inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
+        Path( os.path.join( inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
+        
+        shutil.copy(os.path.join( origformat_inputs_dir, "EV_inputs.csv" ),
+                    os.path.join( inputs_dir, "charging_models", "EV_inputs.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "EVSE_inputs.csv" ),
+                    os.path.join( inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "station.csv" ),
+                    os.path.join( inputs_dir, "topology", "station.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "private_stations.csv" ),
+                    os.path.join( inputs_dir, "topology", "private_stations.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "SE.csv" ),
+                    os.path.join( inputs_dir, "topology", "SE.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_move_events_v2.csv" ),
+                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_initial_socs_v2.csv" ),
+                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
+                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
+
+        st.session_state.pageCDM_session_state["upfile01"] = "EV_inputs.csv"
+        st.session_state.pageCDM_session_state["upfile02"] = "EVSE_inputs.csv"
+        st.session_state.pageCDM_session_state["upfile03"] = "station.csv"
+        st.session_state.pageCDM_session_state["upfile04"] = "SE.csv"
+        st.session_state.pageCDM_session_state["upfile05"] = "itinerary_move_events_v2.csv"
+        st.session_state.pageCDM_session_state["upfile06"] = "itinerary_initial_socs_v2.csv"
+        st.session_state.pageCDM_session_state["upfile07"] = "itinerary_target_final_socs_v2.csv"
+        st.session_state.pageCDM_session_state["private_stations_file_name"] = "private_stations.csv"
+
+
+
+elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "USER_FRIENDLY_ONE_EXCEL_FILE" ):
+    
+    # "cdm_agent_itins_sim_uf_inputs.xlsx"
+    
+    file_to_upload = "cdm_agent_itins_sim_uf_inputs.xlsx"
+    save_dir = uf_inputs_dir
+    success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
+    if( success ):
+        st.session_state.pageCDM_session_state["uf_combined_upfile01"] = file_to_upload
+    
+    all_uf_combined_files_uploaded = (
+        "uf_combined_upfile01" in st.session_state.pageCDM_session_state
+    )
+    if( all_uf_combined_files_uploaded ):
+        
+        process_user_friendly_inputs_one_file_with_sheets( os.path.join( uf_inputs_dir, "cdm_agent_itins_sim_uf_inputs.xlsx" ),
+                                                           origformat_inputs_dir,
+                                                           PATH_TO_DEFAULT_CHARGING_MODELS )
+        
+        Path( os.path.join( inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
+        Path( os.path.join( inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
+        Path( os.path.join( inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
+        
+        shutil.copy(os.path.join( origformat_inputs_dir, "EV_inputs.csv" ),
+                    os.path.join( inputs_dir, "charging_models", "EV_inputs.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "EVSE_inputs.csv" ),
+                    os.path.join( inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "station.csv" ),
+                    os.path.join( inputs_dir, "topology", "station.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "private_stations.csv" ),
+                    os.path.join( inputs_dir, "topology", "private_stations.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "SE.csv" ),
+                    os.path.join( inputs_dir, "topology", "SE.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_move_events_v2.csv" ),
+                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_initial_socs_v2.csv" ),
+                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
+        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
+                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
+
+        st.session_state.pageCDM_session_state["upfile01"] = "EV_inputs.csv"
+        st.session_state.pageCDM_session_state["upfile02"] = "EVSE_inputs.csv"
+        st.session_state.pageCDM_session_state["upfile03"] = "station.csv"
+        st.session_state.pageCDM_session_state["upfile04"] = "SE.csv"
+        st.session_state.pageCDM_session_state["upfile05"] = "itinerary_move_events_v2.csv"
+        st.session_state.pageCDM_session_state["upfile06"] = "itinerary_initial_socs_v2.csv"
+        st.session_state.pageCDM_session_state["upfile07"] = "itinerary_target_final_socs_v2.csv"
+        st.session_state.pageCDM_session_state["private_stations_file_name"] = "private_stations.csv"
+
+
+elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "ORIGINAL_FORMAT" ):
+
+    ## In this mode we don't use private stations.
+    st.session_state.pageCDM_session_state["private_stations_file_name"] = ""
+    
+    file_to_upload = "EV_inputs.csv"
+    save_dir = os.path.join( inputs_dir, "charging_models" )
+    success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
+    if( success ):
+        st.session_state.pageCDM_session_state["upfile01"] = file_to_upload
+    
+    if( "upfile01" in st.session_state.pageCDM_session_state ):
+    
+        file_to_upload = "EVSE_inputs.csv"
+        save_dir = os.path.join( inputs_dir, "charging_models" )
+        success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
+        if( success ):
+            st.session_state.pageCDM_session_state["upfile02"] = file_to_upload
+        
+        if( "upfile02" in st.session_state.pageCDM_session_state ):
+        
+            file_to_upload = "station.csv"
+            save_dir = os.path.join( inputs_dir, "topology" )
+            success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
+            if( success ):
+                st.session_state.pageCDM_session_state["upfile03"] = file_to_upload
+            
+            if( "upfile03" in st.session_state.pageCDM_session_state ):
+            
+                file_to_upload = "SE.csv"
+                save_dir = os.path.join( inputs_dir, "topology" )
+                success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
+                if( success ):
+                    st.session_state.pageCDM_session_state["upfile04"] = file_to_upload
+                
+                if( "upfile04" in st.session_state.pageCDM_session_state ):
+                
+                    file_to_upload = "itinerary_move_events_v2.csv"
+                    save_dir = os.path.join( inputs_dir, "combined_itineraries" )
+                    success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
+                    if( success ):
+                        st.session_state.pageCDM_session_state["upfile05"] = file_to_upload
+                    
+                    if( "upfile05" in st.session_state.pageCDM_session_state ):
+                    
+                        file_to_upload = "itinerary_initial_socs_v2.csv"
+                        save_dir = os.path.join( inputs_dir, "combined_itineraries" )
+                        success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
+                        if( success ):
+                            st.session_state.pageCDM_session_state["upfile06"] = file_to_upload
+                        
+                        if( "upfile06" in st.session_state.pageCDM_session_state ):
+                            
+                            file_to_upload = "itinerary_target_final_socs_v2.csv"
+                            save_dir = os.path.join( inputs_dir, "combined_itineraries" )
+                            success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
+                            if( success ):
+                                st.session_state.pageCDM_session_state["upfile07"] = file_to_upload
+
+else:
+    print("Error. should be 'USER_FRIENDLY' or 'ORIGINAL_FORMAT'.")
+    exit()
+
+
+    
+all_files_uploaded = (
+    "upfile01" in st.session_state.pageCDM_session_state and \
+    "upfile02" in st.session_state.pageCDM_session_state and \
+    "upfile03" in st.session_state.pageCDM_session_state and \
+    "upfile04" in st.session_state.pageCDM_session_state and \
+    "upfile05" in st.session_state.pageCDM_session_state and \
+    "upfile06" in st.session_state.pageCDM_session_state and \
+    "upfile07" in st.session_state.pageCDM_session_state
+)
+if( all_files_uploaded ):
+    
+    #############################################
+    ### Collect all the lon,lat pairs of all  ###
+    ### the move-events and then plot them. #####
+    #############################################
+    st.header("Map of locations")
+    lon_lat_pairs_set = set()
+    stations_df = pd.read_csv(
+        os.path.join( inputs_dir, "topology", "station.csv" ),
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
+    move_events_df = pd.read_csv(
+        os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ),
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
+    stations_long = stations_df["long"].to_list()
+    stations_lat = stations_df["lat"].to_list()
+    start_long = move_events_df["start_long"].to_list()
+    start_lat = move_events_df["start_lat"].to_list()
+    end_long = move_events_df["end_long"].to_list()
+    end_lat = move_events_df["end_lat"].to_list()
+    for kkk in range(0,len(stations_df)):
+        ## We only add the station location if it's not at lat,lon (0.0,0.0) which we ignore.
+        if( numpy.abs( stations_long[kkk] - 0.0 ) > 1e-9 and numpy.abs( stations_lat[kkk] - 0.0 ) > 1e-9 ):
+            lon_lat_pairs_set.add( (stations_long[kkk],stations_lat[kkk]) )
+    for kkk in range(0,len(move_events_df)):
+        lon_lat_pairs_set.add( (start_long[kkk],start_lat[kkk]) )
+        lon_lat_pairs_set.add( (end_long[kkk],end_lat[kkk]) )
+    lons_arr = []
+    lats_arr = []
+    for lonlatpair in lon_lat_pairs_set:
+        lons_arr.append(lonlatpair[0])
+        lats_arr.append(lonlatpair[1])
+    newlonlats_data_dict = dict({ "lat":lats_arr,"lon":lons_arr })
+    newlonlats_df = pd.DataFrame.from_dict(newlonlats_data_dict)
+    st.map(newlonlats_df)
+    #############################################
+    #############################################
+    #############################################
+    
+    station_ids_array = load_station_ids_array( inputs_dir )
+    
+    # Separate the Move events file (and associated soc files) into
+    # each CE_class, and build the CE_class folders.
+    ce_class_names_list, ce_class_to_id_map, ce_class_to_evtype_map = create_CE_class_folders( inputs_dir )
+    
+    ## Making a selection box for the user to select the timestep
+    timestep_options = [
+        "10 seconds",
+        "30 seconds",
+        "1 minute"
+    ]
+    timestep_str_selection = st.selectbox(
+        "Simulation time step:",
+        timestep_options,
+        index=1  # default index
+    )
+    def convert_timestep_str_to_float( ts_str ):
+        if( ts_str == "10 seconds" ):
+            return 10.0
+        elif( ts_str == "30 seconds" ):
+            return 30.0
+        elif( ts_str == "1 minute" ):
+            return 60.0
+        elif( ts_str == "5 minutes" ):
+            return 300.0
+        else:
+            return 30.0
+    if st.button("Select Timestep"):
+        timestep_selection_sec = convert_timestep_str_to_float( timestep_str_selection )
+        st.session_state.pageCDM_session_state["timestep_selection_sec"] = timestep_selection_sec
+    
+    if "timestep_selection_sec" in st.session_state.pageCDM_session_state:
+        
+        simulation_length_days = int(st.number_input(
+            "Simulation length (number of days)",
+            min_value=1,
+            value=9,
+            step=1
+        ))
+        
+        if st.button("Verify selection of simulation length (number of days)"):
+            st.session_state.pageCDM_session_state["cdm_simulation_length_days_selection"] = simulation_length_days
+    
+        if "cdm_simulation_length_days_selection" in st.session_state.pageCDM_session_state:
+    
+            ######
+            ## Finish auto-generating the remainder of the input files.
+            ######
+            
+            timestep_selection_sec = st.session_state.pageCDM_session_state["timestep_selection_sec"]
+        
+            # Load details about each EVSE_type
+            evsetypes_to_level_map = load_EVSE_types_and_levels( inputs_dir )
+    
+            # Load details about each EV_type
+            evtype_to_batterysizekWh_map, evtype_to_whpermile_map = load_EV_types_and_data( inputs_dir )
+        
+            # Generate the global.json
+            create_global_json_file( inputs_dir, ce_class_names_list, timestep_selection_sec, evsetypes_to_level_map )
+        
+            # Generate the CBM files.
+            create_CBM_files( inputs_dir )
+            
+            # Generate the CE_class files
+            create_CE_class_inputs_json_files( inputs_dir,
+                                               ce_class_names_list,    #  ce_class_names_list,
+                                               ce_class_to_id_map,     #  ce_class_to_id_map,
+                                               ce_class_to_evtype_map, #  ce_class_to_evtype_map,
+                                               evtype_to_batterysizekWh_map, #  evtype_to_batterysizekWh_map,
+                                               evtype_to_whpermile_map,      #  evtype_to_whpermile_map
+                                               evsetypes_to_level_map        #  evsetypes_to_level_map
+                                            )
+            
+            # Generate the costs files
+            create_costs_files( inputs_dir, evsetypes_to_level_map )
+            
+            # Generate the station usage files
+            create_station_usage_files( inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map )
+
+            # # Show extracted file structure
+            # st.subheader("Uploaded files")
+            # for path in Path(workspace_temp_dir).rglob("*"):
+            #     st.text(path.relative_to(workspace_temp_dir))
+            # st.title("Above are the files!")
+
+            ####################################################################
+            # Look at all the possible base-names in the maps directory        #
+            # and put these as options into a drop-down for the user to select #
+            ####################################################################
+            
+            st.write("Select a map")
+
+            ## Loading all the map options from the maps folder and put here.
+            map_options_set, full_path_map_options_set = generate_user_available_maps_set( st.session_state.maps_dir )
+            #map_options = ["us-south-latest.osrm", "hello.osrm", "starwars.osrm"]
+            map_options = list(map_options_set)
+            map_options.sort()
+            
+            ## Making a selection box for the user to select the map option.
+            maps_osrm_name = st.selectbox(
+                "Select a map:",
+                map_options,
+                index=0  # default index
+            )
+            if st.button("Select Map"):
+                st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
+            
+            if "maps_osrm_name" in st.session_state.pageCDM_session_state:
+                st.success( "Map selected: "+str(st.session_state.pageCDM_session_state["maps_osrm_name"]) )
+            
+                st.write("Map selected:", maps_osrm_name)
+                
+                st.write("The simulation is ready to run. Press the button below to continue.")
+                if st.button("Start simulation"):
+                    st.session_state.pageCDM_session_state["ready_for_simulation"] = True
+                
+                if "ready_for_simulation" in st.session_state.pageCDM_session_state:
+                    
+                    ###############################################
+                    #  Run the Caldera_CDM agent-itins simulation #
+                    ###############################################
+                    
+                    if( "simulation_completed" not in st.session_state.pageCDM_session_state or \
+                        st.session_state.pageCDM_session_state["simulation_completed"] == False ):
+                        run_CDM_test_run( str(inputs_dir),
+                                          str(outputs_dir),
+                                          str(charging_models_dir),
+                                          str(st.session_state.maps_dir),
+                                          maps_osrm_name,
+                                          simulation_length_days,
+                                          st.session_state.pageCDM_session_state["private_stations_file_name"] )
+                    
+                    # Loop over the new files in the outputs dir to add them to 
+                    # "st.session_state.pageCDM_session_state["user_working_files_set"].add(uploaded_file_path)"
+                    for fnam in os.listdir(outputs_dir):
+                        full_path = os.path.join(outputs_dir, fnam)
+                        st.session_state.pageCDM_session_state["user_working_files_set"].add(full_path)
+                    
+                    st.write("Simulation completed.")
+                    st.session_state.pageCDM_session_state["simulation_completed"] = True
+
+
+                    ##############################
+                    ## Build a plotly bar-chart ##
+                    ##############################
+                    
+                    # Reading in a csv file to a dataframe.
+                    aedf = pd.read_csv( os.path.join( outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
+                    
+                    # Select a maximum number of items to plot.
+                    max_index = len(aedf)
+                    # if( max_index > 50 ):
+                    #     max_index = 50
+    
+                    ## Get the data
+                    vehicles = aedf["itinerary_name"].tolist()[0:max_index]
+                    soc_values = (aedf["SOC"].to_numpy()*100.0)[0:max_index]
+                    status = aedf["status"].tolist()[0:max_index]
+                    truncated_status = []
+                    for s in status:
+                        truncated_status.append( s[12:] )
+                    
+                    # --- Build the chart ---
+                    fig = go.Figure()
+
+                    BAR_HEIGHT = 10   # pixels per vehicle — increase for chunkier bars
+                    MIN_HEIGHT = 600  # floor so the chart never looks empty
+                    fig_height = max(MIN_HEIGHT, BAR_HEIGHT * len(vehicles))
+                    actual_approx_bar_height = fig_height / len(vehicles)
+
+                    fig.add_trace(go.Bar(
+                        x=soc_values,
+                        y=vehicles,
+                        orientation="h",
+                        marker=dict(
+                            color=soc_values,
+                            colorscale="RdYlGn",   # Red → Yellow → Green by SOC level
+                            cmin=0,
+                            cmax=100,
+                            colorbar=dict(
+                                title="SOC (%)",
+                                lenmode="pixels",
+                                len=0.8*fig_height,
+                                yanchor="middle",
+                                y=0.5,
+                            )
+                        ),
+                        text=[f"{v:.1f}%" for v in soc_values],
+                        textposition="outside",
+                    ))
+                    
+                    # Add vehicle name labels at the left edge of each bar
+                    fig.add_trace(go.Scatter(
+                        x=[0] * len(vehicles),   # pin to x=0 (left edge)
+                        y=vehicles,
+                        mode="text",
+                        text=truncated_status,
+                        textposition="middle right",  # just inside the left edge
+                        textfont=dict(color="black", size=min(20,actual_approx_bar_height) ),
+                        showlegend=False,
+                        hoverinfo="skip",
+                    ))
+
+                    fig.update_layout(
+                        title="EV Fleet – State of Charge At End Of Simulation",
+                        yaxis_title="Vehicle",
+                        xaxis=dict(
+                            title="SOC (%)",
+                            range=[0, 110],  # extra headroom for outside labels
+                            ticksuffix="%",
+                        ),
+                        plot_bgcolor="white",
+                        bargap=0.3,
+                    )
+                    
+                    st.plotly_chart(fig, width='stretch', height=fig_height)
+                    
+                    
+                    
+                    
+                    ############################################
+                    ## Load data from SOC-history output file ##
+                    ############################################
+                    
+                    # Reading in a csv file to a dataframe.
+                    ## CE_class_id,CE_class_name,itinerary_name,time_sec,distance_miles,soc
+                    sochdf = pd.read_csv( os.path.join( outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
+                    ## Collect each itinerary_name into it's own dataframe and make a list.
+                    each_itinerary_df_list = []
+                    set_of_all_CE_class_ids = set(sochdf["CE_class_id"].unique())
+                    for seclassid in set_of_all_CE_class_ids:
+                        filtered_1_sochdf = sochdf[sochdf["CE_class_id"] == seclassid]
+                        set_of_all_itinerary_names = set(filtered_1_sochdf["itinerary_name"].unique())
+                        for itinerary_name in set_of_all_itinerary_names:
+                            filtered_2_sochdf = filtered_1_sochdf[filtered_1_sochdf["itinerary_name"] == itinerary_name]
+                            each_itinerary_df_list.append( (str(itinerary_name),filtered_2_sochdf) )
+                    
+                    ################################
+                    ## Build a plotly SOC-vs-time ##
+                    ################################
+                    
+                    fig = go.Figure()
+                
+                    min_x = 99999999.0
+                    max_x = -99999999.0
+                    for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
+                        xvec = df["time_sec"].to_numpy()
+                        yvec = 100.0*df["soc"].to_numpy()
+                        fig.add_trace(go.Scatter(
+                            x=xvec,
+                            y=yvec,
+                            mode="lines",
+                            name="Vehicle: "+str(itinerary_name)
+                        ))
+                        if( xvec.min() < min_x ):
+                            min_x = xvec.min()
+                        if( xvec.max() > max_x ):
+                            max_x = xvec.max()
+                    fig.update_layout(
+                        title="SOC vs Time",
+                        xaxis=dict(
+                            title="Time (s)",
+                            range=[min_x, max_x], 
+                            ticksuffix="",
+                        ),
+                        yaxis_title="SOC (%)"
+                    )
+                    st.plotly_chart(fig)
+                    
+                    ####################################
+                    ## Build a plotly SOC-vs-distance ##
+                    ####################################
+                    
+                    fig = go.Figure()
+                    
+                    min_x = 99999999.0
+                    max_x = -99999999.0
+                    for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
+                        xvec = df["distance_miles"].to_numpy()
+                        yvec = 100.0*df["soc"].to_numpy()
+                        fig.add_trace(go.Scatter(
+                            x=xvec,
+                            y=yvec,
+                            mode="lines",
+                            name="Vehicle: "+str(itinerary_name)
+                        ))
+                        if( xvec.min() < min_x ):
+                            min_x = xvec.min()
+                        if( xvec.max() > max_x ):
+                            max_x = xvec.max()
+                    fig.update_layout(
+                        title="SOC vs Distance (miles)",
+                        xaxis=dict(
+                            title="Distance (miles)",
+                            range=[min_x, max_x], 
+                            ticksuffix="",
+                        ),
+                        yaxis_title="SOC (%)"
+                    )
+                    st.plotly_chart(fig)
+                    
+                    
+                    ########################
+                    ### button to finish ###
+                    ########################
+                    if( st.button("🔄 Start Over", on_click=start_over, key="start_over_02") ):
+                        st.rerun()
+                    
+                    try:
+                        st.page_link(
+                            "home.py",
+                            label="Return To Home",
+                            icon=":material/home:",
+                        )
+                    except Exception:
+                        st.caption("Home navigation is available when this workflow is opened from the main app [2].")
+
+
+
+
+
+
+
+
 
 
  
-workflow = st.session_state.workflows_dict["osrm_map_load"]
-st.write("[0] Switching to page: " + workflow["target_page"] )
-if st.button(
-    "Generate Map",
-    key=f"workflow_button_{workflow['key']}" #+"_on_cdm_page"
-):
-    st.session_state["selected_workflow"] = workflow["key"]
-    st.switch_page(workflow["target_page"])
+# workflow = st.session_state.workflows_dict["osrm_map_load"]
+# if st.button(
+#     "Generate Map",
+#     key=f"workflow_button_{workflow['key']}" #+"_on_cdm_page"
+# ):
+#     st.session_state["selected_workflow"] = workflow["key"]
+#     st.switch_page(workflow["target_page"])
 
 
 
 
 
-# if( st.button("TestButton Click For Fun") ):
-#     st.session_state["test_button_was_clicked_13432348"] = True
 
-# if( "test_button_was_clicked_13432348" in st.session_state ):
-#     st.write("Test button was clicked!")
-#     if( st.button("undo the click") ):
-#         del st.session_state["test_button_was_clicked_13432348"]
-#         st.rerun()
-# else:
-#     st.write("Else block.")

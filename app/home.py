@@ -51,14 +51,18 @@ render_logo(LOGO_PATH)
 
 st.title("Choose a Workflow")
 st.text("Click a workflow button to launch it.")
-                                                                     
-col1, col2, col3 = st.columns(3, gap="large")
-columns = [col1, col2, col3]
-
+    
+            
+workflows_keys_list = [
+    #"osrm_map_load",
+    "cdm_analysis",
+    "icm_analysis"
+]                                                     
+colunns_tuple = st.columns(len(workflows_keys_list), gap="large")
 col_index = 0
-for wf_key in ["osrm_map_load","cdm_analysis","icm_analysis"]:
+for wf_key in workflows_keys_list:
     workflow = st.session_state.workflows_dict[wf_key]
-    with columns[col_index]:
+    with colunns_tuple[col_index]:
         if st.button(
             workflow["title"],
             key=f"workflow_button_{workflow['key']}",

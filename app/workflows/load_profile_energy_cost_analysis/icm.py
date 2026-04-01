@@ -212,7 +212,7 @@ def run_icm_sim(CE_df,
                 SE_df,
                 strategy,
                 config,
-                icm_inputs_dir=str(SCRIPT_DIR),
+                icm_inputs_dir=Path(str(SCRIPT_DIR)),
                 simulation_length_days=1 ):
 
     charge_events = df_to_charge_events(CE_df, strategy)
@@ -294,7 +294,7 @@ def run_icm_sim(CE_df,
         ensure_pev_charge_needs_met
     )
 
-    icm = interface_to_SE_groups(icm_inputs_dir, icm_inputs)
+    icm = interface_to_SE_groups(str(icm_inputs_dir), icm_inputs)
     print("ICM initialized")
     
     icm.add_charge_events(charge_events)

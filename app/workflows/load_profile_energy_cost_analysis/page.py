@@ -47,7 +47,13 @@ if "ICM_input_files_source_mode" not in st.session_state.pageICM_session_state:
 inject_button_styles()
 render_logo(LOGO_PATH)
 
-home_col, _ = st.columns((1, 5))
+def start_over():
+    keys_that_persist = set([])
+    for key in list(st.session_state.pageICM_session_state.keys()):
+        if( not (key in keys_that_persist) ):
+            del st.session_state.pageICM_session_state[key]
+
+home_col, startover_col, _ = st.columns((1, 1, 5))
 with home_col:
     try:
         st.page_link(
@@ -57,6 +63,11 @@ with home_col:
         )
     except Exception:
         st.caption("Home navigation is available when this workflow is opened from the main app.")
+with startover_col:
+    if( st.button("🔄 Start Over", on_click=start_over, key="start_over_03") ):
+        st.rerun()
+
+
 
 if( "icm_inputs_dir" not in st.session_state.pageICM_session_state ):
     st.session_state.pageICM_session_state["icm_inputs_dir"] = ( st.session_state.icm_run_dir / "inputs" )
@@ -247,14 +258,10 @@ with st.sidebar:
             shutil.copy(src_SE_ICM_csv_file_path, dst_SE_ICM_csv_file_path)
             shutil.copy(src_EVinputs_csv_file_path, dst_EVinputs_csv_file_path)
             shutil.copy(src_EVSEinputs_csv_file_path, dst_EVSEinputs_csv_file_path)
-            st.session_state.pageICM_session_state["icm_input_CE_ICM_file_path"] = dst_CE_ICM_csv_file_path
-            st.session_state.pageICM_session_state["icm_input_SE_ICM_file_path"] = dst_SE_ICM_csv_file_path
-            st.session_state.pageICM_session_state["icm_input_EVinputs_file_path"] = dst_EVinputs_csv_file_path
-            st.session_state.pageICM_session_state["icm_input_EVSEinputs_file_path"] = dst_EVSEinputs_csv_file_path
-            CE_uploaded_path = Path(dst_CE_ICM_csv_file_path)
-            SE_uploaded_path = Path(dst_SE_ICM_csv_file_path)
-            EV_inputs_uploaded_path = Path(dst_EVinputs_csv_file_path)
-            EVSE_inputs_uploaded_path = Path(dst_EVSEinputs_csv_file_path)
+            st.session_state.pageICM_session_state["icm_input_CE_ICM_file_path"] = Path(dst_CE_ICM_csv_file_path)
+            st.session_state.pageICM_session_state["icm_input_SE_ICM_file_path"] = Path(dst_SE_ICM_csv_file_path)
+            st.session_state.pageICM_session_state["icm_input_EVinputs_file_path"] = Path(dst_EVinputs_csv_file_path)
+            st.session_state.pageICM_session_state["icm_input_EVSEinputs_file_path"] = Path(dst_EVSEinputs_csv_file_path)
         if( st.button("Select ICM input files", on_click=select_icm_input_files_choose) ):
             pass
         
@@ -262,9 +269,14 @@ with st.sidebar:
             "icm_input_CE_ICM_file_path" in st.session_state.pageICM_session_state and \
             "icm_input_EVinputs_file_path" in st.session_state.pageICM_session_state and \
             "icm_input_EVSEinputs_file_path" in st.session_state.pageICM_session_state ):
-            pass
+            
+            CE_uploaded_path = st.session_state.pageICM_session_state["icm_input_CE_ICM_file_path"]
+            SE_uploaded_path = st.session_state.pageICM_session_state["icm_input_SE_ICM_file_path"]
+            EV_inputs_uploaded_path = st.session_state.pageICM_session_state["icm_input_EVinputs_file_path"]
+            EVSE_inputs_uploaded_path = st.session_state.pageICM_session_state["icm_input_EVSEinputs_file_path"]
         else:
             st.stop()
+        
 
     data_load_state = st.text("Validating Data")
     try:
@@ -477,7 +489,7 @@ with st.sidebar:
     )
 
 if reset_inputs_clicked:
-    st.session_state.pageICM_session_state.clear()
+    start_over()
     st.rerun()
 
 

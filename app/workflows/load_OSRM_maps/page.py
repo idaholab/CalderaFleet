@@ -24,6 +24,8 @@ from app.ui_helpers import (
     render_logo,
     show_optional_dataframe,
     upload_csv_section,
+    generate_user_available_maps_set,
+    generate_user_available_osm_pbf_set
 )
 
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
@@ -82,54 +84,12 @@ with home_col:
            ######
              ##
 
-maps_dir_option_1 = "./mounted_maps_data_directory"
-maps_dir_option_2 = "../agent_itins_shared_read_only_data/map_data/vaMapCH"
-if os.path.isdir( maps_dir_option_1 ):
-    maps_dir = maps_dir_option_1
-elif os.path.isdir( maps_dir_option_2 ):
-    maps_dir = maps_dir_option_2
-else:
-    maps_dir = maps_dir_option_1
-    print("ERROR: 'maps_dir' not found. It should be mounted in the docker container or be in the right spot for debugging.")
-    st.caption("ERROR: 'maps_dir' not found. It should be mounted in the docker container or be in the right spot for debugging.")
 
-######
-######
-######
-######
-def generate_user_available_maps_set():
-    map_options_set = set()
-    full_path_map_options_set = set()
-    for fnam in os.listdir(maps_dir):
-        full_path = os.path.join(maps_dir, fnam)
-        if os.path.isfile(full_path):
-            #print(fnam)
-            base1, ext1 = os.path.splitext(fnam)
-            base2, ext2 = os.path.splitext(base1)
-            if( ext2 == ".osrm" ):
-                map_options_set.add(base1)
-                full_path_map_options_set.add( os.path.join(maps_dir, base1)+"*" )
-    return map_options_set, full_path_map_options_set
 
-######
-######
-######
-######
-def generate_user_available_osm_pbf_set():
-    osmpbf_options_set = set()
-    full_path_osmpbf_options_set = set()
-    for fnam in os.listdir(maps_dir):
-        full_path = os.path.join(maps_dir, fnam)
-        ##st.write(full_path)
-        if os.path.isfile(full_path):
-            if( full_path[-8:] == ".osm.pbf" ):
-                osmpbf_options_set.add(fnam)
-                full_path_osmpbf_options_set.add( full_path )
-    return osmpbf_options_set, full_path_osmpbf_options_set
 
 st.subheader("User Maps Files")
-osmpbf_options_set, full_path_osmpbf_options_set = generate_user_available_osm_pbf_set()
-map_options_set, full_path_map_options_set = generate_user_available_maps_set()
+osmpbf_options_set, full_path_osmpbf_options_set = generate_user_available_osm_pbf_set( st.session_state.maps_dir )
+map_options_set, full_path_map_options_set = generate_user_available_maps_set( st.session_state.maps_dir )
 pix_height = int( numpy.max([ int(numpy.max( [int(30*(len(full_path_osmpbf_options_set)+len(full_path_map_options_set))), 70] )), 200 ]) )
 with st.container(height=pix_height):  # height in pixels
     items_list = []
