@@ -8,6 +8,8 @@ import altair as alt
 import plotly.graph_objects as go
 import os
 import numpy
+import re
+import subprocess
 #import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -46,7 +48,6 @@ def back_to_top_of_maps_page():
 home_col, _ = st.columns((1, 5))
 with home_col:
     try:
-        back_to_top_of_maps_page()
         st.page_link(
             "home.py",
             label="Home",
@@ -161,8 +162,7 @@ with st.container(height=pix_height):  # height in pixels
 
 
 
-print("[1] osmpbf_file_name in st.session_state.pageMAPS_session_state: ", ("osmpbf_file_name" in st.session_state.pageMAPS_session_state) )
-print("[1] len(st.session_state.pageMAPS_session_state): ",len(st.session_state.pageMAPS_session_state) )
+
 
 
 st.title("Preparing Maps")
@@ -336,5 +336,4 @@ if( osmpbf_file_name != no_selection_str ):
                     st.session_state["selected_workflow"] = workflow["key"]
                     st.switch_page(workflow["target_page"])
                     
-
 
