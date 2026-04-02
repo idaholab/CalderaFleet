@@ -1246,8 +1246,8 @@ if( all_files_uploaded ):
                     st.switch_page(osrm_workflow["target_page"])
             
             if "maps_osrm_name" in st.session_state.pageCDM_session_state:
+                st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
                 st.success( "Map selected: "+str(st.session_state.pageCDM_session_state["maps_osrm_name"]) )
-            
                 st.write("Map selected:", maps_osrm_name)
                 
                 st.write("The simulation is ready to run. Press the button below to continue.")
