@@ -65,17 +65,15 @@ RUN rm -rf /var/lib/apt/lists/*
 ######
 ####### For Zscaler (builder)
 
-RUN mkdir -p /tmp/certs /usr/local/share/ca-certificates
-RUN wget -q -P /tmp/certs/ http://certstore.inl.gov/pki/CAINLROOT_B64.crt
-RUN cp /tmp/certs/CAINLROOT_B64.crt /usr/local/share/ca-certificates/CAINLROOT_B64.crt
-RUN update-ca-certificates
-RUN git config --global http.sslcainfo /usr/local/share/ca-certificates/CAINLROOT_B64.crt
-ENV REQUESTS_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
-ENV CURL_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
-ENV SSL_CERT_FILE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
-ENV NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
-
-
+RUN mkdir -p /tmp/certs /usr/local/share/ca-certificates && \
+    wget -q -P /tmp/certs/ http://certstore.inl.gov/pki/CAINLROOT_B64.crt && \
+    cp /tmp/certs/CAINLROOT_B64.crt /usr/local/share/ca-certificates/CAINLROOT_B64.crt && \
+    update-ca-certificates
+RUN git config --global http.sslCAInfo /etc/ssl/certs/ca-certificates.crt
+ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
 
 
 
@@ -129,7 +127,8 @@ RUN set -eux; \
 ENV PATH=${CONDA_DIR}/bin:$PATH
 
 # Good defaults for Docker
-RUN conda config --set always_yes yes --set changeps1 no && \
+RUN conda config --system --set ssl_verify /etc/ssl/certs/ca-certificates.crt && \
+    conda config --set always_yes yes --set changeps1 no && \
     conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/main && \
     conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/r && \
     conda update -q conda && \
@@ -319,17 +318,15 @@ RUN rm -rf /var/lib/apt/lists/*
 ######
 ####### For Zscaler (runtime)
 
-RUN mkdir -p /tmp/certs /usr/local/share/ca-certificates
-RUN wget -q -P /tmp/certs/ http://certstore.inl.gov/pki/CAINLROOT_B64.crt
-RUN cp /tmp/certs/CAINLROOT_B64.crt /usr/local/share/ca-certificates/CAINLROOT_B64.crt
-RUN update-ca-certificates
-RUN git config --global http.sslcainfo /usr/local/share/ca-certificates/CAINLROOT_B64.crt
-ENV REQUESTS_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
-ENV CURL_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
-ENV SSL_CERT_FILE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
-ENV NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
-
-
+RUN mkdir -p /tmp/certs /usr/local/share/ca-certificates && \
+    wget -q -P /tmp/certs/ http://certstore.inl.gov/pki/CAINLROOT_B64.crt && \
+    cp /tmp/certs/CAINLROOT_B64.crt /usr/local/share/ca-certificates/CAINLROOT_B64.crt && \
+    update-ca-certificates
+RUN git config --global http.sslCAInfo /etc/ssl/certs/ca-certificates.crt
+ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
 
 
 
