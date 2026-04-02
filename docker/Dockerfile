@@ -367,7 +367,7 @@ COPY sims/ ${WORKDIR}/sims/
 COPY general_CBM/ ${WORKDIR}/general_CBM/
 COPY default_charging_models/ ${WORKDIR}/default_charging_models/
 EXPOSE 8501
-CMD ["/opt/conda/envs/py310/bin/streamlit", "run", "app/ss_main_v3.py", "--server.address=0.0.0.0", "--server.port=8501"]
+CMD ["/opt/conda/envs/py310/bin/streamlit", "run", "app/home.py", "--server.address=0.0.0.0", "--server.port=8501"]
 
 
 
