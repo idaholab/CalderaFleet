@@ -1,0 +1,120 @@
+
+
+--------------------------
+Building Docker container
+--------------------------
+
+
+From the CalderaFleet directory:
+
+docker build -t calderafleet-image-cdm-osrm -f docker/Dockerfile .
+
+*** IF YOU JUST WANT TO RUN THE DOCKER CONTAINER FROM THE OUTSIDE **
+docker run --mount type=bind,source=/Users/user_name/Documents/locdev/agent_itins_shared_read_only_data/map_data/vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -p 8501:8501 calderafleet-image-cdm-osrm
+** ON WINDOWS: **
+docker run --mount type=bind,source=C:\Users\USER_NAME\locdev\agent_itins_shared_read_only_data\map_data\vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -p 8501:8501 calderafleet-image-cdm-osrm
+
+*** IF YOU JUST WANT TO RUN THE DOCKER CONTAINER FROM THE INSIDE AND ACCESS VIA BASH **
+docker run --mount type=bind,source=/Users/user_name/Documents/locdev/agent_itins_shared_read_only_data/map_data/vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -it calderafleet-image-cdm-osrm /bin/bash
+** ON WINDOWS: **
+docker run --mount type=bind,source=C:\Users\USER_NAME\locdev\agent_itins_shared_read_only_data\map_data\vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -it calderafleet-image-cdm-osrm /bin/bash
+** IF YOU NEED MORE RAM: **
+docker run --memory=22g --memory-swap=10g --mount type=bind,source=/Users/user_name/Documents/locdev/agent_itins_shared_read_only_data/map_data/vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -it calderafleet-image-cdm-osrm /bin/bash
+
+
+
+
+
+
+------------------------
+Using Docker Cheat-Sheet:
+------------------------
+
+docker ps
+docker ps -a
+
+Keep an eye on /var/lib location for accumulation of images and volumes
+ 
+docker system df
+docker rm $(docker ps -aq)
+docker image prune -a
+docker volume rm $(docker volume ls)
+docker system prune -a
+docker system prune -a --volumes     (for a full reset)
+
+docker kill $(docker ps -aq)     (kill everything)
+
+docker stop <the_id>
+
+
+
+
+------------------------------------------
+Mounting a directory when you run docker:
+------------------------------------------
+
+docker run --mount type=bind,source=/path/on/host,target=/path/in/container your_image_name
+
+docker run --mount type=bind,source=/opt/everest/steven,target=/root/steven -v /var/run/docker.sock:/var/run/docker.sock --entrypoint /bin/bash -itd my_everest_docker_img_v01
+
+docker run --mount type=bind,source=/Users/schmsk2/Documents/locdev/everest_notes,target=/Users/schmsk2/Documents/locdev/everest_notes --entrypoint /bin/bash -itd my_everest_docker_img_v01
+
+
+
+
+
+
+
+
+
+
+
+
+------------------------
+Notes on osrm-backend:
+------------------------
+
+
+Prior to Caldera_CDM with osrm-backend support building, you first have to do this:
+(1) in another directory, clone the osrm-backend tool.
+(2) In osrm-backend, make a directory called "build" and compile
+         mkdir build
+         cd build
+         cmake ../
+         make
+         make install
+(3) Download an osm map file (in .osm.bz2 format) from, for example, http://download.geofabrik.de/
+		and de-compress the file from .bz2 using:
+			bzip2 -v -d file.osm.bz2
+		and put the .osm file somewhere.
+    NOTE: If you download a .osm.pbf file format instead, you need to use osmium-tool to extract it instead.
+         brew install osmium-tool
+         EXAMPLE: osmium extract -o output.osm input.osm.pbf   ## <--NOTE: This doesn't work because the bounding box wasn't specified.
+         EXAMPLE: TO GET ALL OF IT:  osmium cat input.osm.pbf -o output.osm
+         EXAMPLE: osmium extract -b -123.1,49.2,-122.5,49.3 -o output.osm input.osm.pbf
+         EXAMPLE: osmium extract -b -117.147,41.944,-110.214,45.252 -o southern-idaho.osm us-west-latest.osm.pbf
+    (Or use osmosis)
+         brew install osmosis
+         osmosis --read-pbf file="input.osm.pbf" --write-xml file="output.osm"
+(4) Run these commands, to prepare the files to use the "Contraction Hierarchies (CH)" algorithm.
+         osrm-extract path/to/virginia-latest.osm -p path/to/osrm-backend/profiles/car.lua 
+         osrm-contract "path/to/virginia-latest"
+         osrm-routed "path/to/virginia-latest"      ### <-------------- This one just runs on a port so other processes can send requests.
+    Or, alternatively, run these commands to prepare the files to use the "Multi-Level Dijkstra (MLD)" algorithm:
+         osrm-extract path/to/virginia-latest.osm -p path/to/osrm-backend/profiles/car.lua
+         osrm-partition "path/to/virginia-latest"
+         osrm-customize "path/to/virginia-latest"
+    NOTE: In my testing, the CH algorithm is quite a bit faster.
+(5) Copy the resulting .osrm files somewhere. For example, you could make a directory in the same directory as this file called "algCH"
+         and then you put the .osrm files there.
+(6) Compile this project like this:
+         mkdir build
+         cd build
+         cmake ../
+         make
+(7) Run this tool like this, assuming your maps files are called "virginia-latest" and they were put in a directory called "algCH".
+         ./build/route_tool_cdm ./algCH/virginia-latest.osrm
+
+NOTE: A good place for downloading maps data is:
+
+https://download.geofabrik.de/north-america.html
