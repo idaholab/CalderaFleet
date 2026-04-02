@@ -14,7 +14,6 @@ ENV BUILDERWORKDIR=/opt/src
 
 # Copy everything to ${BUILDERWORKDIR} and then we work from there.
 COPY . ${BUILDERWORKDIR}
-######### COPY ./CMakelists.txt ${BUILDERWORKDIR}/CMakelists.txt
 
 # Set environment variables for non-interactive apt-get operations
 ENV DEBIAN_FRONTEND=noninteractive
@@ -156,62 +155,29 @@ RUN pip install plotly
 
 
 
-##
-###
-####
-#####
-######
-#######
-
-RUN rm -rf ./extern/Caldera_ICM/build
-RUN mkdir -p ./extern/Caldera_ICM/build
-RUN cd ./extern/Caldera_ICM/build && cmake \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_C_COMPILER=clang \
-  -DCMAKE_CXX_COMPILER=clang++ \
-  -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld" \
-  -DCMAKE_SHARED_LINKER_FLAGS="-fuse-ld=lld" \
-  ../
-RUN cd ./extern/Caldera_ICM/build && make -j"$(nproc)"
-RUN cd ./extern/Caldera_ICM/build && make install
-RUN if [ -d /opt/src/extern/Caldera_ICM/libs ]; then \
-    mkdir -p /opt/src/libs; \
-    cp -a /opt/src/extern/Caldera_ICM/libs/. /opt/src/libs/; \
-  fi
-
-
-
-
-
-
-##
-###
-####
-#####
-######
-#######
-
-RUN rm -rf ./extern/Caldera_CDM/build
-RUN mkdir -p ./extern/Caldera_CDM/build
-RUN cd ./extern/Caldera_CDM/build && cmake \
-    -DUSING_OSRM_ON_MAC=1 \
-    -DCOMPILE_ON_DOCKER_FOR_CDM_AND_OSRM=1 \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_C_COMPILER=clang \
-    -DCMAKE_CXX_COMPILER=clang++ \
-    -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld" \
-    -DCMAKE_SHARED_LINKER_FLAGS="-fuse-ld=lld" \
-    ../
-RUN cd ./extern/Caldera_CDM/build && make -j"$(nproc)"
-RUN cd ./extern/Caldera_CDM/build && make install
-RUN if [ -d /opt/src/extern/Caldera_CDM/libs ]; then \
-    mkdir -p /opt/src/libs; \
-    cp -a /opt/src/extern/Caldera_CDM/libs/. /opt/src/libs/; \
-  fi
-
-
-
-
+# ##
+# ###
+# ####
+# #####
+# ######
+# #######
+# 
+# RUN rm -rf ./extern/Caldera_ICM/build
+# RUN mkdir -p ./extern/Caldera_ICM/build
+# RUN cd ./extern/Caldera_ICM/build && cmake \
+#   -DCMAKE_BUILD_TYPE=Release \
+#   -DCMAKE_C_COMPILER=clang \
+#   -DCMAKE_CXX_COMPILER=clang++ \
+#   -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld" \
+#   -DCMAKE_SHARED_LINKER_FLAGS="-fuse-ld=lld" \
+#   ../
+# RUN cd ./extern/Caldera_ICM/build && make -j"$(nproc)"
+# RUN cd ./extern/Caldera_ICM/build && make install
+# RUN if [ -d /opt/src/extern/Caldera_ICM/libs ]; then \
+#     mkdir -p /opt/src/libs; \
+#     cp -a /opt/src/extern/Caldera_ICM/libs/. /opt/src/libs/; \
+#   fi
+# 
 # 
 # 
 # ##
@@ -221,19 +187,50 @@ RUN if [ -d /opt/src/extern/Caldera_CDM/libs ]; then \
 # ######
 # #######
 # 
-# RUN rm -rf ./build
-# RUN mkdir -p ./build
-# RUN cd ./build && cmake \
+# RUN rm -rf ./extern/Caldera_CDM/build
+# RUN mkdir -p ./extern/Caldera_CDM/build
+# RUN cd ./extern/Caldera_CDM/build && cmake \
+#     -DUSING_OSRM_ON_MAC=1 \
+#     -DCOMPILE_ON_DOCKER_FOR_CDM_AND_OSRM=1 \
 #     -DCMAKE_BUILD_TYPE=Release \
 #     -DCMAKE_C_COMPILER=clang \
 #     -DCMAKE_CXX_COMPILER=clang++ \
 #     -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld" \
 #     -DCMAKE_SHARED_LINKER_FLAGS="-fuse-ld=lld" \
 #     ../
-# RUN cd ./build && make -j"$(nproc)"
-# RUN cd ./build && make install
-# 
-# 
+# RUN cd ./extern/Caldera_CDM/build && make -j"$(nproc)"
+# RUN cd ./extern/Caldera_CDM/build && make install
+# RUN if [ -d /opt/src/extern/Caldera_CDM/libs ]; then \
+#     mkdir -p /opt/src/libs; \
+#     cp -a /opt/src/extern/Caldera_CDM/libs/. /opt/src/libs/; \
+#   fi
+
+
+
+
+
+
+##
+###
+####
+#####
+######
+#######
+
+RUN rm -rf ./build
+RUN mkdir -p ./build
+RUN cd ./build && cmake \
+    -DUSING_OSRM_ON_MAC=1 \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_C_COMPILER=clang \
+    -DCMAKE_CXX_COMPILER=clang++ \
+    -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld" \
+    -DCMAKE_SHARED_LINKER_FLAGS="-fuse-ld=lld" \
+    ../
+RUN cd ./build && make -j"$(nproc)"
+RUN cd ./build && make -j"$(nproc)" install
+
+ 
 
 
 
