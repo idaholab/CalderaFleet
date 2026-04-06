@@ -115,12 +115,16 @@ def return_to_home():
 def do_file_upload( instruction_to_user,
                     name_of_file_to_upload,
                     save_dir,
-                    type_file_ext_without_dot ):
+                    type_file_ext_without_dot,
+                    replacement_title="" ):
     
     file_upload_key = (instruction_to_user,name_of_file_to_upload,save_dir,type_file_ext_without_dot)
     uploaded_file_path = Path(save_dir) / name_of_file_to_upload
     
-    st.header("Upload file '"+name_of_file_to_upload+"'")
+    if( replacement_title == "" ):
+        st.subheader("Upload file '"+name_of_file_to_upload+"'")
+    else:
+        st.subheader(replacement_title)
     os.makedirs(save_dir, exist_ok=True)
     
     ###################
@@ -839,33 +843,47 @@ outputs_dir.mkdir(parents=True, exist_ok=True)
 charging_models_dir = inputs_dir / "charging_models"
 charging_models_dir.mkdir(parents=True, exist_ok=True)
 
-# Choose whether to upload SE_*.csv and CE_*.csv file from disk or from User Files List
-st.header("Do you want to upload User-Friendly input files or Original Format input files?")
-col_01, col_02, col_03 = st.columns(3)
 
 def choose_user_friendly_or_orig_format(mode: str):
     st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] = mode
-with col_01:
-    st.button(
-        "User-Friendly - Separate Files",
-        use_container_width=True,
-        on_click=choose_user_friendly_or_orig_format,
-        args=("USER_FRIENDLY_SEPARATE_FILES",),
-        disabled=False)
+
+# Choose whether to upload SE_*.csv and CE_*.csv file from disk or from User Files List
+#st.subheader("Do you want to upload User-Friendly input files or Original Format input files?")
+#col_01, col_02, col_03 = st.columns(3)
+# with col_01:
+#     st.button(
+#         "User-Friendly - Separate Files",
+#         use_container_width=True,
+#         on_click=choose_user_friendly_or_orig_format,
+#         args=("USER_FRIENDLY_SEPARATE_FILES",),
+#         disabled=False)
+# with col_02:
+#     st.button(
+#         "User-Friendly - One Excel File With Sheets",
+#         use_container_width=True,
+#         on_click=choose_user_friendly_or_orig_format,
+#         args=("USER_FRIENDLY_ONE_EXCEL_FILE",),
+#         disabled=False)
+# with col_03:
+#     st.button(
+#         "Original Format",
+#         use_container_width=True,
+#         on_click=choose_user_friendly_or_orig_format,
+#         args=("ORIGINAL_FORMAT",),
+#         disabled=False)
+
+
+st.subheader("Press the button below to begin uploading the input file.")
+col_02, = st.columns(1)
 with col_02:
     st.button(
-        "User-Friendly - One Excel File With Sheets",
+        "Upload Inputs: One Excel File With Sheets",
         use_container_width=True,
         on_click=choose_user_friendly_or_orig_format,
         args=("USER_FRIENDLY_ONE_EXCEL_FILE",),
         disabled=False)
-with col_03:
-    st.button(
-        "Original Format",
-        use_container_width=True,
-        on_click=choose_user_friendly_or_orig_format,
-        args=("ORIGINAL_FORMAT",),
-        disabled=False)
+
+
 
 if( "CDM_user_friendly_or_orig_files_upload" not in st.session_state.pageCDM_session_state ):
     st.stop()  # don't render the rest until they choose
@@ -965,7 +983,12 @@ elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_up
     
     file_to_upload = "cdm_agent_itins_sim_uf_inputs.xlsx"
     save_dir = uf_inputs_dir
-    success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
+    success = do_file_upload( "", \
+                              file_to_upload, \
+                              save_dir, \
+                              "xlsx",
+                              replacement_title="Please upload a '.xlsx' file containing the simulation inputs. " \
+                                                "The format that this file must conform to is described <here>." )
     if( success ):
         st.session_state.pageCDM_session_state["uf_combined_upfile01"] = file_to_upload
     
@@ -1089,7 +1112,7 @@ if( all_files_uploaded ):
     ### Collect all the lon,lat pairs of all  ###
     ### the move-events and then plot them. #####
     #############################################
-    st.header("Map of locations")
+    st.subheader("Map of routes locations:")
     lon_lat_pairs_set = set()
     stations_df = pd.read_csv(
         os.path.join( inputs_dir, "topology", "station.csv" ),
@@ -1136,128 +1159,173 @@ if( all_files_uploaded ):
     # each CE_class, and build the CE_class folders.
     ce_class_names_list, ce_class_to_id_map, ce_class_to_evtype_map = create_CE_class_folders( inputs_dir )
     
-    ## Making a selection box for the user to select the timestep
-    timestep_options = [
-        "10 seconds",
-        "30 seconds",
-        "1 minute"
-    ]
-    timestep_str_selection = st.selectbox(
-        "Simulation time step:",
-        timestep_options,
-        index=1  # default index
+    
+    
+    
+    #############################
+    #############################
+    #############################
+    ## OSRM MAP FILE SELECTION ##
+    #############################
+    #############################
+    #############################
+    
+    ####################################################################
+    # Look at all the possible base-names in the maps directory        #
+    # and put these as options into a drop-down for the user to select #
+    ####################################################################
+    
+    st.subheader("Choose an OSRM map that includes the region covered by the routes (used during simulation).")
+
+    ## Loading all the map options from the maps folder and put here.
+    map_options_set, full_path_map_options_set = generate_user_available_maps_set( st.session_state.maps_dir )
+    #map_options = ["us-south-latest.osrm", "hello.osrm", "starwars.osrm"]
+    map_options = list(map_options_set)
+    map_options.sort()
+    
+    ## Making a selection box for the user to select the map option.
+    maps_osrm_name = st.selectbox(
+        "Select OSRM map data:",
+        map_options,
+        index=0  # default index
     )
-    def convert_timestep_str_to_float( ts_str ):
-        if( ts_str == "10 seconds" ):
-            return 10.0
-        elif( ts_str == "30 seconds" ):
-            return 30.0
-        elif( ts_str == "1 minute" ):
-            return 60.0
-        elif( ts_str == "5 minutes" ):
-            return 300.0
-        else:
-            return 30.0
-    if st.button("Select Timestep"):
-        timestep_selection_sec = convert_timestep_str_to_float( timestep_str_selection )
-        st.session_state.pageCDM_session_state["timestep_selection_sec"] = timestep_selection_sec
+    mcol1, mcol2, _ = st.columns((1,1,2), gap="small")
+    with mcol1:
+        if st.button("Select Map"):
+            st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
+    with mcol2:
+        if st.button("Add new map to list...", key="link_to_osrm_map_load"):
+            osrm_workflow = st.session_state.workflows_dict["osrm_map_load"]
+            st.session_state["selected_workflow"] = osrm_workflow["key"]
+            st.switch_page(osrm_workflow["target_page"])
     
-    if "timestep_selection_sec" in st.session_state.pageCDM_session_state:
-        
-        simulation_length_days = int(st.number_input(
-            "Simulation length (number of days)",
-            min_value=1,
-            value=9,
-            step=1
-        ))
-        
-        if st.button("Verify selection of simulation length (number of days)"):
-            st.session_state.pageCDM_session_state["cdm_simulation_length_days_selection"] = simulation_length_days
+    if "maps_osrm_name" in st.session_state.pageCDM_session_state:
+        st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
+        st.success( "Map selected: "+str(st.session_state.pageCDM_session_state["maps_osrm_name"]) )
+        st.write("Map selected:", maps_osrm_name)
     
-        if "cdm_simulation_length_days_selection" in st.session_state.pageCDM_session_state:
-    
-            ######
-            ## Finish auto-generating the remainder of the input files.
-            ######
-            
-            timestep_selection_sec = st.session_state.pageCDM_session_state["timestep_selection_sec"]
+        #############################
+        #############################
+        #############################
+        ##    Timestep Selection   ##
+        #############################
+        #############################
+        #############################
         
-            # Load details about each EVSE_type
-            evsetypes_to_level_map = load_EVSE_types_and_levels( inputs_dir )
-    
-            # Load details about each EV_type
-            evtype_to_batterysizekWh_map, evtype_to_whpermile_map = load_EV_types_and_data( inputs_dir )
+        st.subheader("Select a simulation timestep")
         
-            # Generate the global.json
-            create_global_json_file( inputs_dir, ce_class_names_list, timestep_selection_sec, evsetypes_to_level_map )
+        ## Making a selection box for the user to select the timestep
+        timestep_options = [
+            "10 seconds",
+            "30 seconds",
+            "1 minute"
+        ]
+        timestep_str_selection = st.selectbox(
+            "Simulation time step:",
+            timestep_options,
+            index=1  # default index
+        )
+        def convert_timestep_str_to_float( ts_str ):
+            if( ts_str == "10 seconds" ):
+                return 10.0
+            elif( ts_str == "30 seconds" ):
+                return 30.0
+            elif( ts_str == "1 minute" ):
+                return 60.0
+            elif( ts_str == "5 minutes" ):
+                return 300.0
+            else:
+                return 30.0
+        if st.button("Select Timestep"):
+            timestep_selection_sec = convert_timestep_str_to_float( timestep_str_selection )
+            st.session_state.pageCDM_session_state["timestep_selection_sec"] = timestep_selection_sec
         
-            # Generate the CBM files.
-            create_CBM_files( inputs_dir )
+        if "timestep_selection_sec" in st.session_state.pageCDM_session_state:
             
-            # Generate the CE_class files
-            create_CE_class_inputs_json_files( inputs_dir,
-                                               ce_class_names_list,    #  ce_class_names_list,
-                                               ce_class_to_id_map,     #  ce_class_to_id_map,
-                                               ce_class_to_evtype_map, #  ce_class_to_evtype_map,
-                                               evtype_to_batterysizekWh_map, #  evtype_to_batterysizekWh_map,
-                                               evtype_to_whpermile_map,      #  evtype_to_whpermile_map
-                                               evsetypes_to_level_map        #  evsetypes_to_level_map
-                                            )
+            #############################
+            #############################
+            #############################
+            ##  Sim Length (num days)  ##
+            #############################
+            #############################
+            #############################
             
-            # Generate the costs files
-            create_costs_files( inputs_dir, evsetypes_to_level_map )
+            st.subheader("Select a simulation length (in days)")
             
-            # Generate the station usage files
-            create_station_usage_files( inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map )
-
-            # # Show extracted file structure
-            # st.subheader("Uploaded files")
-            # for path in Path(workspace_temp_dir).rglob("*"):
-            #     st.text(path.relative_to(workspace_temp_dir))
-            # st.title("Above are the files!")
-
-            ####################################################################
-            # Look at all the possible base-names in the maps directory        #
-            # and put these as options into a drop-down for the user to select #
-            ####################################################################
+            simulation_length_days = int(st.number_input(
+                "Simulation length (number of days)",
+                min_value=1,
+                value=9,
+                step=1
+            ))
             
-            st.write("Select a map")
-
-            ## Loading all the map options from the maps folder and put here.
-            map_options_set, full_path_map_options_set = generate_user_available_maps_set( st.session_state.maps_dir )
-            #map_options = ["us-south-latest.osrm", "hello.osrm", "starwars.osrm"]
-            map_options = list(map_options_set)
-            map_options.sort()
-            
-            ## Making a selection box for the user to select the map option.
-            maps_osrm_name = st.selectbox(
-                "Select a map:",
-                map_options,
-                index=0  # default index
-            )
-            mcol1, mcol2, _ = st.columns((1,1,2), gap="small")
-            with mcol1:
-                if st.button("Select Map"):
-                    st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
-            with mcol2:
-                if st.button("Add new map to list...", key="link_to_osrm_map_load"):
-                    osrm_workflow = st.session_state.workflows_dict["osrm_map_load"]
-                    st.session_state["selected_workflow"] = osrm_workflow["key"]
-                    st.switch_page(osrm_workflow["target_page"])
-            
-            if "maps_osrm_name" in st.session_state.pageCDM_session_state:
-                st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
-                st.success( "Map selected: "+str(st.session_state.pageCDM_session_state["maps_osrm_name"]) )
-                st.write("Map selected:", maps_osrm_name)
+            if st.button("Verify selection of simulation length (number of days)"):
+                st.session_state.pageCDM_session_state["cdm_simulation_length_days_selection"] = simulation_length_days
+        
+            if "cdm_simulation_length_days_selection" in st.session_state.pageCDM_session_state:
+        
+                ##########################################
+                ##########################################
+                ##########################################
+                ##   Getting ready to start simulation  ##
+                ##########################################
+                ##########################################
+                ##########################################
+        
+                ######
+                ## Finish auto-generating the remainder of the input files.
+                ######
                 
-                st.write("The simulation is ready to run. Press the button below to continue.")
+                timestep_selection_sec = st.session_state.pageCDM_session_state["timestep_selection_sec"]
+            
+                # Load details about each EVSE_type
+                evsetypes_to_level_map = load_EVSE_types_and_levels( inputs_dir )
+        
+                # Load details about each EV_type
+                evtype_to_batterysizekWh_map, evtype_to_whpermile_map = load_EV_types_and_data( inputs_dir )
+            
+                # Generate the global.json
+                create_global_json_file( inputs_dir, ce_class_names_list, timestep_selection_sec, evsetypes_to_level_map )
+            
+                # Generate the CBM files.
+                create_CBM_files( inputs_dir )
+                
+                # Generate the CE_class files
+                create_CE_class_inputs_json_files( inputs_dir,
+                                                   ce_class_names_list,    #  ce_class_names_list,
+                                                   ce_class_to_id_map,     #  ce_class_to_id_map,
+                                                   ce_class_to_evtype_map, #  ce_class_to_evtype_map,
+                                                   evtype_to_batterysizekWh_map, #  evtype_to_batterysizekWh_map,
+                                                   evtype_to_whpermile_map,      #  evtype_to_whpermile_map
+                                                   evsetypes_to_level_map        #  evsetypes_to_level_map
+                                                )
+                
+                # Generate the costs files
+                create_costs_files( inputs_dir, evsetypes_to_level_map )
+                
+                # Generate the station usage files
+                create_station_usage_files( inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map )
+
+                # # Show extracted file structure
+                # st.subheader("Uploaded files")
+                # for path in Path(workspace_temp_dir).rglob("*"):
+                #     st.text(path.relative_to(workspace_temp_dir))
+                # st.title("Above are the files!")
+        
+                st.subheader("The simulation is ready to run. Press the button below to continue.")
                 if st.button("Start simulation"):
                     st.session_state.pageCDM_session_state["ready_for_simulation"] = True
                 
                 if "ready_for_simulation" in st.session_state.pageCDM_session_state:
                     
                     ###############################################
+                    ###############################################
+                    ###############################################
+                    ###############################################
                     #  Run the Caldera_CDM agent-itins simulation #
+                    ###############################################
+                    ###############################################
+                    ###############################################
                     ###############################################
                     
                     if( "simulation_completed" not in st.session_state.pageCDM_session_state or \
@@ -1279,9 +1347,14 @@ if( all_files_uploaded ):
                     st.write("Simulation completed.")
                     st.session_state.pageCDM_session_state["simulation_completed"] = True
 
-
+                    ##############################
+                    ##############################
+                    ##############################
                     ##############################
                     ## Build a plotly bar-chart ##
+                    ##############################
+                    ##############################
+                    ##############################
                     ##############################
                     
                     # Reading in a csv file to a dataframe.
