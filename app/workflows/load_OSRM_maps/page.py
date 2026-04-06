@@ -178,7 +178,7 @@ if( osmpbf_file_name != no_selection_str ):
         lon_min = st.number_input("Enter MINIMUM Longitude (vertical line furthest West). Enter number between -179.999 and 180.000.", min_value=-179.999, max_value=180.000, value=0.0, step=0.001, format="%.3f")
         lon_max = st.number_input("Enter MAXIMUM Longitude (vertical line furthest East). Enter number between -179.999 and 180.000.", min_value=-179.999, max_value=180.000, value=0.0, step=0.001, format="%.3f")
 
-        st.write("Please enter a name for this region box (one word, no spaces, only alphanumerica and underscores, but the first character must be a letter):")
+        st.write("Please enter a name for this region box (one word, no spaces, only letters, numbers, and underscores, and the first character must be a letter):")
         region_name = st.text_input("Name for region")
 
         if( lat_min < lat_max and lon_min < lon_max ):
@@ -225,64 +225,69 @@ if( osmpbf_file_name != no_selection_str ):
 
             if( "done_with_region_box_and_name" in st.session_state.pageMAPS_session_state ):
 
-                st.write("Running the commands to generate the maps data...")
+                if( "done_running_osrm_commands" not in st.session_state.pageMAPS_session_state or \
+                    (not st.session_state.pageMAPS_session_state["done_running_osrm_commands"]) ):
 
-                ###
-                ### Ok, now run the commands to generate the maps data.
-                ###
+                    st.write("Running the commands to generate the maps data...")
 
-                ## Running from within the Docker container:
-                path_to_maps_folder = st.session_state.maps_dir
-                path_to_osrm_vehicle_profiles_folder = "/app/CalderaFleet/osrm-backend/profiles"
-                osrm_vehicle_profile_filename = "car.lua"
-                original_osm_pbf_file_name = st.session_state.pageMAPS_session_state["osmpbf_file_name"]
-                new_map_base_name = st.session_state.pageMAPS_session_state["region_name"]
+                    ###
+                    ### Ok, now run the commands to generate the maps data.
+                    ###
 
-                full_path_to_new_osm_base_name = str( Path(path_to_maps_folder) / new_map_base_name )
-                full_path_to_original_osm_pbf_file = str( Path(path_to_maps_folder) / original_osm_pbf_file_name )
-                full_path_to_osrm_vehicle_profile_file = str( Path(path_to_osrm_vehicle_profiles_folder) / osrm_vehicle_profile_filename )
+                    ## Running from within the Docker container:
+                    path_to_maps_folder = st.session_state.maps_dir
+                    path_to_osrm_vehicle_profiles_folder = "/app/CalderaFleet/osrm-backend/profiles"
+                    osrm_vehicle_profile_filename = "car.lua"
+                    original_osm_pbf_file_name = st.session_state.pageMAPS_session_state["osmpbf_file_name"]
+                    new_map_base_name = st.session_state.pageMAPS_session_state["region_name"]
 
-                print("")
-                print("")
-                print(" path_to_maps_folder:                      ", path_to_maps_folder )
-                print(" path_to_osrm_vehicle_profiles_folder:     ", path_to_osrm_vehicle_profiles_folder )
-                print(" osrm_vehicle_profile_filename:            ", osrm_vehicle_profile_filename )
-                print(" original_osm_pbf_file_name:               ", original_osm_pbf_file_name )
-                print(" new_map_base_name:                        ", new_map_base_name )
-                print("")
-                print("")
+                    full_path_to_new_osm_base_name = str( Path(path_to_maps_folder) / new_map_base_name )
+                    full_path_to_original_osm_pbf_file = str( Path(path_to_maps_folder) / original_osm_pbf_file_name )
+                    full_path_to_osrm_vehicle_profile_file = str( Path(path_to_osrm_vehicle_profiles_folder) / osrm_vehicle_profile_filename )
 
-                ## Run:     osmium extract -b -123.1,49.2,-122.5,49.3 -o output.osm input.osm.pbf
-                ## Run:     osrm-extract path/to/virginia-latest.osm -p path/to/osrm-backend/profiles/car.lua
-                ## Run:     osrm-contract "path/to/virginia-latest"
-                minmaxlonlat_parameter_string = str(lon_min)+","+str(lat_min)+","+str(lon_max)+","+str(lat_max)
+                    print("")
+                    print("")
+                    print(" path_to_maps_folder:                      ", path_to_maps_folder )
+                    print(" path_to_osrm_vehicle_profiles_folder:     ", path_to_osrm_vehicle_profiles_folder )
+                    print(" osrm_vehicle_profile_filename:            ", osrm_vehicle_profile_filename )
+                    print(" original_osm_pbf_file_name:               ", original_osm_pbf_file_name )
+                    print(" new_map_base_name:                        ", new_map_base_name )
+                    print("")
+                    print("")
 
-                command1 = ["osmium", "extract", "-b", minmaxlonlat_parameter_string, "-o", full_path_to_new_osm_base_name+".osm", full_path_to_original_osm_pbf_file]
-                command2 = ["osrm-extract",full_path_to_new_osm_base_name+".osm","-p",full_path_to_osrm_vehicle_profile_file]
-                command3 = ["osrm-contract","\""+full_path_to_new_osm_base_name+"\""]
+                    ## Run:     osmium extract -b -123.1,49.2,-122.5,49.3 -o output.osm input.osm.pbf
+                    ## Run:     osrm-extract path/to/virginia-latest.osm -p path/to/osrm-backend/profiles/car.lua
+                    ## Run:     osrm-contract "path/to/virginia-latest"
+                    minmaxlonlat_parameter_string = str(lon_min)+","+str(lat_min)+","+str(lon_max)+","+str(lat_max)
 
-                print( " ".join(command1) )
-                result1 = subprocess.run(command1)
+                    command1 = ["osmium", "extract", "-b", minmaxlonlat_parameter_string, "-o", full_path_to_new_osm_base_name+".osm", full_path_to_original_osm_pbf_file]
+                    command2 = ["osrm-extract",full_path_to_new_osm_base_name+".osm","-p",full_path_to_osrm_vehicle_profile_file]
+                    command3 = ["osrm-contract","\""+full_path_to_new_osm_base_name+"\""]
 
-                print( " ".join(command2) )
-                result2 = subprocess.run(command2)
+                    print( " ".join(command1) )
+                    result1 = subprocess.run(command1)
 
-                print( " ".join(command3) )
-                result3 = subprocess.run(command3)
+                    print( " ".join(command2) )
+                    result2 = subprocess.run(command2)
 
-                #####
-                ### Making the utah.osrm.valid_square.json file
-                #####
-                valid_square_dict = dict({
-                    "long_min": lon_min,
-                    "long_max": lon_max,
-                    "lat_min": lat_min,
-                    "lat_max": lat_max,
-                    "comment": new_map_base_name+".osm"
-                })
-                json_path = Path(path_to_maps_folder) / str(new_map_base_name+".osrm.valid_square.json")
-                with open(json_path, "w") as f:
-                    json.dump(valid_square_dict, f, indent=4)
+                    print( " ".join(command3) )
+                    result3 = subprocess.run(command3)
+
+                    #####
+                    ### Making the utah.osrm.valid_square.json file
+                    #####
+                    valid_square_dict = dict({
+                        "long_min": lon_min,
+                        "long_max": lon_max,
+                        "lat_min": lat_min,
+                        "lat_max": lat_max,
+                        "comment": new_map_base_name+".osm"
+                    })
+                    json_path = Path(path_to_maps_folder) / str(new_map_base_name+".osrm.valid_square.json")
+                    with open(json_path, "w") as f:
+                        json.dump(valid_square_dict, f, indent=4)
+                
+                    st.session_state.pageMAPS_session_state["done_running_osrm_commands"] = True
 
                 st.write("Done.")
 
