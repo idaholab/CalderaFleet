@@ -8,7 +8,8 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 MODULE_NAME = "app.workflows.load_fleet_route_viability_analysis.page"
-if MODULE_NAME in sys.modules:
-    importlib.reload(sys.modules[MODULE_NAME])
-else:
-    importlib.import_module(MODULE_NAME)
+
+# Streamlit page execution can leave a stale module object behind; a fresh import
+# is more reliable here than reloading the existing entry.
+sys.modules.pop(MODULE_NAME, None)
+importlib.import_module(MODULE_NAME)
