@@ -63,6 +63,27 @@ docker run --mount type=bind,source=/Users/schmsk2/Documents/locdev/everest_note
 
 
 
+-----------------------------
+Windows Install Instructions 
+-----------------------------
+
+CalderaFleet Install Instructions for Windows Users:
+    1. Open PowerShell
+    2. Clone the CalderaFleet repo (as of Apr. 6, 2026, go to the 'develop' branch)
+            git clone https://github.inl.gov/Caldera/CalderaFleet.git
+    3. Navigate to the CalderaFleet folder and run this command:
+            git submodule update --init --recursive
+    4. Download and install Docker
+    5. Start Docker.
+    6. Open PowerShell (if it's not already open)
+    7. Navigate to the CalderaFleet folder (if not already there)
+    8. Build the docker container with this command:
+            docker build -t calderafleet-image-cdm-osrm -f docker/Dockerfile .
+    9. Decide on and create a folder that will be shared with the docker container for the purpose of uploading OSRM maps data.
+    10. Run the docker container with this command:
+            docker run --mount type=bind,source=/path/to/shared/maps/directory,target=/app/CalderaFleet/mounted_maps_data_directory -p 8501:8501 calderafleet-image-cdm-osrm
+    11. Open a web browser and go to:
+            http://localhost:8501/	
 
 
 
