@@ -160,7 +160,7 @@ with st.sidebar:
                         full_path = os.path.join(check_in_dir, fnam)
                         if os.path.isfile(full_path):
                             if( fnam[0:3] == "CE_" and fnam[-4:] == ".csv" ):
-                                full_path_ce_icm_options_set.add(full_path)
+                                full_path_ce_icm_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
             full_path_ce_icm_options_list = list(full_path_ce_icm_options_set)
             full_path_ce_icm_options_list.sort()
             return full_path_ce_icm_options_list
@@ -173,7 +173,7 @@ with st.sidebar:
                         full_path = os.path.join(check_in_dir, fnam)
                         if os.path.isfile(full_path):
                             if( fnam[0:3] == "SE_" and fnam[-4:] == ".csv" ):
-                                full_path_se_icm_options_set.add(full_path)
+                                full_path_se_icm_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
             full_path_se_icm_options_list = list(full_path_se_icm_options_set)
             full_path_se_icm_options_list.sort()
             return full_path_se_icm_options_list
@@ -186,7 +186,7 @@ with st.sidebar:
                         full_path = os.path.join(check_in_dir, fnam)
                         if os.path.isfile(full_path):
                             if( fnam == "EV_inputs.csv" ):
-                                full_path_EVinputs_options_set.add(full_path)
+                                full_path_EVinputs_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
             full_path_EVinputs_options_list = list(full_path_EVinputs_options_set)
             full_path_EVinputs_options_list.sort()
             return full_path_EVinputs_options_list
@@ -199,42 +199,61 @@ with st.sidebar:
                         full_path = os.path.join(check_in_dir, fnam)
                         if os.path.isfile(full_path):
                             if( fnam == "EVSE_inputs.csv" ):
-                                full_path_EVSEinputs_options_set.add(full_path)
+                                full_path_EVSEinputs_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
             full_path_EVSEinputs_options_list = list(full_path_EVSEinputs_options_set)
             full_path_EVSEinputs_options_list.sort()
             return full_path_EVSEinputs_options_list
-        CE_ICM_options_list = generate_CE_ICM_list()
-        SE_ICM_options_list = generate_SE_ICM_list()
-        EV_inputs_options_list = generate_EV_inputs_options_list()
-        EVSE_inputs_options_list =generate_EVSE_inputs_options_list()
+        
+        # We initially get a list of pairs of [(full_path,short_name),..,..]
+        CE_ICM_options_PAIRS_list = generate_CE_ICM_list()
+        SE_ICM_options_PAIRS_list = generate_SE_ICM_list()
+        EV_inputs_options_PAIRS_list = generate_EV_inputs_options_list()
+        EVSE_inputs_options_PAIRS_list =generate_EVSE_inputs_options_list()
+        
+        # unpack the full path lists
+        CE_ICM_options_FULLPATH_list = [ x[0] for x in CE_ICM_options_PAIRS_list ]
+        SE_ICM_options_FULLPATH_list = [ x[0] for x in SE_ICM_options_PAIRS_list ]
+        EV_inputs_options_FULLPATH_list = [ x[0] for x in EV_inputs_options_PAIRS_list ]
+        EVSE_inputs_options_FULLPATH_list = [ x[0] for x in EVSE_inputs_options_PAIRS_list ]
+        # unpack the short name lists
+        CE_ICM_options_SHORTNAME_list = [ x[1] for x in CE_ICM_options_PAIRS_list ]
+        SE_ICM_options_SHORTNAME_list = [ x[1] for x in SE_ICM_options_PAIRS_list ]
+        EV_inputs_options_SHORTNAME_list = [ x[1] for x in EV_inputs_options_PAIRS_list ]
+        EVSE_inputs_options_SHORTNAME_list = [ x[1] for x in EVSE_inputs_options_PAIRS_list ]
         
         ## Making a selection box for the user to select the CE_ICM.csv from the CDM's outputs.
-        src_CE_ICM_csv_file_path = st.selectbox(
+        src_CE_ICM_csv_SHORT_file_path = st.selectbox(
             "Select a CE_*.csv file",
-            CE_ICM_options_list,
+            CE_ICM_options_SHORTNAME_list,
             index=0  # default index
         )
         
         ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
-        src_SE_ICM_csv_file_path = st.selectbox(
+        src_SE_ICM_csv_SHORT_file_path = st.selectbox(
             "Select a SE_*.csv file",
-            SE_ICM_options_list,
+            SE_ICM_options_SHORTNAME_list,
             index=0  # default index
         )
         
         ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
-        src_EVinputs_csv_file_path = st.selectbox(
+        src_EVinputs_csv_SHORT_file_path = st.selectbox(
             "Select an EV_inputs.csv file",
-            EV_inputs_options_list,
+            EV_inputs_options_SHORTNAME_list,
             index=0  # default index
         )
         
         ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
-        src_EVSEinputs_csv_file_path = st.selectbox(
+        src_EVSEinputs_csv_SHORT_file_path = st.selectbox(
             "Select an EVSE_inputs.csv file",
-            EVSE_inputs_options_list,
+            EVSE_inputs_options_SHORTNAME_list,
             index=0  # default index
         )
+        
+        ## Get the full path from the short name.
+        src_CE_ICM_csv_file_path = CE_ICM_options_FULLPATH_list[ CE_ICM_options_SHORTNAME_list.index(src_CE_ICM_csv_SHORT_file_path) ]
+        src_SE_ICM_csv_file_path = SE_ICM_options_FULLPATH_list[ SE_ICM_options_SHORTNAME_list.index(src_SE_ICM_csv_SHORT_file_path) ]
+        src_EVinputs_csv_file_path = EV_inputs_options_FULLPATH_list[ EV_inputs_options_SHORTNAME_list.index(src_EVinputs_csv_SHORT_file_path) ]
+        src_EVSEinputs_csv_file_path = EVSE_inputs_options_FULLPATH_list[ EVSE_inputs_options_SHORTNAME_list.index(src_EVSEinputs_csv_SHORT_file_path) ]
         
         if( src_CE_ICM_csv_file_path == None or \
             src_SE_ICM_csv_file_path == None or \

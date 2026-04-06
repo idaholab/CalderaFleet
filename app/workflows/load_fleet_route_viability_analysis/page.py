@@ -983,7 +983,7 @@ elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_up
     
     file_to_upload = "cdm_agent_itins_sim_uf_inputs.xlsx"
     save_dir = uf_inputs_dir
-    success = do_file_upload( "Upload '.xlsx' file.", \
+    success = do_file_upload( "Upload a '.xlsx' file.", \
                               file_to_upload, \
                               save_dir, \
                               "xlsx",
@@ -1512,39 +1512,45 @@ if( all_files_uploaded ):
                     )
                     st.plotly_chart(fig)
                     
+                    endbuttons_col_01, endbuttons_col_02, endbuttons_col_03, _ = st.columns((1,1,1,2))
                     
-                    ########################
-                    ### button to finish ###
-                    ########################
-                    if( st.button("🔄 Start Over", on_click=start_over, key="start_over_02") ):
-                        st.rerun()
+                    with endbuttons_col_01:
+                        ##########################
+                        ### Link to to to home ###
+                        ##########################
+                        try:
+                            st.page_link(
+                                "home.py",
+                                label="Return To Home",
+                                icon=":material/home:",
+                            )
+                        except Exception:
+                            st.caption("Home navigation is available when this workflow is opened from the main app [2].")
                     
-                    try:
-                        st.page_link(
-                            "home.py",
-                            label="Return To Home",
-                            icon=":material/home:",
-                        )
-                    except Exception:
-                        st.caption("Home navigation is available when this workflow is opened from the main app [2].")
+                    with endbuttons_col_02:
+                        ############################
+                        ### button to start over ###
+                        ############################
+                        if( st.button("🔄 Start Over", on_click=start_over, key="start_over_02") ):
+                            st.rerun()
+                    
+                    with endbuttons_col_03:
+                        ###################################
+                        ### button to run ICM analysis  ###
+                        ###################################
+                        if( st.button("Run Power Profile and Cost Analysis", key="do_pp_and_cost_analysis_01") ):
+                            # Set the 'pageICM_session_state' to the state where we've already selected to load simulation results.
+                            st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = "USER_FILES"
+                            icm_workflow = st.session_state.workflows_dict["icm_analysis"]
+                            st.session_state["selected_workflow"] = icm_workflow["key"]
+                            st.switch_page(icm_workflow["target_page"])
+                    
+                
 
 
 
 
 
-
-
-
-
-
- 
-# workflow = st.session_state.workflows_dict["osrm_map_load"]
-# if st.button(
-#     "Generate Map",
-#     key=f"workflow_button_{workflow['key']}" #+"_on_cdm_page"
-# ):
-#     st.session_state["selected_workflow"] = workflow["key"]
-#     st.switch_page(workflow["target_page"])
 
 
 
