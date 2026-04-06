@@ -983,7 +983,7 @@ elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_up
     
     file_to_upload = "cdm_agent_itins_sim_uf_inputs.xlsx"
     save_dir = uf_inputs_dir
-    success = do_file_upload( "", \
+    success = do_file_upload( "Upload '.xlsx' file.", \
                               file_to_upload, \
                               save_dir, \
                               "xlsx",
