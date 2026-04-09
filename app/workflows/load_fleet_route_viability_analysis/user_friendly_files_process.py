@@ -170,7 +170,8 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
     for n in station_col_titles:
         station_data[n] = []
     private_station_col_titles = [
-        "station_id"
+        "station_id",
+        "maximize_plugin_time"
     ]
     private_station_data = dict()
     for n in private_station_col_titles:
@@ -204,7 +205,9 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
             station_data["long"].append( location_id_to_longitude_map[location_id] )
             
             private_station_data["station_id"].append( station_id )
-            
+            private_station_data["maximize_plugin_time"].append( "true" )   ## <---- For now, we always assume maximize-plugin-time
+                                                                            ##       (maximizing the time plugged-in during the dwell
+                                                                            ##        period so that SCM strategies can be employed)
             for jj in range(0,number_of_ports):
                 se_id = SE_id_counter
                 SE_csv_file_data["SE_id"].append( se_id )
@@ -220,6 +223,7 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
         station_data["lat"].append(0.00)
         station_data["long"].append(0.00)
         private_station_data["station_id"].append( station_id )
+        private_station_data["maximize_plugin_time"].append( "false" )
         station_id_counter += 1
         se_id = SE_id_counter
         SE_csv_file_data["SE_id"].append( se_id )
