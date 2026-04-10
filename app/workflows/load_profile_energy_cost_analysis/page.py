@@ -16,6 +16,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.workflows.load_profile_energy_cost_analysis.icm import run_icm_sim
+from app.workflows.load_profile_energy_cost_analysis.validation import (
+    validate_se_dataframe,
+)
 from app.ui_helpers import (
     set_initial_global_variables_in_session_state,
     inject_button_styles,
@@ -78,11 +81,12 @@ icm_inputs_dir = st.session_state.pageICM_session_state["icm_inputs_dir"]
 
 st.title("Station Power Demand Profile and Energy Cost Analysis")
 st.text("Follow instructions in the sidebar on the left to begin.")
+main_status_placeholder = st.empty()
 with st.sidebar:
     st.header("Input Upload")
     st.caption("Upload required files and validate before configuring strategies.")
     
-    # Choose whether to upload SE_*.csv and CE_*.csv file from disk or from User Files List
+    # Choose whether to upload Supply_Equipments.csv and CE_*.csv files from disk or from User Files List
     st.header("Where do you want to get the input files from?")
     col_left, col_right = st.columns(2)
     
@@ -109,8 +113,8 @@ with st.sidebar:
     elif( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "UPLOAD" ):
 
         SE_uploaded_path = upload_csv_section(
-            title="Supply Equipment file ('SE_ICM.csv')",
-            label="Upload Supply Equipments Data",
+            title="Supply Equipment file ('Supply_Equipments.csv')",
+            label="Upload Supply_Equipments.csv file",
             help_text="Supply Equipments are chargers to which electric vehicles connect to charge.",
             run_dir=st.session_state.icm_run_dir,
             uploaded_label_prefix="SE",
@@ -313,12 +317,15 @@ with st.sidebar:
         SE_data = load_csv(SE_uploaded_path)
         EV_inputs_data = load_csv(EV_inputs_uploaded_path)
         EVSE_inputs_data = load_csv(EVSE_inputs_uploaded_path)
-
-        ## TODO:  Keep only the required columns and remove the ones user wouldn't care 
-        ## CE_data.drop(["column_names"])
+        allowed_se_types = EVSE_inputs_data["EVSE_type"]
+        SE_data = validate_se_dataframe(
+            SE_data,
+            csv_path=SE_uploaded_path,
+            allowed_se_types=allowed_se_types,
+        )
 
     except Exception as exc:
-        st.error(f"Validation failed: {exc}")
+        main_status_placeholder.error(f"Validation failed: {exc}")
         st.stop()
     
     # Drop any columns that are not required from 'CE_data'
