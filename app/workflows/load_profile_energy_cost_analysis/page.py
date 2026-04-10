@@ -23,6 +23,7 @@ from app.ui_helpers import (
     render_logo,
     show_optional_dataframe,
     upload_csv_section,
+    file_copy_with_checks,
 )
 
 from app.workflows.load_profile_energy_cost_analysis.bess import run_bess_sim
@@ -139,10 +140,10 @@ with st.sidebar:
             uploaded_label_prefix="EVSE_",
         )
         
-        shutil.copy(SE_uploaded_path, icm_inputs_dir / "SE_ICM.csv")
-        shutil.copy(CE_uploaded_path, icm_inputs_dir / "CE_ICM.csv")
-        shutil.copy(EV_inputs_uploaded_path, icm_inputs_dir / "EV_inputs.csv")
-        shutil.copy(EVSE_inputs_uploaded_path, icm_inputs_dir / "EVSE_inputs.csv")
+        file_copy_with_checks(SE_uploaded_path, icm_inputs_dir / "SE_ICM.csv")
+        file_copy_with_checks(CE_uploaded_path, icm_inputs_dir / "CE_ICM.csv")
+        file_copy_with_checks(EV_inputs_uploaded_path, icm_inputs_dir / "EV_inputs.csv")
+        file_copy_with_checks(EVSE_inputs_uploaded_path, icm_inputs_dir / "EVSE_inputs.csv")
     
     elif( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "USER_FILES" ):
         st.header("Select ICM input files from User Files")
@@ -250,10 +251,19 @@ with st.sidebar:
         )
         
         ## Get the full path from the short name.
-        src_CE_ICM_csv_file_path = CE_ICM_options_FULLPATH_list[ CE_ICM_options_SHORTNAME_list.index(src_CE_ICM_csv_SHORT_file_path) ]
-        src_SE_ICM_csv_file_path = SE_ICM_options_FULLPATH_list[ SE_ICM_options_SHORTNAME_list.index(src_SE_ICM_csv_SHORT_file_path) ]
-        src_EVinputs_csv_file_path = EV_inputs_options_FULLPATH_list[ EV_inputs_options_SHORTNAME_list.index(src_EVinputs_csv_SHORT_file_path) ]
-        src_EVSEinputs_csv_file_path = EVSE_inputs_options_FULLPATH_list[ EVSE_inputs_options_SHORTNAME_list.index(src_EVSEinputs_csv_SHORT_file_path) ]
+        if( len(CE_ICM_options_FULLPATH_list) > 0 and \
+            len(SE_ICM_options_FULLPATH_list) > 0 and \
+            len(EV_inputs_options_FULLPATH_list) > 0 and \
+            len(EVSE_inputs_options_FULLPATH_list) > 0 ):
+            src_CE_ICM_csv_file_path = CE_ICM_options_FULLPATH_list[ CE_ICM_options_SHORTNAME_list.index(src_CE_ICM_csv_SHORT_file_path) ]
+            src_SE_ICM_csv_file_path = SE_ICM_options_FULLPATH_list[ SE_ICM_options_SHORTNAME_list.index(src_SE_ICM_csv_SHORT_file_path) ]
+            src_EVinputs_csv_file_path = EV_inputs_options_FULLPATH_list[ EV_inputs_options_SHORTNAME_list.index(src_EVinputs_csv_SHORT_file_path) ]
+            src_EVSEinputs_csv_file_path = EVSE_inputs_options_FULLPATH_list[ EVSE_inputs_options_SHORTNAME_list.index(src_EVSEinputs_csv_SHORT_file_path) ]
+        else:
+            src_CE_ICM_csv_file_path = None
+            src_SE_ICM_csv_file_path = None
+            src_EVinputs_csv_file_path = None
+            src_EVSEinputs_csv_file_path = None
         
         if( src_CE_ICM_csv_file_path == None or \
             src_SE_ICM_csv_file_path == None or \
@@ -273,10 +283,10 @@ with st.sidebar:
         
         ## The button to acknowledge selection.
         def select_icm_input_files_choose():
-            shutil.copy(src_CE_ICM_csv_file_path, dst_CE_ICM_csv_file_path)
-            shutil.copy(src_SE_ICM_csv_file_path, dst_SE_ICM_csv_file_path)
-            shutil.copy(src_EVinputs_csv_file_path, dst_EVinputs_csv_file_path)
-            shutil.copy(src_EVSEinputs_csv_file_path, dst_EVSEinputs_csv_file_path)
+            file_copy_with_checks(src_CE_ICM_csv_file_path, dst_CE_ICM_csv_file_path)
+            file_copy_with_checks(src_SE_ICM_csv_file_path, dst_SE_ICM_csv_file_path)
+            file_copy_with_checks(src_EVinputs_csv_file_path, dst_EVinputs_csv_file_path)
+            file_copy_with_checks(src_EVSEinputs_csv_file_path, dst_EVSEinputs_csv_file_path)
             st.session_state.pageICM_session_state["icm_input_CE_ICM_file_path"] = Path(dst_CE_ICM_csv_file_path)
             st.session_state.pageICM_session_state["icm_input_SE_ICM_file_path"] = Path(dst_SE_ICM_csv_file_path)
             st.session_state.pageICM_session_state["icm_input_EVinputs_file_path"] = Path(dst_EVinputs_csv_file_path)

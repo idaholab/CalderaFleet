@@ -6,6 +6,7 @@ import tempfile
 import pandas as pd
 import streamlit as st
 import os
+import shutil
 
 
 def inject_button_styles() -> None:
@@ -162,6 +163,11 @@ def upload_csv_section(
 
 def load_csv(csv_path: Path) -> pd.DataFrame:
     return pd.read_csv(csv_path)
+
+
+def file_copy_with_checks( src_path, dst_path ):
+    if( src_path != dst_path ):
+        shutil.copy(src_path, dst_path)
 
 
 def show_optional_dataframe(

@@ -9,7 +9,9 @@ import plotly.graph_objects as go
 import os
 import shutil
 import numpy
+import math
 import json
+import pydeck as pdk
 #import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -1148,7 +1150,42 @@ if( all_files_uploaded ):
         lats_arr.append(lonlatpair[1])
     newlonlats_data_dict = dict({ "lat":lats_arr,"lon":lons_arr })
     newlonlats_df = pd.DataFrame.from_dict(newlonlats_data_dict)
-    st.map(newlonlats_df)
+    
+    # ####
+    # #### Map Option 1
+    # ####
+    # st.map(newlonlats_df, size=150)
+    
+    ####
+    #### Map Option 2
+    ####
+    def get_zoom(df, lat_col="lat", lon_col="lon", padding=0.2):
+        lat_range = df[lat_col].max() - df[lat_col].min()
+        lon_range = df[lon_col].max() - df[lon_col].min()
+        max_range = 2.25*max(lat_range, lon_range) + padding
+        zoom = math.log2(360 / max_range)
+        return max(0, min(20, round(zoom, 1)))  # clamp between 0-20
+    scatter_layer = pdk.Layer(
+        "ScatterplotLayer",
+        data=newlonlats_df,
+        get_position=["lon", "lat"],
+        get_radius=150,
+        radius_min_pixels=9,
+        radius_max_pixels=9,
+        get_fill_color=[0, 0, 255],
+    )
+    view = pdk.ViewState(
+        latitude=newlonlats_df["lat"].mean(),
+        longitude=newlonlats_df["lon"].mean(),
+        zoom=get_zoom(newlonlats_df),
+    )
+    st.pydeck_chart(pdk.Deck(
+        layers=[scatter_layer],
+        initial_view_state=view,
+        #map_style="mapbox://styles/mapbox/light-v9",   # light mode
+    ))
+    
+    
     #############################################
     #############################################
     #############################################
