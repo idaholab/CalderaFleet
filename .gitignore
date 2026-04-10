@@ -8,4 +8,8 @@ tmp/
 .DS_Store
 extern/agent_itins_shared_read_only_data
 sims
+**/*.osm.*
+**/*.osrm.*
+**/*.osm*
+
 

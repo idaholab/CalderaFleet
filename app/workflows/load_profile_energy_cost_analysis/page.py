@@ -303,6 +303,10 @@ with st.sidebar:
         SE_data = load_csv(SE_uploaded_path)
         EV_inputs_data = load_csv(EV_inputs_uploaded_path)
         EVSE_inputs_data = load_csv(EVSE_inputs_uploaded_path)
+
+        ## TODO:  Keep only the required columns and remove the ones user wouldn't care 
+        ## CE_data.drop(["column_names"])
+
     except Exception as exc:
         st.error(f"Validation failed: {exc}")
         st.stop()
