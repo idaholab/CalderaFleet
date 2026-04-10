@@ -41,8 +41,8 @@ def get_L2_control_strategy_parameters(strategy, config) -> L2_control_strategy_
             TOU_end_residential   = win_start
         else:
             # Peak wraps midnight: [win_start, 24) ∪ [0, win_end) → Off-peak is the non-wrapping middle: [win_end, win_start)
-            TOU_start_residential = win_end
-            TOU_end_residential   = win_start
+            TOU_start_residential = win_start
+            TOU_end_residential   = win_end
 
     else:
         if strategy == "Random Start":
