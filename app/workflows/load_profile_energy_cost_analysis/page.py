@@ -320,7 +320,30 @@ with st.sidebar:
     except Exception as exc:
         st.error(f"Validation failed: {exc}")
         st.stop()
+    
+    # Drop any columns that are not required from 'CE_data'
+    orig_colnames_list = list(CE_data.columns)
+    required_col_names = set([
+        "charge_event_id",
+        "SE_id",
+        "pev_id",
+        "pev_type",
+        "start_time",
+        "end_time_chg",
+        "end_time_prk",
+        "dest_type",
+        "soc_i",
+        "soc_f"
+    ])
+    cols_to_drop = []
+    for colname in orig_colnames_list:
+        if( colname not in required_col_names ):
+            cols_to_drop.append(colname)
+    if len(cols_to_drop) > 0:
+        CE_data = CE_data.drop(columns=cols_to_drop)
+    ### CE_data = CE_data.sort_values(by="charge_event_id")  ## <--- TODO: Sort when we output from CDM, instead.
 
+    # Done loading data
     data_load_state.write("Data Validation Successful !!!")
     st.divider()
 
@@ -462,24 +485,34 @@ with st.sidebar:
     if cost_structure == TOU_price_str or TOU_rand_str in scenarios or TOU_imm_str in scenarios:
 
         config["TOU_window_inputs"] = {}
+        
         with st.expander("Time-of-use window inputs", expanded=True):
 
-            wraps_midnight = st.checkbox("Peak period crosses midnight", value=False)
+            peak_wraps_midnight = st.checkbox("Peak TOU period crosses midnight", value=False)
 
             label = (
-                "Peak window (hour of day)"
-                if not wraps_midnight
-                else "Off-peak window (hour of day)"
+                "Peak (higher-cost) window (hour of day)"
+                if not peak_wraps_midnight
+                else "Off-peak (lower-cost) window (hour of day)"
             )
-
+            
+            ## Making sure we remember the current selection of the window start and end.
+            if( "TOU_win_start" not in st.session_state.pageICM_session_state and \
+                "TOU_win_end" not in st.session_state.pageICM_session_state ):
+                st.session_state.pageICM_session_state["TOU_win_start"] = 10
+                st.session_state.pageICM_session_state["TOU_win_end"] = 19
+            w0 = st.session_state.pageICM_session_state["TOU_win_start"]
+            w1 = st.session_state.pageICM_session_state["TOU_win_end"]
             win_start, win_end = st.slider(
                 label,
                 0, 24,
-                value=(16, 21),
-                step=1
+                value=(w0, w1),
+                step=1,
+                key="TOU_window_slider",
             )
-
-            if not wraps_midnight:
+            
+            
+            if not peak_wraps_midnight:
                 st.caption(f"Peak pricing from {win_start}:00 to {win_end}:00")
             else:
                 st.caption(
@@ -487,10 +520,11 @@ with st.sidebar:
                     f"{win_end}:00-24:00"
                 )
 
-        config["TOU_window_inputs"]["wraps_midnight"] = wraps_midnight
+        config["TOU_window_inputs"]["peak_wraps_midnight"] = peak_wraps_midnight
         config["TOU_window_inputs"]["win_start"] = win_start
         config["TOU_window_inputs"]["win_end"] = win_end
-
+        st.session_state.pageICM_session_state["TOU_win_start"] = win_start
+        st.session_state.pageICM_session_state["TOU_win_end"] = win_end
 
     if rand_start_str in scenarios or TOU_rand_str in scenarios:
 
@@ -566,7 +600,7 @@ elif demand_charge_price_str in config:
 if "TOU_window_inputs" in config:
     summary_lines.append(
         f"TOU Window: {config['TOU_window_inputs']['win_start']}:00 to {config['TOU_window_inputs']['win_end']}:00 "
-        f"(crosses midnight: {config['TOU_window_inputs']['wraps_midnight']})"
+        f"(crosses midnight: {config['TOU_window_inputs']['peak_wraps_midnight']})"
     )
 if "random_seed" in config:
     summary_lines.append(f"Random Seed: {config['random_seed']}")
@@ -628,7 +662,8 @@ price_result = st.session_state.pageICM_session_state["last_run_price_result"]
 
 # Streamlit chart: multiple y columns on same plot
 st.subheader("Power Profile")
-y_cols = [c for c in plot_df.columns if c != time_col]
+time_cols_list = [c for c in plot_df.columns if c.startswith("sim_time_hours")]
+y_cols = [c for c in plot_df.columns if (c not in time_cols_list) ]
 if y_cols:
     fig = go.Figure()
     for line_name in y_cols:

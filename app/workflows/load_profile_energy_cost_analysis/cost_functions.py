@@ -1,40 +1,40 @@
+
+
 def flat_price_fun(strategy, df, config):
     price = config["Flat price"]["flat_price"]
     total_cost = (df[strategy].sum() / 60) * price
     return total_cost
 
-def TOU_price_fun(strategy, df, config):     
-    peak_wraps_midnight = config["TOU_window_inputs"]["wraps_midnight"]
+
+
+def TOU_price_fun(strategy, df, config): 
+    peak_wraps_midnight = config["TOU_window_inputs"]["peak_wraps_midnight"]
     win_start = config["TOU_window_inputs"]["win_start"]
     win_end   = config["TOU_window_inputs"]["win_end"]
-
+    
+    timestep_hrs = df["sim_time_hours"][1] - df["sim_time_hours"][0]
+    
+    df["sim_time_hours_mod_24"] = df["sim_time_hours"] % 24.0
+    mask1 = df["sim_time_hours_mod_24"] < win_start
+    mask2 = df["sim_time_hours_mod_24"] >= win_end
+    
     if not peak_wraps_midnight:
-        off_peak_start = win_end - 24
-        off_peak_end = win_start
+        off_peak_df = df[mask1 | mask2]
+        peak_df = df[~(mask1 | mask2)]
     else:
-        off_peak_start = win_end
-        off_peak_end   = win_start
+        peak_df = df[mask1 | mask2]
+        off_peak_df = df[~(mask1 | mask2)]
 
-    if not peak_wraps_midnight:
-        p_start = off_peak_end
-        p_end = off_peak_start
-        mask1 = df["sim_time_hours"] >= p_start
-        mask2 =  df["sim_time_hours"] < p_end
-        peak_df = df[mask1 & mask2]
-        off_peak_df = df[~(mask1 & mask2)]
-    else:
-        op_start = off_peak_start
-        op_end = off_peak_end
-        mask1 = df["sim_time_hours"] >= op_start
-        mask2 =  df["sim_time_hours"] < op_end
-        off_peak_df = df[ mask1 & mask2]
-        peak_df = df[~(mask1 & mask2)]
-
-    peak_cost = (peak_df[strategy].sum() / 60) * config["Time-of-use pricing"]["peak_price"]
-    off_peak_cost = (off_peak_df[strategy].sum() / 60) * config["Time-of-use pricing"]["offpeak_price"]
-    weighted_cost = (peak_cost * len(peak_df) + off_peak_cost * len(off_peak_df)) / (len(peak_df) + len(off_peak_df))
-
+    peak_cost = (peak_df[strategy].sum() * timestep_hrs) * config["Time-of-use pricing"]["peak_price"]
+    off_peak_cost = (off_peak_df[strategy].sum() * timestep_hrs) * config["Time-of-use pricing"]["offpeak_price"]
+    
+    wt1 = len(peak_df) / (len(peak_df) + len(off_peak_df))
+    wt2 = len(off_peak_df) / (len(peak_df) + len(off_peak_df))
+    weighted_cost = (peak_cost * wt1 + off_peak_cost * wt2)
+    
     return weighted_cost
+
+
 
 def demand_charge_fun(strategy, df, config):
     energy_price = config["Demand charge pricing"]["energy_price"]

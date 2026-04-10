@@ -27,20 +27,20 @@ def get_L2_control_strategy_parameters(strategy, config) -> L2_control_strategy_
             randomization_method_residential = "M2" 
         
         if "TOU_window_inputs" in config:
-            wraps_midnight = config["TOU_window_inputs"]["wraps_midnight"]
+            peak_wraps_midnight = config["TOU_window_inputs"]["peak_wraps_midnight"]
             win_start = config["TOU_window_inputs"]["win_start"]
             win_end   = config["TOU_window_inputs"]["win_end"]
         else:
-            wraps_midnight = False # peak period crosses midnight
+            peak_wraps_midnight = False    # peak period crosses midnight
             win_start = 16
             win_end   = 23
 
-        if not wraps_midnight:
-            # Peak is [win_start, win_end) → Off-peak wraps midnight: [win_end, 24) ∪ [0, win_start)
-            TOU_start_residential = win_end - 24
+        if not peak_wraps_midnight:
+            # Peak is [win_start, win_end) → Off-peak wraps midnight: [win_end-24, 0) ∪ [0, win_start)
+            TOU_start_residential = win_end-24
             TOU_end_residential   = win_start
         else:
-            # Peak wraps midnight: [win_start, 24) ∪ [0, win_end) → Off-peak is the non-wrapping middle: [win_end, win_start)
+            # Peak wraps midnight: [win_end-24, 0) ∪ [0, win_start) → Off-peak is the non-wrapping middle: [win_start, win_end)
             TOU_start_residential = win_start
             TOU_end_residential   = win_end
 
