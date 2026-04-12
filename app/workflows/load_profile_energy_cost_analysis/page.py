@@ -17,6 +17,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.workflows.load_profile_energy_cost_analysis.icm import run_icm_sim
 from app.workflows.load_profile_energy_cost_analysis.validation import (
+    validate_ev_types_dataframe,
     validate_se_dataframe,
 )
 from app.ui_helpers import (
@@ -129,8 +130,8 @@ with st.sidebar:
         )
         
         EV_inputs_uploaded_path = upload_csv_section(
-            title="EV inputs data file ('EV_inputs.csv')",
-            label="Upload EV_inputs.csv file",
+            title="Electric vehicle types file ('Electric_Vehicle_Types.csv')",
+            label="Upload Electric_Vehicle_Types.csv file",
             help_text="",
             run_dir=st.session_state.icm_run_dir,
             uploaded_label_prefix="EV_",
@@ -190,7 +191,7 @@ with st.sidebar:
                     for fnam in os.listdir(check_in_dir):
                         full_path = os.path.join(check_in_dir, fnam)
                         if os.path.isfile(full_path):
-                            if( fnam == "EV_inputs.csv" ):
+                            if( fnam == "Electric_Vehicle_Types.csv" ):
                                 full_path_EVinputs_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
             full_path_EVinputs_options_list = list(full_path_EVinputs_options_set)
             full_path_EVinputs_options_list.sort()
@@ -242,7 +243,7 @@ with st.sidebar:
         
         ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
         src_EVinputs_csv_SHORT_file_path = st.selectbox(
-            "Select an EV_inputs.csv file",
+            "Select an Electric_Vehicle_Types.csv file",
             EV_inputs_options_SHORTNAME_list,
             index=0  # default index
         )
@@ -315,8 +316,12 @@ with st.sidebar:
     try:
         CE_data = load_csv(CE_uploaded_path)
         SE_data = load_csv(SE_uploaded_path)
-        EV_inputs_data = load_csv(EV_inputs_uploaded_path)
+        ev_types_data = load_csv(EV_inputs_uploaded_path)
         EVSE_inputs_data = load_csv(EVSE_inputs_uploaded_path)
+        ev_types_data = validate_ev_types_dataframe(
+            ev_types_data,
+            csv_path=EV_inputs_uploaded_path,
+        )
         allowed_se_types = EVSE_inputs_data["EVSE_type"]
         SE_data = validate_se_dataframe(
             SE_data,
