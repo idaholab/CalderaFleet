@@ -86,7 +86,7 @@ with st.sidebar:
     st.header("Input Upload")
     st.caption("Upload required files and validate before configuring strategies.")
     
-    # Choose whether to upload Supply_Equipments.csv and CE_*.csv files from disk or from User Files List
+    # Choose whether to upload Station_Configuration.csv and CE_*.csv files from disk or from User Files List
     st.header("Where do you want to get the input files from?")
     col_left, col_right = st.columns(2)
     
@@ -113,9 +113,9 @@ with st.sidebar:
     elif( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "UPLOAD" ):
 
         SE_uploaded_path = upload_csv_section(
-            title="Supply Equipment file ('Supply_Equipments.csv')",
-            label="Upload Supply_Equipments.csv file",
-            help_text="Supply Equipments are chargers to which electric vehicles connect to charge.",
+            title="Station configuration file ('Station_Configuration.csv')",
+            label="Upload Station_Configuration.csv file",
+            help_text="Station configuration defines each charger and the station it belongs to.",
             run_dir=st.session_state.icm_run_dir,
             uploaded_label_prefix="SE",
         )
@@ -381,13 +381,13 @@ with st.sidebar:
 
 st.success("Data loaded and validated.")
 st.caption(
-    f"Supply Equipments: {len(SE_data):,} rows | "
+    f"Station Configurations: {len(SE_data):,} rows | "
     f"Dwell Events: {len(CE_data):,} rows"
 )
 
 show_optional_dataframe(
-    checkbox_label="Show Supply Equipment Data",
-    subheader="Raw Supply Equipment data",
+    checkbox_label="Show Station Configuration Data",
+    subheader="Raw station configuration data",
     df=SE_data,
 )
 

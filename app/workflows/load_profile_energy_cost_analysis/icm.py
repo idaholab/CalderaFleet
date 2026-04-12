@@ -202,7 +202,7 @@ def df_to_SE_groups(df: pd.DataFrame) -> List[SE_group_configuration]:
 
     groups = defaultdict(list)
     for r in df.itertuples(index=False):
-        se = SE_configuration(1, int(r.SE_id), str(r.SE_type), 0.0, 0.0, "1", "U")
+        se = SE_configuration(1, int(r.charger_id), str(r.charger_type), 0.0, 0.0, "1", "U")
         groups[se.SE_group_id].append(se)
 
     return [SE_group_configuration(gid, ses) for gid, ses in groups.items()]
