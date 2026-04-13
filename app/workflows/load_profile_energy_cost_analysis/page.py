@@ -8,6 +8,7 @@ import altair as alt
 import plotly.graph_objects as go
 import shutil
 import os
+import numpy
 #import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -355,6 +356,19 @@ with st.sidebar:
     st.divider()
 
 
+
+
+#############################################
+### Determine the number of days of the   ###
+### simulation based on 'CE_ICM.csv'      ###
+#############################################
+min_start_time_hrs = CE_data["start_time"].to_numpy().min()
+max_end_time_hrs = CE_data["end_time_prk"].to_numpy().max()
+approx_sim_n_days = int( numpy.ceil( (max_end_time_hrs - min_start_time_hrs)/24.0 ) )
+
+
+
+
 with st.sidebar:
     
     st.subheader("Select Number of Days to Simulate")
@@ -362,7 +376,7 @@ with st.sidebar:
     simulation_length_days = int(st.number_input(
         "Simulation length (number of days)",
         min_value=1,
-        value=9,
+        value=approx_sim_n_days,
         step=1
     ))
     

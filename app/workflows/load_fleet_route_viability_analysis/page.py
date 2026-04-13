@@ -61,7 +61,7 @@ def start_over():
         if( not (key in keys_that_persist) ):
             del st.session_state.pageCDM_session_state[key]
 
-home_col, startover_col, _ = st.columns((1, 1, 5))
+home_col, startover_col, _ = st.columns((1, 1, 3))
 with home_col:
     try:
         st.page_link(
@@ -1116,15 +1116,7 @@ all_files_uploaded = (
 if( not all_files_uploaded ):
     st.stop()
 
-
-
-
-#############################################
-### Collect all the lon,lat pairs of all  ###
-### the move-events and then plot them. #####
-#############################################
-st.subheader("Map of routes locations:")
-lon_lat_pairs_set = set()
+## Load stations and move events dataframes, for use below.
 stations_df = pd.read_csv(
     os.path.join( inputs_dir, "topology", "station.csv" ),
     header=0,             # row number to use as column names
@@ -1139,6 +1131,25 @@ move_events_df = pd.read_csv(
     sep=",",             # delimiter ("," is default)
     keep_default_na = False
 )
+
+
+#############################################
+### Determine the number of days of the   ###
+### simulation based on 'move_events_df'  ###
+#############################################
+# PEV_type,itinerary_name,leg_start_time_sec,leg_end_time_sec,destination_type,EVSE_available_at_destination,start_long,start_lat,end_long,end_lat
+min_start_time_sec = move_events_df["leg_start_time_sec"].to_numpy().min()
+max_end_time_sec = move_events_df["leg_end_time_sec"].to_numpy().max()
+approx_sim_n_days = int( numpy.ceil( (max_end_time_sec - min_start_time_sec)/(24.0*3600.0) ) )
+
+
+
+#############################################
+### Collect all the lon,lat pairs of all  ###
+### the move-events and then plot them. #####
+#############################################
+st.subheader("Map of routes locations:")
+lon_lat_pairs_set = set()
 stations_long = stations_df["long"].to_list()
 stations_lat = stations_df["lat"].to_list()
 start_long = move_events_df["start_long"].to_list()
@@ -1336,7 +1347,7 @@ with st.sidebar:
     simulation_length_days = int(st.number_input(
         "Simulation length (number of days)",
         min_value=1,
-        value=9,
+        value=approx_sim_n_days,
         step=1
     ))
 
@@ -1441,7 +1452,8 @@ for fnam in os.listdir(outputs_dir):
     st.session_state.pageCDM_session_state["user_working_files_set"].add(full_path)
 
 with st.sidebar:
-    st.write("Simulation completed. See the main page for results plots.")
+    st.success("Simulation completed.")
+    st.write("See the main page for results. (You may need to scroll down).")
 st.session_state.pageCDM_session_state["simulation_completed"] = True
 
 
