@@ -7,8 +7,8 @@ import pandas as pd
 
 
 # Add workflow input validators here as more file checks are introduced.
-EXPECTED_SE_FILENAME = "Station_Configuration.csv"
-REQUIRED_SE_COLUMNS = ("charger_id", "charger_type", "station_id")
+EXPECTED_STATION_CONFIGURATION_FILENAME = "Station_Configuration.csv"
+REQUIRED_STATION_CONFIGURATION_COLUMNS = ("charger_id", "charger_type", "station_id")
 EXPECTED_EV_TYPES_FILENAME = "Electric_Vehicle_Types.csv"
 REQUIRED_EV_TYPES_COLUMNS = (
     "EV_type",
@@ -23,8 +23,8 @@ REQUIRED_EV_TYPES_COLUMNS = (
 )
 
 
-class SEValidationError(ValueError):
-    """Raised when the SE input file does not match the expected schema."""
+class StationConfigurationValidationError(ValueError):
+    """Raised when the station configuration input file does not match the expected schema."""
 
 
 class EVTypesValidationError(ValueError):
@@ -64,53 +64,60 @@ def _to_numeric(series: pd.Series, column: str) -> pd.Series:
         raise ValueError(f"{column} must contain numeric values only.") from exc
 
 
-def validate_se_dataframe(
+def validate_station_configuration_dataframe(
     df: pd.DataFrame,
     csv_path: str | Path,
-    allowed_se_types: Iterable[str],
+    allowed_charger_types: Iterable[str],
 ) -> pd.DataFrame:
-    if Path(csv_path).name != EXPECTED_SE_FILENAME:
-        raise SEValidationError(
-            f"Station configuration file must be named {EXPECTED_SE_FILENAME}. "
+    if Path(csv_path).name != EXPECTED_STATION_CONFIGURATION_FILENAME:
+        raise StationConfigurationValidationError(
+            "Station configuration file must be named "
+            f"{EXPECTED_STATION_CONFIGURATION_FILENAME}. "
             f"Received: {Path(csv_path).name}"
         )
 
     try:
-        validated = _validate_required_columns(df, REQUIRED_SE_COLUMNS, "SE")
+        validated = _validate_required_columns(
+            df,
+            REQUIRED_STATION_CONFIGURATION_COLUMNS,
+            "Station configuration",
+        )
     except ValueError as exc:
-        raise SEValidationError(str(exc)) from exc
+        raise StationConfigurationValidationError(str(exc)) from exc
 
     for col in ("charger_id", "station_id"):
         try:
             validated[col] = _to_numeric(validated[col], col)
         except ValueError as exc:
-            raise SEValidationError(str(exc)) from exc
+            raise StationConfigurationValidationError(str(exc)) from exc
         if not (validated[col] % 1 == 0).all():
-            raise SEValidationError(f"{col} must contain whole numbers only.")
+            raise StationConfigurationValidationError(f"{col} must contain whole numbers only.")
         validated[col] = validated[col].astype(int)
         if (validated[col] <= 0).any():
-            raise SEValidationError(f"{col} must contain positive integers only.")
+            raise StationConfigurationValidationError(f"{col} must contain positive integers only.")
 
     validated["charger_type"] = validated["charger_type"].astype(str).str.strip()
     if (validated["charger_type"] == "").any():
-        raise SEValidationError("charger_type cannot be blank.")
+        raise StationConfigurationValidationError("charger_type cannot be blank.")
 
     duplicated_ids = (
         validated.loc[validated["charger_id"].duplicated(), "charger_id"].unique().tolist()
     )
     if duplicated_ids:
-        raise SEValidationError(
+        raise StationConfigurationValidationError(
             f"charger_id values must be unique. Duplicate values: {duplicated_ids}"
         )
 
-    allowed = {str(value).strip() for value in allowed_se_types if str(value).strip()}
+    allowed = {str(value).strip() for value in allowed_charger_types if str(value).strip()}
     if not allowed:
-        raise SEValidationError("EVSE inputs must provide at least one valid EVSE_type.")
+        raise StationConfigurationValidationError(
+            "Charger types must provide at least one valid charger type."
+        )
 
     unknown_types = sorted(set(validated["charger_type"]) - allowed)
     if unknown_types:
-        raise SEValidationError(
-            "charger_type contains values not found in EVSE inputs: "
+        raise StationConfigurationValidationError(
+            "charger_type contains values not found in charger types data: "
             + ", ".join(unknown_types)
         )
 

@@ -18,7 +18,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from app.workflows.load_profile_energy_cost_analysis.icm import run_icm_sim
 from app.workflows.load_profile_energy_cost_analysis.validation import (
     validate_ev_types_dataframe,
-    validate_se_dataframe,
+    validate_station_configuration_dataframe,
 )
 from app.ui_helpers import (
     set_initial_global_variables_in_session_state,
@@ -113,7 +113,7 @@ with st.sidebar:
     
     elif( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "UPLOAD" ):
 
-        SE_uploaded_path = upload_csv_section(
+        station_configuration_uploaded_path = upload_csv_section(
             title="Station configuration file ('Station_Configuration.csv')",
             label="Upload Station_Configuration.csv file",
             help_text="Station configuration defines each charger and the station it belongs to.",
@@ -129,7 +129,7 @@ with st.sidebar:
             uploaded_label_prefix="CE",
         )
         
-        EV_inputs_uploaded_path = upload_csv_section(
+        electric_vehicle_types_uploaded_path = upload_csv_section(
             title="Electric vehicle types file ('Electric_Vehicle_Types.csv')",
             label="Upload Electric_Vehicle_Types.csv file",
             help_text="",
@@ -137,18 +137,18 @@ with st.sidebar:
             uploaded_label_prefix="EV_",
         )
         
-        EVSE_inputs_uploaded_path = upload_csv_section(
-            title="EVSE inputs data file ('EVSE_inputs.csv')",
-            label="Upload EVSE_inputs.csv file",
+        charger_types_uploaded_path = upload_csv_section(
+            title="Charger types file ('Charger_Types.csv')",
+            label="Upload Charger_Types.csv file",
             help_text="",
             run_dir=st.session_state.icm_run_dir,
             uploaded_label_prefix="EVSE_",
         )
         
-        file_copy_with_checks(SE_uploaded_path, icm_inputs_dir / "SE_ICM.csv")
+        file_copy_with_checks(station_configuration_uploaded_path, icm_inputs_dir / "SE_ICM.csv")
         file_copy_with_checks(CE_uploaded_path, icm_inputs_dir / "CE_ICM.csv")
-        file_copy_with_checks(EV_inputs_uploaded_path, icm_inputs_dir / "EV_inputs.csv")
-        file_copy_with_checks(EVSE_inputs_uploaded_path, icm_inputs_dir / "EVSE_inputs.csv")
+        file_copy_with_checks(electric_vehicle_types_uploaded_path, icm_inputs_dir / "EV_inputs.csv")
+        file_copy_with_checks(charger_types_uploaded_path, icm_inputs_dir / "EVSE_inputs.csv")
     
     elif( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "USER_FILES" ):
         st.header("Select ICM input files from User Files")
@@ -191,7 +191,7 @@ with st.sidebar:
                     for fnam in os.listdir(check_in_dir):
                         full_path = os.path.join(check_in_dir, fnam)
                         if os.path.isfile(full_path):
-                            if( fnam == "Electric_Vehicle_Types.csv" ):
+                            if( fnam == "EV_inputs.csv" ):
                                 full_path_EVinputs_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
             full_path_EVinputs_options_list = list(full_path_EVinputs_options_set)
             full_path_EVinputs_options_list.sort()
@@ -243,7 +243,7 @@ with st.sidebar:
         
         ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
         src_EVinputs_csv_SHORT_file_path = st.selectbox(
-            "Select an Electric_Vehicle_Types.csv file",
+            "Select an EV_inputs.csv file",
             EV_inputs_options_SHORTNAME_list,
             index=0  # default index
         )
@@ -305,9 +305,9 @@ with st.sidebar:
             "icm_input_EVSEinputs_file_path" in st.session_state.pageICM_session_state ):
             
             CE_uploaded_path = st.session_state.pageICM_session_state["icm_input_CE_ICM_file_path"]
-            SE_uploaded_path = st.session_state.pageICM_session_state["icm_input_SE_ICM_file_path"]
-            EV_inputs_uploaded_path = st.session_state.pageICM_session_state["icm_input_EVinputs_file_path"]
-            EVSE_inputs_uploaded_path = st.session_state.pageICM_session_state["icm_input_EVSEinputs_file_path"]
+            station_configuration_uploaded_path = st.session_state.pageICM_session_state["icm_input_SE_ICM_file_path"]
+            electric_vehicle_types_uploaded_path = st.session_state.pageICM_session_state["icm_input_EVinputs_file_path"]
+            charger_types_uploaded_path = st.session_state.pageICM_session_state["icm_input_EVSEinputs_file_path"]
         else:
             st.stop()
         
@@ -315,18 +315,18 @@ with st.sidebar:
     data_load_state = st.text("Validating Data")
     try:
         CE_data = load_csv(CE_uploaded_path)
-        SE_data = load_csv(SE_uploaded_path)
-        ev_types_data = load_csv(EV_inputs_uploaded_path)
-        EVSE_inputs_data = load_csv(EVSE_inputs_uploaded_path)
+        station_configuration_data = load_csv(station_configuration_uploaded_path)
+        ev_types_data = load_csv(electric_vehicle_types_uploaded_path)
+        charger_types_data = load_csv(charger_types_uploaded_path)
         ev_types_data = validate_ev_types_dataframe(
             ev_types_data,
-            csv_path=EV_inputs_uploaded_path,
+            csv_path=electric_vehicle_types_uploaded_path,
         )
-        allowed_se_types = EVSE_inputs_data["EVSE_type"]
-        SE_data = validate_se_dataframe(
-            SE_data,
-            csv_path=SE_uploaded_path,
-            allowed_se_types=allowed_se_types,
+        allowed_charger_types = charger_types_data["EVSE_type"]
+        station_configuration_data = validate_station_configuration_dataframe(
+            station_configuration_data,
+            csv_path=station_configuration_uploaded_path,
+            allowed_charger_types=allowed_charger_types,
         )
 
     except Exception as exc:
@@ -386,14 +386,14 @@ with st.sidebar:
 
 st.success("Data loaded and validated.")
 st.caption(
-    f"Station Configurations: {len(SE_data):,} rows | "
+    f"Station Configurations: {len(station_configuration_data):,} rows | "
     f"Dwell Events: {len(CE_data):,} rows"
 )
 
 show_optional_dataframe(
     checkbox_label="Show Station Configuration Data",
     subheader="Raw station configuration data",
-    df=SE_data,
+    df=station_configuration_data,
 )
 
 show_optional_dataframe(
@@ -634,9 +634,9 @@ if run_simulation_clicked:
         for strategy in scenarios:
 
             if strategy != peak_shave_BES_str:
-                df = run_icm_sim(CE_data, SE_data, strategy, config, icm_inputs_dir, simulation_length_days)
+                df = run_icm_sim(CE_data, station_configuration_data, strategy, config, icm_inputs_dir, simulation_length_days)
             else:
-                df = run_icm_sim(CE_data, SE_data, uncontrolled_str, config, icm_inputs_dir, simulation_length_days)
+                df = run_icm_sim(CE_data, station_configuration_data, uncontrolled_str, config, icm_inputs_dir, simulation_length_days)
                 df[strategy] = run_bess_sim(df[uncontrolled_str], config)
                 df = df.drop(uncontrolled_str, axis = 1)
                 print(df)
