@@ -32,6 +32,17 @@ REQUIRED_CHARGER_TYPES_COLUMNS = (
     "standby_real_power_kW",
     "standby_reactive_power_kVAR",
 )
+EXPECTED_DWELL_EVENTS_FILENAME = "Dwell_Events.csv"
+REQUIRED_DWELL_EVENTS_COLUMNS = (
+    "dwell_event_id",
+    "charger_id",
+    "electric_vehicle_id",
+    "electric_vehicle_type",
+    "dwell_start_time_hrs",
+    "dwell_end_time_hrs",
+    "arrival_soc_ratio",
+    "departure_soc_ratio",
+)
 
 
 class StationConfigurationValidationError(ValueError):
@@ -44,6 +55,10 @@ class EVTypesValidationError(ValueError):
 
 class ChargerTypesValidationError(ValueError):
     """Raised when the charger types input file does not match the expected schema."""
+
+
+class DwellEventsValidationError(ValueError):
+    """Raised when the dwell events input file does not match the expected schema."""
 
 
 def _validate_required_columns(
@@ -341,3 +356,103 @@ def validate_charger_types_dataframe(
         )
 
     return validated.sort_values("EVSE_type").reset_index(drop=True)
+
+
+def validate_dwell_events_dataframe(
+    df: pd.DataFrame,
+    csv_path: str | Path,
+    allowed_charger_ids: Iterable[int],
+    allowed_ev_types: Iterable[str],
+) -> pd.DataFrame:
+    csv_name = Path(csv_path).name
+    if csv_name != EXPECTED_DWELL_EVENTS_FILENAME:
+        raise DwellEventsValidationError(
+            f"Dwell events file must be named {EXPECTED_DWELL_EVENTS_FILENAME}. "
+            f"Received: {csv_name}"
+        )
+
+    try:
+        validated = _validate_required_columns(
+            df,
+            REQUIRED_DWELL_EVENTS_COLUMNS,
+            "Dwell events",
+        )
+    except ValueError as exc:
+        raise DwellEventsValidationError(str(exc)) from exc
+
+    for col in ("dwell_event_id", "charger_id", "electric_vehicle_id"):
+        try:
+            validated[col] = _to_numeric(validated[col], col)
+        except ValueError as exc:
+            raise DwellEventsValidationError(str(exc)) from exc
+        if not (validated[col] % 1 == 0).all():
+            raise DwellEventsValidationError(f"{col} must contain whole numbers only.")
+        validated[col] = validated[col].astype(int)
+        if (validated[col] <= 0).any():
+            raise DwellEventsValidationError(f"{col} must contain positive integers only.")
+
+    validated["electric_vehicle_type"] = (
+        validated["electric_vehicle_type"].astype(str).str.strip()
+    )
+    if (validated["electric_vehicle_type"] == "").any():
+        raise DwellEventsValidationError("electric_vehicle_type cannot be blank.")
+
+    duplicated_ids = (
+        validated.loc[validated["dwell_event_id"].duplicated(), "dwell_event_id"]
+        .unique()
+        .tolist()
+    )
+    if duplicated_ids:
+        raise DwellEventsValidationError(
+            f"dwell_event_id values must be unique. Duplicate values: {duplicated_ids}"
+        )
+
+    for col in (
+        "dwell_start_time_hrs",
+        "dwell_end_time_hrs",
+        "arrival_soc_ratio",
+        "departure_soc_ratio",
+    ):
+        try:
+            validated[col] = _to_numeric(validated[col], col)
+        except ValueError as exc:
+            raise DwellEventsValidationError(str(exc)) from exc
+
+    if (validated["dwell_start_time_hrs"] < 0).any():
+        raise DwellEventsValidationError(
+            "dwell_start_time_hrs must contain non-negative values only."
+        )
+
+    if (validated["dwell_end_time_hrs"] <= validated["dwell_start_time_hrs"]).any():
+        raise DwellEventsValidationError(
+            "dwell_end_time_hrs must be greater than dwell_start_time_hrs."
+        )
+
+    for col in ("arrival_soc_ratio", "departure_soc_ratio"):
+        if ((validated[col] < 0) | (validated[col] > 1)).any():
+            raise DwellEventsValidationError(f"{col} must contain values between 0 and 1.")
+
+    if (validated["departure_soc_ratio"] < validated["arrival_soc_ratio"]).any():
+        raise DwellEventsValidationError(
+            "departure_soc_ratio must be greater than or equal to arrival_soc_ratio."
+        )
+
+    allowed_charger_ids_set = {int(value) for value in allowed_charger_ids}
+    unknown_charger_ids = sorted(set(validated["charger_id"]) - allowed_charger_ids_set)
+    if unknown_charger_ids:
+        raise DwellEventsValidationError(
+            "charger_id contains values not found in station configuration data: "
+            + ", ".join(str(value) for value in unknown_charger_ids)
+        )
+
+    allowed_ev_types_set = {
+        str(value).strip() for value in allowed_ev_types if str(value).strip()
+    }
+    unknown_ev_types = sorted(set(validated["electric_vehicle_type"]) - allowed_ev_types_set)
+    if unknown_ev_types:
+        raise DwellEventsValidationError(
+            "electric_vehicle_type contains values not found in electric vehicle types data: "
+            + ", ".join(unknown_ev_types)
+        )
+
+    return validated.sort_values("dwell_event_id").reset_index(drop=True)

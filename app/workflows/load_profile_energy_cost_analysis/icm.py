@@ -151,7 +151,7 @@ def get_L2_control_strategy_parameters(strategy, config) -> L2_control_strategy_
 
     return params
 
-def df_to_charge_events(charge_event_df: pd.DataFrame, strategy) -> List[charge_event_data]:
+def df_to_charge_events(dwell_events_df: pd.DataFrame, strategy) -> List[charge_event_data]:
 
     control_enums = control_strategy_enums()
 
@@ -183,19 +183,19 @@ def df_to_charge_events(charge_event_df: pd.DataFrame, strategy) -> List[charge_
 
     return [
         charge_event_data(
-            r.charge_event_id,
+            r.dwell_event_id,
             1, # SE_group_id
-            r.SE_id,
-            r.pev_id,
-            r.pev_type,
-            r.start_time * 3600,
-            r.end_time_prk * 3600,
-            r.soc_i * 100,
-            r.soc_f * 100,
+            r.charger_id,
+            r.electric_vehicle_id,
+            r.electric_vehicle_type,
+            r.dwell_start_time_hrs * 3600,
+            r.dwell_end_time_hrs * 3600,
+            r.arrival_soc_ratio * 100,
+            r.departure_soc_ratio * 100,
             scc,
             control_enums
         )
-        for r in charge_event_df.itertuples(index=False)
+        for r in dwell_events_df.itertuples(index=False)
     ]
 
 def df_to_SE_groups(df: pd.DataFrame) -> List[SE_group_configuration]:
@@ -208,15 +208,15 @@ def df_to_SE_groups(df: pd.DataFrame) -> List[SE_group_configuration]:
     return [SE_group_configuration(gid, ses) for gid, ses in groups.items()]
 
 @st.cache_data
-def run_icm_sim(CE_df,
-                SE_df,
+def run_icm_sim(dwell_events_df,
+                station_configuration_df,
                 strategy,
                 config,
                 icm_inputs_dir=Path(str(SCRIPT_DIR)),
                 simulation_length_days=1 ):
 
-    charge_events = df_to_charge_events(CE_df, strategy)
-    se_groups = df_to_SE_groups(SE_df)
+    charge_events = df_to_charge_events(dwell_events_df, strategy)
+    se_groups = df_to_SE_groups(station_configuration_df)
 
     if False:
 

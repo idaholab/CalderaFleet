@@ -18,6 +18,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from app.workflows.load_profile_energy_cost_analysis.icm import run_icm_sim
 from app.workflows.load_profile_energy_cost_analysis.validation import (
     validate_charger_types_dataframe,
+    validate_dwell_events_dataframe,
     validate_ev_types_dataframe,
     validate_station_configuration_dataframe,
 )
@@ -122,9 +123,9 @@ with st.sidebar:
             uploaded_label_prefix="SE",
         )
         
-        CE_uploaded_path = upload_csv_section(
-            title="Dwell Events file ('CE_ICM.csv')",
-            label="Upload Dwell Events",
+        dwell_events_uploaded_path = upload_csv_section(
+            title="Dwell events file ('Dwell_Events.csv')",
+            label="Upload Dwell_Events.csv file",
             help_text="Dwell Events are when the EV is parked next to a charger",
             run_dir=st.session_state.icm_run_dir,
             uploaded_label_prefix="CE",
@@ -147,7 +148,7 @@ with st.sidebar:
         )
         
         file_copy_with_checks(station_configuration_uploaded_path, icm_inputs_dir / "SE_ICM.csv")
-        file_copy_with_checks(CE_uploaded_path, icm_inputs_dir / "CE_ICM.csv")
+        file_copy_with_checks(dwell_events_uploaded_path, icm_inputs_dir / "Dwell_Events.csv")
         file_copy_with_checks(electric_vehicle_types_uploaded_path, icm_inputs_dir / "EV_inputs.csv")
         file_copy_with_checks(charger_types_uploaded_path, icm_inputs_dir / "EVSE_inputs.csv")
     
@@ -305,7 +306,7 @@ with st.sidebar:
             "icm_input_EVinputs_file_path" in st.session_state.pageICM_session_state and \
             "icm_input_EVSEinputs_file_path" in st.session_state.pageICM_session_state ):
             
-            CE_uploaded_path = st.session_state.pageICM_session_state["icm_input_CE_ICM_file_path"]
+            dwell_events_uploaded_path = st.session_state.pageICM_session_state["icm_input_CE_ICM_file_path"]
             station_configuration_uploaded_path = st.session_state.pageICM_session_state["icm_input_SE_ICM_file_path"]
             electric_vehicle_types_uploaded_path = st.session_state.pageICM_session_state["icm_input_EVinputs_file_path"]
             charger_types_uploaded_path = st.session_state.pageICM_session_state["icm_input_EVSEinputs_file_path"]
@@ -315,7 +316,7 @@ with st.sidebar:
 
     data_load_state = st.text("Validating Data")
     try:
-        CE_data = load_csv(CE_uploaded_path)
+        dwell_events_data = load_csv(dwell_events_uploaded_path)
         station_configuration_data = load_csv(station_configuration_uploaded_path)
         ev_types_data = load_csv(electric_vehicle_types_uploaded_path)
         charger_types_data = load_csv(charger_types_uploaded_path)
@@ -333,32 +334,16 @@ with st.sidebar:
             csv_path=station_configuration_uploaded_path,
             allowed_charger_types=allowed_charger_types,
         )
+        dwell_events_data = validate_dwell_events_dataframe(
+            dwell_events_data,
+            csv_path=dwell_events_uploaded_path,
+            allowed_charger_ids=station_configuration_data["charger_id"],
+            allowed_ev_types=ev_types_data["EV_type"],
+        )
 
     except Exception as exc:
         main_status_placeholder.error(f"Validation failed: {exc}")
         st.stop()
-    
-    # Drop any columns that are not required from 'CE_data'
-    orig_colnames_list = list(CE_data.columns)
-    required_col_names = set([
-        "charge_event_id",
-        "SE_id",
-        "pev_id",
-        "pev_type",
-        "start_time",
-        "end_time_chg",
-        "end_time_prk",
-        "dest_type",
-        "soc_i",
-        "soc_f"
-    ])
-    cols_to_drop = []
-    for colname in orig_colnames_list:
-        if( colname not in required_col_names ):
-            cols_to_drop.append(colname)
-    if len(cols_to_drop) > 0:
-        CE_data = CE_data.drop(columns=cols_to_drop)
-    ### CE_data = CE_data.sort_values(by="charge_event_id")  ## <--- TODO: Sort when we output from CDM, instead.
 
     # Done loading data
     data_load_state.write("Data Validation Successful !!!")
@@ -392,7 +377,7 @@ with st.sidebar:
 st.success("Data loaded and validated.")
 st.caption(
     f"Station Configurations: {len(station_configuration_data):,} rows | "
-    f"Dwell Events: {len(CE_data):,} rows"
+    f"Dwell Events: {len(dwell_events_data):,} rows"
 )
 
 show_optional_dataframe(
@@ -402,9 +387,9 @@ show_optional_dataframe(
 )
 
 show_optional_dataframe(
-    checkbox_label="Show Dwell Data",
-    subheader="Raw Dwell data",
-    df=CE_data,
+    checkbox_label="Show Dwell Events Data",
+    subheader="Raw dwell events data",
+    df=dwell_events_data,
 )
 
 with st.sidebar:
@@ -639,9 +624,9 @@ if run_simulation_clicked:
         for strategy in scenarios:
 
             if strategy != peak_shave_BES_str:
-                df = run_icm_sim(CE_data, station_configuration_data, strategy, config, icm_inputs_dir, simulation_length_days)
+                df = run_icm_sim(dwell_events_data, station_configuration_data, strategy, config, icm_inputs_dir, simulation_length_days)
             else:
-                df = run_icm_sim(CE_data, station_configuration_data, uncontrolled_str, config, icm_inputs_dir, simulation_length_days)
+                df = run_icm_sim(dwell_events_data, station_configuration_data, uncontrolled_str, config, icm_inputs_dir, simulation_length_days)
                 df[strategy] = run_bess_sim(df[uncontrolled_str], config)
                 df = df.drop(uncontrolled_str, axis = 1)
                 print(df)
