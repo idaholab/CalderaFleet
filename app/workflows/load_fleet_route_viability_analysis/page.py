@@ -833,6 +833,9 @@ st.text("Running an agent-based simulation with Caldera CDM to track individual 
         "along each of their routes to ensure vehicles can complete them with sufficient "
         "battery capacity, energy levels, and available charging.")
 st.divider()
+with st.sidebar:
+    st.header("Input Upload and Parameter Set")
+    st.caption("Upload required files and set parameters before running the simulation.")
 
 uf_inputs_dir = st.session_state.workspace_temp_dir / "cdm" / "inputs_uf"
 uf_inputs_dir.mkdir(parents=True, exist_ok=True)
@@ -849,253 +852,255 @@ charging_models_dir.mkdir(parents=True, exist_ok=True)
 def choose_user_friendly_or_orig_format(mode: str):
     st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] = mode
 
-# Choose whether to upload SE_*.csv and CE_*.csv file from disk or from User Files List
-#st.subheader("Do you want to upload User-Friendly input files or Original Format input files?")
-#col_01, col_02, col_03 = st.columns(3)
-# with col_01:
-#     st.button(
-#         "User-Friendly - Separate Files",
-#         use_container_width=True,
-#         on_click=choose_user_friendly_or_orig_format,
-#         args=("USER_FRIENDLY_SEPARATE_FILES",),
-#         disabled=False)
-# with col_02:
-#     st.button(
-#         "User-Friendly - One Excel File With Sheets",
-#         use_container_width=True,
-#         on_click=choose_user_friendly_or_orig_format,
-#         args=("USER_FRIENDLY_ONE_EXCEL_FILE",),
-#         disabled=False)
-# with col_03:
-#     st.button(
-#         "Original Format",
-#         use_container_width=True,
-#         on_click=choose_user_friendly_or_orig_format,
-#         args=("ORIGINAL_FORMAT",),
-#         disabled=False)
+with st.sidebar:
+
+    # Choose whether to upload SE_*.csv and CE_*.csv file from disk or from User Files List
+    #st.subheader("Do you want to upload User-Friendly input files or Original Format input files?")
+    #col_01, col_02, col_03 = st.columns(3)
+    # with col_01:
+    #     st.button(
+    #         "User-Friendly - Separate Files",
+    #         use_container_width=True,
+    #         on_click=choose_user_friendly_or_orig_format,
+    #         args=("USER_FRIENDLY_SEPARATE_FILES",),
+    #         disabled=False)
+    # with col_02:
+    #     st.button(
+    #         "User-Friendly - One Excel File With Sheets",
+    #         use_container_width=True,
+    #         on_click=choose_user_friendly_or_orig_format,
+    #         args=("USER_FRIENDLY_ONE_EXCEL_FILE",),
+    #         disabled=False)
+    # with col_03:
+    #     st.button(
+    #         "Original Format",
+    #         use_container_width=True,
+    #         on_click=choose_user_friendly_or_orig_format,
+    #         args=("ORIGINAL_FORMAT",),
+    #         disabled=False)
 
 
-st.subheader("Press the button below to begin uploading the input file.")
-col_02, = st.columns(1)
-with col_02:
-    st.button(
-        "Upload Inputs: One Excel File With Sheets",
-        use_container_width=True,
-        on_click=choose_user_friendly_or_orig_format,
-        args=("USER_FRIENDLY_ONE_EXCEL_FILE",),
-        disabled=False)
+    st.subheader("Press the button below to begin uploading the input file.")
+    col_02, = st.columns(1)
+    with col_02:
+        st.button(
+            "Upload Inputs: One Excel File With Sheets",
+            use_container_width=True,
+            on_click=choose_user_friendly_or_orig_format,
+            args=("USER_FRIENDLY_ONE_EXCEL_FILE",),
+            disabled=False)
 
 
 
-if( "CDM_user_friendly_or_orig_files_upload" not in st.session_state.pageCDM_session_state ):
-    st.stop()  # don't render the rest until they choose
+    if( "CDM_user_friendly_or_orig_files_upload" not in st.session_state.pageCDM_session_state ):
+        st.stop()  # don't render the rest until they choose
 
-elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "USER_FRIENDLY_SEPARATE_FILES" ):
+    elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "USER_FRIENDLY_SEPARATE_FILES" ):
 
-    # "vehicle_types.xlsx"
-    # "vehicles.xlsx"
-    # "locations.xlsx"
-    # "dwell_charging.xlsx"
-    # "trips.xlsx"
+        # "vehicle_types.xlsx"
+        # "vehicles.xlsx"
+        # "locations.xlsx"
+        # "dwell_charging.xlsx"
+        # "trips.xlsx"
 
-    file_to_upload = "vehicle_types.xlsx"
-    save_dir = uf_inputs_dir
-    success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
-    if( success ):
-        st.session_state.pageCDM_session_state["uf_upfile01"] = file_to_upload
-    
-    if( "uf_upfile01" in st.session_state.pageCDM_session_state ):
-        
-        file_to_upload = "vehicles.xlsx"
+        file_to_upload = "vehicle_types.xlsx"
         save_dir = uf_inputs_dir
         success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
         if( success ):
-            st.session_state.pageCDM_session_state["uf_upfile02"] = file_to_upload
+            st.session_state.pageCDM_session_state["uf_upfile01"] = file_to_upload
         
-        if( "uf_upfile02" in st.session_state.pageCDM_session_state ):
-        
-            file_to_upload = "locations.xlsx"
+        if( "uf_upfile01" in st.session_state.pageCDM_session_state ):
+            
+            file_to_upload = "vehicles.xlsx"
             save_dir = uf_inputs_dir
             success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
             if( success ):
-                st.session_state.pageCDM_session_state["uf_upfile03"] = file_to_upload
+                st.session_state.pageCDM_session_state["uf_upfile02"] = file_to_upload
             
-            if( "uf_upfile03" in st.session_state.pageCDM_session_state ):
+            if( "uf_upfile02" in st.session_state.pageCDM_session_state ):
             
-                file_to_upload = "dwell_charging.xlsx"
+                file_to_upload = "locations.xlsx"
                 save_dir = uf_inputs_dir
                 success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
                 if( success ):
-                    st.session_state.pageCDM_session_state["uf_upfile04"] = file_to_upload
+                    st.session_state.pageCDM_session_state["uf_upfile03"] = file_to_upload
                 
-                if( "uf_upfile04" in st.session_state.pageCDM_session_state ):
+                if( "uf_upfile03" in st.session_state.pageCDM_session_state ):
                 
-                    file_to_upload = "trips.xlsx"
+                    file_to_upload = "dwell_charging.xlsx"
                     save_dir = uf_inputs_dir
                     success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
                     if( success ):
-                        st.session_state.pageCDM_session_state["uf_upfile05"] = file_to_upload
-    
-    all_uf_files_uploaded = (
-        "uf_upfile01" in st.session_state.pageCDM_session_state and \
-        "uf_upfile02" in st.session_state.pageCDM_session_state and \
-        "uf_upfile03" in st.session_state.pageCDM_session_state and \
-        "uf_upfile04" in st.session_state.pageCDM_session_state and \
-        "uf_upfile05" in st.session_state.pageCDM_session_state
-    )
-    if( all_uf_files_uploaded ):
+                        st.session_state.pageCDM_session_state["uf_upfile04"] = file_to_upload
+                    
+                    if( "uf_upfile04" in st.session_state.pageCDM_session_state ):
+                    
+                        file_to_upload = "trips.xlsx"
+                        save_dir = uf_inputs_dir
+                        success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
+                        if( success ):
+                            st.session_state.pageCDM_session_state["uf_upfile05"] = file_to_upload
         
-        process_user_friendly_inputs_all_separate_files( uf_inputs_dir, origformat_inputs_dir, PATH_TO_DEFAULT_CHARGING_MODELS )
+        all_uf_files_uploaded = (
+            "uf_upfile01" in st.session_state.pageCDM_session_state and \
+            "uf_upfile02" in st.session_state.pageCDM_session_state and \
+            "uf_upfile03" in st.session_state.pageCDM_session_state and \
+            "uf_upfile04" in st.session_state.pageCDM_session_state and \
+            "uf_upfile05" in st.session_state.pageCDM_session_state
+        )
+        if( all_uf_files_uploaded ):
+            
+            process_user_friendly_inputs_all_separate_files( uf_inputs_dir, origformat_inputs_dir, PATH_TO_DEFAULT_CHARGING_MODELS )
+            
+            Path( os.path.join( inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
+            Path( os.path.join( inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
+            Path( os.path.join( inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
+            
+            shutil.copy(os.path.join( origformat_inputs_dir, "EV_inputs.csv" ),
+                        os.path.join( inputs_dir, "charging_models", "EV_inputs.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "EVSE_inputs.csv" ),
+                        os.path.join( inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "station.csv" ),
+                        os.path.join( inputs_dir, "topology", "station.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "private_stations.csv" ),
+                        os.path.join( inputs_dir, "topology", "private_stations.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "SE.csv" ),
+                        os.path.join( inputs_dir, "topology", "SE.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_move_events_v2.csv" ),
+                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_initial_socs_v2.csv" ),
+                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
+                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
+
+            st.session_state.pageCDM_session_state["upfile01"] = "EV_inputs.csv"
+            st.session_state.pageCDM_session_state["upfile02"] = "EVSE_inputs.csv"
+            st.session_state.pageCDM_session_state["upfile03"] = "station.csv"
+            st.session_state.pageCDM_session_state["upfile04"] = "SE.csv"
+            st.session_state.pageCDM_session_state["upfile05"] = "itinerary_move_events_v2.csv"
+            st.session_state.pageCDM_session_state["upfile06"] = "itinerary_initial_socs_v2.csv"
+            st.session_state.pageCDM_session_state["upfile07"] = "itinerary_target_final_socs_v2.csv"
+            st.session_state.pageCDM_session_state["private_stations_file_name"] = "private_stations.csv"
+
+
+
+    elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "USER_FRIENDLY_ONE_EXCEL_FILE" ):
         
-        Path( os.path.join( inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
-        Path( os.path.join( inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
-        Path( os.path.join( inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
+        # "cdm_agent_itins_sim_uf_inputs.xlsx"
         
-        shutil.copy(os.path.join( origformat_inputs_dir, "EV_inputs.csv" ),
-                    os.path.join( inputs_dir, "charging_models", "EV_inputs.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "EVSE_inputs.csv" ),
-                    os.path.join( inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "station.csv" ),
-                    os.path.join( inputs_dir, "topology", "station.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "private_stations.csv" ),
-                    os.path.join( inputs_dir, "topology", "private_stations.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "SE.csv" ),
-                    os.path.join( inputs_dir, "topology", "SE.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_move_events_v2.csv" ),
-                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_initial_socs_v2.csv" ),
-                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
-                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
-
-        st.session_state.pageCDM_session_state["upfile01"] = "EV_inputs.csv"
-        st.session_state.pageCDM_session_state["upfile02"] = "EVSE_inputs.csv"
-        st.session_state.pageCDM_session_state["upfile03"] = "station.csv"
-        st.session_state.pageCDM_session_state["upfile04"] = "SE.csv"
-        st.session_state.pageCDM_session_state["upfile05"] = "itinerary_move_events_v2.csv"
-        st.session_state.pageCDM_session_state["upfile06"] = "itinerary_initial_socs_v2.csv"
-        st.session_state.pageCDM_session_state["upfile07"] = "itinerary_target_final_socs_v2.csv"
-        st.session_state.pageCDM_session_state["private_stations_file_name"] = "private_stations.csv"
-
-
-
-elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "USER_FRIENDLY_ONE_EXCEL_FILE" ):
-    
-    # "cdm_agent_itins_sim_uf_inputs.xlsx"
-    
-    file_to_upload = "cdm_agent_itins_sim_uf_inputs.xlsx"
-    save_dir = uf_inputs_dir
-    success = do_file_upload( "Upload a '.xlsx' file.", \
-                              file_to_upload, \
-                              save_dir, \
-                              "xlsx",
-                              replacement_title="Please upload a '.xlsx' file containing the simulation inputs. " \
-                                                "The format that this file must conform to is described <here>." )
-    if( success ):
-        st.session_state.pageCDM_session_state["uf_combined_upfile01"] = file_to_upload
-    
-    all_uf_combined_files_uploaded = (
-        "uf_combined_upfile01" in st.session_state.pageCDM_session_state
-    )
-    if( all_uf_combined_files_uploaded ):
+        file_to_upload = "cdm_agent_itins_sim_uf_inputs.xlsx"
+        save_dir = uf_inputs_dir
+        success = do_file_upload( "Upload a '.xlsx' file.", \
+                                  file_to_upload, \
+                                  save_dir, \
+                                  "xlsx",
+                                  replacement_title="Please upload a '.xlsx' file containing the simulation inputs. " \
+                                                    "The format that this file must conform to is described <here>." )
+        if( success ):
+            st.session_state.pageCDM_session_state["uf_combined_upfile01"] = file_to_upload
         
-        process_user_friendly_inputs_one_file_with_sheets( os.path.join( uf_inputs_dir, "cdm_agent_itins_sim_uf_inputs.xlsx" ),
-                                                           origformat_inputs_dir,
-                                                           PATH_TO_DEFAULT_CHARGING_MODELS )
+        all_uf_combined_files_uploaded = (
+            "uf_combined_upfile01" in st.session_state.pageCDM_session_state
+        )
+        if( all_uf_combined_files_uploaded ):
+            
+            process_user_friendly_inputs_one_file_with_sheets( os.path.join( uf_inputs_dir, "cdm_agent_itins_sim_uf_inputs.xlsx" ),
+                                                               origformat_inputs_dir,
+                                                               PATH_TO_DEFAULT_CHARGING_MODELS )
+            
+            Path( os.path.join( inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
+            Path( os.path.join( inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
+            Path( os.path.join( inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
+            
+            shutil.copy(os.path.join( origformat_inputs_dir, "EV_inputs.csv" ),
+                        os.path.join( inputs_dir, "charging_models", "EV_inputs.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "EVSE_inputs.csv" ),
+                        os.path.join( inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "station.csv" ),
+                        os.path.join( inputs_dir, "topology", "station.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "private_stations.csv" ),
+                        os.path.join( inputs_dir, "topology", "private_stations.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "SE.csv" ),
+                        os.path.join( inputs_dir, "topology", "SE.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_move_events_v2.csv" ),
+                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_initial_socs_v2.csv" ),
+                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
+            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
+                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
+
+            st.session_state.pageCDM_session_state["upfile01"] = "EV_inputs.csv"
+            st.session_state.pageCDM_session_state["upfile02"] = "EVSE_inputs.csv"
+            st.session_state.pageCDM_session_state["upfile03"] = "station.csv"
+            st.session_state.pageCDM_session_state["upfile04"] = "SE.csv"
+            st.session_state.pageCDM_session_state["upfile05"] = "itinerary_move_events_v2.csv"
+            st.session_state.pageCDM_session_state["upfile06"] = "itinerary_initial_socs_v2.csv"
+            st.session_state.pageCDM_session_state["upfile07"] = "itinerary_target_final_socs_v2.csv"
+            st.session_state.pageCDM_session_state["private_stations_file_name"] = "private_stations.csv"
+
+
+    elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "ORIGINAL_FORMAT" ):
+
+        ## In this mode we don't use private stations.
+        st.session_state.pageCDM_session_state["private_stations_file_name"] = ""
         
-        Path( os.path.join( inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
-        Path( os.path.join( inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
-        Path( os.path.join( inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
-        
-        shutil.copy(os.path.join( origformat_inputs_dir, "EV_inputs.csv" ),
-                    os.path.join( inputs_dir, "charging_models", "EV_inputs.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "EVSE_inputs.csv" ),
-                    os.path.join( inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "station.csv" ),
-                    os.path.join( inputs_dir, "topology", "station.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "private_stations.csv" ),
-                    os.path.join( inputs_dir, "topology", "private_stations.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "SE.csv" ),
-                    os.path.join( inputs_dir, "topology", "SE.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_move_events_v2.csv" ),
-                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_initial_socs_v2.csv" ),
-                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
-        shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
-                    os.path.join( inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
-
-        st.session_state.pageCDM_session_state["upfile01"] = "EV_inputs.csv"
-        st.session_state.pageCDM_session_state["upfile02"] = "EVSE_inputs.csv"
-        st.session_state.pageCDM_session_state["upfile03"] = "station.csv"
-        st.session_state.pageCDM_session_state["upfile04"] = "SE.csv"
-        st.session_state.pageCDM_session_state["upfile05"] = "itinerary_move_events_v2.csv"
-        st.session_state.pageCDM_session_state["upfile06"] = "itinerary_initial_socs_v2.csv"
-        st.session_state.pageCDM_session_state["upfile07"] = "itinerary_target_final_socs_v2.csv"
-        st.session_state.pageCDM_session_state["private_stations_file_name"] = "private_stations.csv"
-
-
-elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "ORIGINAL_FORMAT" ):
-
-    ## In this mode we don't use private stations.
-    st.session_state.pageCDM_session_state["private_stations_file_name"] = ""
-    
-    file_to_upload = "EV_inputs.csv"
-    save_dir = os.path.join( inputs_dir, "charging_models" )
-    success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
-    if( success ):
-        st.session_state.pageCDM_session_state["upfile01"] = file_to_upload
-    
-    if( "upfile01" in st.session_state.pageCDM_session_state ):
-    
-        file_to_upload = "EVSE_inputs.csv"
+        file_to_upload = "EV_inputs.csv"
         save_dir = os.path.join( inputs_dir, "charging_models" )
         success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
         if( success ):
-            st.session_state.pageCDM_session_state["upfile02"] = file_to_upload
+            st.session_state.pageCDM_session_state["upfile01"] = file_to_upload
         
-        if( "upfile02" in st.session_state.pageCDM_session_state ):
+        if( "upfile01" in st.session_state.pageCDM_session_state ):
         
-            file_to_upload = "station.csv"
-            save_dir = os.path.join( inputs_dir, "topology" )
+            file_to_upload = "EVSE_inputs.csv"
+            save_dir = os.path.join( inputs_dir, "charging_models" )
             success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
             if( success ):
-                st.session_state.pageCDM_session_state["upfile03"] = file_to_upload
+                st.session_state.pageCDM_session_state["upfile02"] = file_to_upload
             
-            if( "upfile03" in st.session_state.pageCDM_session_state ):
+            if( "upfile02" in st.session_state.pageCDM_session_state ):
             
-                file_to_upload = "SE.csv"
+                file_to_upload = "station.csv"
                 save_dir = os.path.join( inputs_dir, "topology" )
                 success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
                 if( success ):
-                    st.session_state.pageCDM_session_state["upfile04"] = file_to_upload
+                    st.session_state.pageCDM_session_state["upfile03"] = file_to_upload
                 
-                if( "upfile04" in st.session_state.pageCDM_session_state ):
+                if( "upfile03" in st.session_state.pageCDM_session_state ):
                 
-                    file_to_upload = "itinerary_move_events_v2.csv"
-                    save_dir = os.path.join( inputs_dir, "combined_itineraries" )
+                    file_to_upload = "SE.csv"
+                    save_dir = os.path.join( inputs_dir, "topology" )
                     success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
                     if( success ):
-                        st.session_state.pageCDM_session_state["upfile05"] = file_to_upload
+                        st.session_state.pageCDM_session_state["upfile04"] = file_to_upload
                     
-                    if( "upfile05" in st.session_state.pageCDM_session_state ):
+                    if( "upfile04" in st.session_state.pageCDM_session_state ):
                     
-                        file_to_upload = "itinerary_initial_socs_v2.csv"
+                        file_to_upload = "itinerary_move_events_v2.csv"
                         save_dir = os.path.join( inputs_dir, "combined_itineraries" )
                         success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
                         if( success ):
-                            st.session_state.pageCDM_session_state["upfile06"] = file_to_upload
+                            st.session_state.pageCDM_session_state["upfile05"] = file_to_upload
                         
-                        if( "upfile06" in st.session_state.pageCDM_session_state ):
-                            
-                            file_to_upload = "itinerary_target_final_socs_v2.csv"
+                        if( "upfile05" in st.session_state.pageCDM_session_state ):
+                        
+                            file_to_upload = "itinerary_initial_socs_v2.csv"
                             save_dir = os.path.join( inputs_dir, "combined_itineraries" )
                             success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
                             if( success ):
-                                st.session_state.pageCDM_session_state["upfile07"] = file_to_upload
+                                st.session_state.pageCDM_session_state["upfile06"] = file_to_upload
+                            
+                            if( "upfile06" in st.session_state.pageCDM_session_state ):
+                                
+                                file_to_upload = "itinerary_target_final_socs_v2.csv"
+                                save_dir = os.path.join( inputs_dir, "combined_itineraries" )
+                                success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
+                                if( success ):
+                                    st.session_state.pageCDM_session_state["upfile07"] = file_to_upload
 
-else:
-    print("Error. should be 'USER_FRIENDLY' or 'ORIGINAL_FORMAT'.")
-    exit()
+    else:
+        print("Error. should be 'USER_FRIENDLY' or 'ORIGINAL_FORMAT'.")
+        exit()
 
 
     
@@ -1108,110 +1113,119 @@ all_files_uploaded = (
     "upfile06" in st.session_state.pageCDM_session_state and \
     "upfile07" in st.session_state.pageCDM_session_state
 )
-if( all_files_uploaded ):
-    
-    #############################################
-    ### Collect all the lon,lat pairs of all  ###
-    ### the move-events and then plot them. #####
-    #############################################
-    st.subheader("Map of routes locations:")
-    lon_lat_pairs_set = set()
-    stations_df = pd.read_csv(
-        os.path.join( inputs_dir, "topology", "station.csv" ),
-        header=0,             # row number to use as column names
-        index_col = False,    # column to use as index
-        sep=",",             # delimiter ("," is default)
-        keep_default_na = False
-    )
-    move_events_df = pd.read_csv(
-        os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ),
-        header=0,             # row number to use as column names
-        index_col = False,    # column to use as index
-        sep=",",             # delimiter ("," is default)
-        keep_default_na = False
-    )
-    stations_long = stations_df["long"].to_list()
-    stations_lat = stations_df["lat"].to_list()
-    start_long = move_events_df["start_long"].to_list()
-    start_lat = move_events_df["start_lat"].to_list()
-    end_long = move_events_df["end_long"].to_list()
-    end_lat = move_events_df["end_lat"].to_list()
-    for kkk in range(0,len(stations_df)):
-        ## We only add the station location if it's not at lat,lon (0.0,0.0) which we ignore.
-        if( numpy.abs( stations_long[kkk] - 0.0 ) > 1e-9 and numpy.abs( stations_lat[kkk] - 0.0 ) > 1e-9 ):
-            lon_lat_pairs_set.add( (stations_long[kkk],stations_lat[kkk]) )
-    for kkk in range(0,len(move_events_df)):
-        lon_lat_pairs_set.add( (start_long[kkk],start_lat[kkk]) )
-        lon_lat_pairs_set.add( (end_long[kkk],end_lat[kkk]) )
-    lons_arr = []
-    lats_arr = []
-    for lonlatpair in lon_lat_pairs_set:
-        lons_arr.append(lonlatpair[0])
-        lats_arr.append(lonlatpair[1])
-    newlonlats_data_dict = dict({ "lat":lats_arr,"lon":lons_arr })
-    newlonlats_df = pd.DataFrame.from_dict(newlonlats_data_dict)
-    
-    # ####
-    # #### Map Option 1
-    # ####
-    # st.map(newlonlats_df, size=150)
-    
-    ####
-    #### Map Option 2
-    ####
-    def get_zoom(df, lat_col="lat", lon_col="lon", padding=0.2):
-        lat_range = df[lat_col].max() - df[lat_col].min()
-        lon_range = df[lon_col].max() - df[lon_col].min()
-        max_range = 2.25*max(lat_range, lon_range) + padding
-        zoom = math.log2(360 / max_range)
-        return max(0, min(20, round(zoom, 1)))  # clamp between 0-20
-    scatter_layer = pdk.Layer(
-        "ScatterplotLayer",
-        data=newlonlats_df,
-        get_position=["lon", "lat"],
-        get_radius=150,
-        radius_min_pixels=9,
-        radius_max_pixels=9,
-        get_fill_color=[0, 0, 255],
-    )
-    view = pdk.ViewState(
-        latitude=newlonlats_df["lat"].mean(),
-        longitude=newlonlats_df["lon"].mean(),
-        zoom=get_zoom(newlonlats_df),
-    )
-    st.pydeck_chart(pdk.Deck(
-        layers=[scatter_layer],
-        initial_view_state=view,
-        #map_style="mapbox://styles/mapbox/light-v9",   # light mode
-    ))
-    
-    
-    #############################################
-    #############################################
-    #############################################
-    
-    station_ids_array = load_station_ids_array( inputs_dir )
-    
-    # Separate the Move events file (and associated soc files) into
-    # each CE_class, and build the CE_class folders.
-    ce_class_names_list, ce_class_to_id_map, ce_class_to_evtype_map = create_CE_class_folders( inputs_dir )
-    
-    
-    
-    
-    #############################
-    #############################
-    #############################
-    ## OSRM MAP FILE SELECTION ##
-    #############################
-    #############################
-    #############################
-    
+if( not all_files_uploaded ):
+    st.stop()
+
+
+
+
+#############################################
+### Collect all the lon,lat pairs of all  ###
+### the move-events and then plot them. #####
+#############################################
+st.subheader("Map of routes locations:")
+lon_lat_pairs_set = set()
+stations_df = pd.read_csv(
+    os.path.join( inputs_dir, "topology", "station.csv" ),
+    header=0,             # row number to use as column names
+    index_col = False,    # column to use as index
+    sep=",",             # delimiter ("," is default)
+    keep_default_na = False
+)
+move_events_df = pd.read_csv(
+    os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ),
+    header=0,             # row number to use as column names
+    index_col = False,    # column to use as index
+    sep=",",             # delimiter ("," is default)
+    keep_default_na = False
+)
+stations_long = stations_df["long"].to_list()
+stations_lat = stations_df["lat"].to_list()
+start_long = move_events_df["start_long"].to_list()
+start_lat = move_events_df["start_lat"].to_list()
+end_long = move_events_df["end_long"].to_list()
+end_lat = move_events_df["end_lat"].to_list()
+for kkk in range(0,len(stations_df)):
+    ## We only add the station location if it's not at lat,lon (0.0,0.0) which we ignore.
+    if( numpy.abs( stations_long[kkk] - 0.0 ) > 1e-9 and numpy.abs( stations_lat[kkk] - 0.0 ) > 1e-9 ):
+        lon_lat_pairs_set.add( (stations_long[kkk],stations_lat[kkk]) )
+for kkk in range(0,len(move_events_df)):
+    lon_lat_pairs_set.add( (start_long[kkk],start_lat[kkk]) )
+    lon_lat_pairs_set.add( (end_long[kkk],end_lat[kkk]) )
+lons_arr = []
+lats_arr = []
+for lonlatpair in lon_lat_pairs_set:
+    lons_arr.append(lonlatpair[0])
+    lats_arr.append(lonlatpair[1])
+newlonlats_data_dict = dict({ "lat":lats_arr,"lon":lons_arr })
+newlonlats_df = pd.DataFrame.from_dict(newlonlats_data_dict)
+
+# ####
+# #### Map Option 1
+# ####
+# st.map(newlonlats_df, size=150)
+
+####
+#### Map Option 2
+####
+def get_zoom(df, lat_col="lat", lon_col="lon", padding=0.2):
+    lat_range = df[lat_col].max() - df[lat_col].min()
+    lon_range = df[lon_col].max() - df[lon_col].min()
+    max_range = 2.25*max(lat_range, lon_range) + padding
+    zoom = math.log2(360 / max_range)
+    return max(0, min(20, round(zoom, 1)))  # clamp between 0-20
+scatter_layer = pdk.Layer(
+    "ScatterplotLayer",
+    data=newlonlats_df,
+    get_position=["lon", "lat"],
+    get_radius=150,
+    radius_min_pixels=9,
+    radius_max_pixels=9,
+    get_fill_color=[0, 0, 255],
+)
+view = pdk.ViewState(
+    latitude=newlonlats_df["lat"].mean(),
+    longitude=newlonlats_df["lon"].mean(),
+    zoom=get_zoom(newlonlats_df),
+)
+st.pydeck_chart(pdk.Deck(
+    layers=[scatter_layer],
+    initial_view_state=view,
+    #map_style="mapbox://styles/mapbox/light-v9",   # light mode
+))
+
+
+#############################################
+#############################################
+#############################################
+
+station_ids_array = load_station_ids_array( inputs_dir )
+
+# Separate the Move events file (and associated soc files) into
+# each CE_class, and build the CE_class folders.
+ce_class_names_list, ce_class_to_id_map, ce_class_to_evtype_map = create_CE_class_folders( inputs_dir )
+
+
+
+
+
+
+
+#############################
+#############################
+#############################
+## OSRM MAP FILE SELECTION ##
+#############################
+#############################
+#############################
+
+with st.sidebar:
+
     ####################################################################
     # Look at all the possible base-names in the maps directory        #
     # and put these as options into a drop-down for the user to select #
     ####################################################################
-    
+
     st.subheader("Choose an OSRM map that includes the region covered by the routes (used during simulation).")
 
     ## Loading all the map options from the maps folder and put here.
@@ -1219,14 +1233,29 @@ if( all_files_uploaded ):
     #map_options = ["us-south-latest.osrm", "hello.osrm", "starwars.osrm"]
     map_options = list(map_options_set)
     map_options.sort()
-    
+
+    ## Look up what the user selected last time, if we're coming back.
+    if( "default_osrm_map_index" in st.session_state.pageCDM_session_state ):
+        default_osrm_map_index = st.session_state.pageCDM_session_state["default_osrm_map_index"]
+        if( default_osrm_map_index < 0 or default_osrm_map_index >= len(map_options) ):
+            default_osrm_map_index = 0
+    else:
+        default_osrm_map_index = 0
+
     ## Making a selection box for the user to select the map option.
     maps_osrm_name = st.selectbox(
         "Select OSRM map data:",
         map_options,
-        index=0  # default index
+        index=default_osrm_map_index  # default index
     )
-    mcol1, mcol2, _ = st.columns((1,1,2), gap="small")
+    
+    # Store what the user selected so it stays the same when we come back.
+    if( maps_osrm_name in map_options ):
+        st.session_state.pageCDM_session_state["default_osrm_map_index"] = map_options.index(maps_osrm_name)
+    else:
+        st.session_state.pageCDM_session_state["default_osrm_map_index"] = 0
+    
+    mcol1, mcol2 = st.columns((1,1), gap="small")
     with mcol1:
         if st.button("Select Map"):
             st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
@@ -1235,354 +1264,391 @@ if( all_files_uploaded ):
             osrm_workflow = st.session_state.workflows_dict["osrm_map_load"]
             st.session_state["selected_workflow"] = osrm_workflow["key"]
             st.switch_page(osrm_workflow["target_page"])
+
+if "maps_osrm_name" not in st.session_state.pageCDM_session_state:
+    st.stop()
+
+st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
     
-    if "maps_osrm_name" in st.session_state.pageCDM_session_state:
-        st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
-        st.success( "Map selected: "+str(st.session_state.pageCDM_session_state["maps_osrm_name"]) )
-        st.write("Map selected:", maps_osrm_name)
-    
-        #############################
-        #############################
-        #############################
-        ##    Timestep Selection   ##
-        #############################
-        #############################
-        #############################
-        
-        st.subheader("Select a simulation timestep")
-        
-        ## Making a selection box for the user to select the timestep
-        timestep_options = [
-            "10 seconds",
-            "30 seconds",
-            "1 minute"
-        ]
-        timestep_str_selection = st.selectbox(
-            "Simulation time step:",
-            timestep_options,
-            index=1  # default index
+with st.sidebar:    
+    st.success( "Map selected: "+str(st.session_state.pageCDM_session_state["maps_osrm_name"]) )
+    st.write("Map selected:", maps_osrm_name)
+
+
+
+
+#############################
+#############################
+#############################
+##    Timestep Selection   ##
+#############################
+#############################
+#############################
+
+with st.sidebar:
+
+    st.subheader("Select a simulation timestep")
+
+    ## Making a selection box for the user to select the timestep
+    timestep_options = [
+        "10 seconds",
+        "30 seconds",
+        "1 minute"
+    ]
+    timestep_str_selection = st.selectbox(
+        "Simulation time step:",
+        timestep_options,
+        index=1  # default index
+    )
+    def convert_timestep_str_to_float( ts_str ):
+        if( ts_str == "10 seconds" ):
+            return 10.0
+        elif( ts_str == "30 seconds" ):
+            return 30.0
+        elif( ts_str == "1 minute" ):
+            return 60.0
+        elif( ts_str == "5 minutes" ):
+            return 300.0
+        else:
+            return 30.0
+    if st.button("Select Timestep"):
+        timestep_selection_sec = convert_timestep_str_to_float( timestep_str_selection )
+        st.session_state.pageCDM_session_state["timestep_selection_sec"] = timestep_selection_sec
+
+if "timestep_selection_sec" not in st.session_state.pageCDM_session_state:
+    st.stop()
+
+
+
+
+#############################
+#############################
+#############################
+##  Sim Length (num days)  ##
+#############################
+#############################
+#############################
+
+with st.sidebar:
+
+    st.subheader("Select a simulation length (in days)")
+
+    simulation_length_days = int(st.number_input(
+        "Simulation length (number of days)",
+        min_value=1,
+        value=9,
+        step=1
+    ))
+
+    if st.button("Verify selection of simulation length (number of days)"):
+        st.session_state.pageCDM_session_state["cdm_simulation_length_days_selection"] = simulation_length_days
+
+if "cdm_simulation_length_days_selection" not in st.session_state.pageCDM_session_state:
+    st.stop()
+
+
+
+
+
+
+
+##########################################
+##########################################
+##########################################
+##   Getting ready to start simulation  ##
+##########################################
+##########################################
+##########################################
+
+######
+## Finish auto-generating the remainder of the input files.
+######
+
+timestep_selection_sec = st.session_state.pageCDM_session_state["timestep_selection_sec"]
+
+# Load details about each EVSE_type
+evsetypes_to_level_map = load_EVSE_types_and_levels( inputs_dir )
+
+# Load details about each EV_type
+evtype_to_batterysizekWh_map, evtype_to_whpermile_map = load_EV_types_and_data( inputs_dir )
+
+# Generate the global.json
+create_global_json_file( inputs_dir, ce_class_names_list, timestep_selection_sec, evsetypes_to_level_map )
+
+# Generate the CBM files.
+create_CBM_files( inputs_dir )
+
+# Generate the CE_class files
+create_CE_class_inputs_json_files( inputs_dir,
+                                   ce_class_names_list,    #  ce_class_names_list,
+                                   ce_class_to_id_map,     #  ce_class_to_id_map,
+                                   ce_class_to_evtype_map, #  ce_class_to_evtype_map,
+                                   evtype_to_batterysizekWh_map, #  evtype_to_batterysizekWh_map,
+                                   evtype_to_whpermile_map,      #  evtype_to_whpermile_map
+                                   evsetypes_to_level_map        #  evsetypes_to_level_map
+                                )
+
+# Generate the costs files
+create_costs_files( inputs_dir, evsetypes_to_level_map )
+
+# Generate the station usage files
+create_station_usage_files( inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map )
+
+# # Show extracted file structure
+# st.subheader("Uploaded files")
+# for path in Path(workspace_temp_dir).rglob("*"):
+#     st.text(path.relative_to(workspace_temp_dir))
+# st.title("Above are the files!")
+
+with st.sidebar:
+
+    st.subheader("The simulation is ready to run. Press the button below to continue.")
+    if st.button("Start simulation"):
+        st.session_state.pageCDM_session_state["ready_for_simulation"] = True
+
+if "ready_for_simulation" not in st.session_state.pageCDM_session_state:
+    st.stop()
+
+
+
+
+
+
+###############################################
+###############################################
+###############################################
+###############################################
+#  Run the Caldera_CDM agent-itins simulation #
+###############################################
+###############################################
+###############################################
+###############################################
+
+if( "simulation_completed" not in st.session_state.pageCDM_session_state or \
+    st.session_state.pageCDM_session_state["simulation_completed"] == False ):
+    run_CDM_test_run( str(inputs_dir),
+                      str(outputs_dir),
+                      str(charging_models_dir),
+                      str(st.session_state.maps_dir),
+                      maps_osrm_name,
+                      simulation_length_days,
+                      st.session_state.pageCDM_session_state["private_stations_file_name"] )
+
+# Loop over the new files in the outputs dir to add them to 
+# "st.session_state.pageCDM_session_state["user_working_files_set"].add(uploaded_file_path)"
+for fnam in os.listdir(outputs_dir):
+    full_path = os.path.join(outputs_dir, fnam)
+    st.session_state.pageCDM_session_state["user_working_files_set"].add(full_path)
+
+with st.sidebar:
+    st.write("Simulation completed. See the main page for results plots.")
+st.session_state.pageCDM_session_state["simulation_completed"] = True
+
+
+
+
+
+##############################
+##############################
+##############################
+##############################
+## Build a plotly bar-chart ##
+##############################
+##############################
+##############################
+##############################
+
+# Reading in a csv file to a dataframe.
+aedf = pd.read_csv( os.path.join( outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
+
+# Select a maximum number of items to plot.
+max_index = len(aedf)
+# if( max_index > 50 ):
+#     max_index = 50
+
+## Get the data
+vehicles = aedf["itinerary_name"].tolist()[0:max_index]
+soc_values = (aedf["SOC"].to_numpy()*100.0)[0:max_index]
+status = aedf["status"].tolist()[0:max_index]
+truncated_status = []
+for s in status:
+    truncated_status.append( s[12:] )
+
+# --- Build the chart ---
+fig = go.Figure()
+
+BAR_HEIGHT = 10   # pixels per vehicle — increase for chunkier bars
+MIN_HEIGHT = 600  # floor so the chart never looks empty
+fig_height = max(MIN_HEIGHT, BAR_HEIGHT * len(vehicles))
+actual_approx_bar_height = fig_height / len(vehicles)
+
+fig.add_trace(go.Bar(
+    x=soc_values,
+    y=vehicles,
+    orientation="h",
+    marker=dict(
+        color=soc_values,
+        colorscale="RdYlGn",   # Red → Yellow → Green by SOC level
+        cmin=0,
+        cmax=100,
+        colorbar=dict(
+            title="SOC (%)",
+            lenmode="pixels",
+            len=0.8*fig_height,
+            yanchor="middle",
+            y=0.5,
         )
-        def convert_timestep_str_to_float( ts_str ):
-            if( ts_str == "10 seconds" ):
-                return 10.0
-            elif( ts_str == "30 seconds" ):
-                return 30.0
-            elif( ts_str == "1 minute" ):
-                return 60.0
-            elif( ts_str == "5 minutes" ):
-                return 300.0
-            else:
-                return 30.0
-        if st.button("Select Timestep"):
-            timestep_selection_sec = convert_timestep_str_to_float( timestep_str_selection )
-            st.session_state.pageCDM_session_state["timestep_selection_sec"] = timestep_selection_sec
-        
-        if "timestep_selection_sec" in st.session_state.pageCDM_session_state:
-            
-            #############################
-            #############################
-            #############################
-            ##  Sim Length (num days)  ##
-            #############################
-            #############################
-            #############################
-            
-            st.subheader("Select a simulation length (in days)")
-            
-            simulation_length_days = int(st.number_input(
-                "Simulation length (number of days)",
-                min_value=1,
-                value=9,
-                step=1
-            ))
-            
-            if st.button("Verify selection of simulation length (number of days)"):
-                st.session_state.pageCDM_session_state["cdm_simulation_length_days_selection"] = simulation_length_days
-        
-            if "cdm_simulation_length_days_selection" in st.session_state.pageCDM_session_state:
-        
-                ##########################################
-                ##########################################
-                ##########################################
-                ##   Getting ready to start simulation  ##
-                ##########################################
-                ##########################################
-                ##########################################
-        
-                ######
-                ## Finish auto-generating the remainder of the input files.
-                ######
-                
-                timestep_selection_sec = st.session_state.pageCDM_session_state["timestep_selection_sec"]
-            
-                # Load details about each EVSE_type
-                evsetypes_to_level_map = load_EVSE_types_and_levels( inputs_dir )
-        
-                # Load details about each EV_type
-                evtype_to_batterysizekWh_map, evtype_to_whpermile_map = load_EV_types_and_data( inputs_dir )
-            
-                # Generate the global.json
-                create_global_json_file( inputs_dir, ce_class_names_list, timestep_selection_sec, evsetypes_to_level_map )
-            
-                # Generate the CBM files.
-                create_CBM_files( inputs_dir )
-                
-                # Generate the CE_class files
-                create_CE_class_inputs_json_files( inputs_dir,
-                                                   ce_class_names_list,    #  ce_class_names_list,
-                                                   ce_class_to_id_map,     #  ce_class_to_id_map,
-                                                   ce_class_to_evtype_map, #  ce_class_to_evtype_map,
-                                                   evtype_to_batterysizekWh_map, #  evtype_to_batterysizekWh_map,
-                                                   evtype_to_whpermile_map,      #  evtype_to_whpermile_map
-                                                   evsetypes_to_level_map        #  evsetypes_to_level_map
-                                                )
-                
-                # Generate the costs files
-                create_costs_files( inputs_dir, evsetypes_to_level_map )
-                
-                # Generate the station usage files
-                create_station_usage_files( inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map )
+    ),
+    text=[f"{v:.1f}%" for v in soc_values],
+    textposition="outside",
+))
 
-                # # Show extracted file structure
-                # st.subheader("Uploaded files")
-                # for path in Path(workspace_temp_dir).rglob("*"):
-                #     st.text(path.relative_to(workspace_temp_dir))
-                # st.title("Above are the files!")
-        
-                st.subheader("The simulation is ready to run. Press the button below to continue.")
-                if st.button("Start simulation"):
-                    st.session_state.pageCDM_session_state["ready_for_simulation"] = True
-                
-                if "ready_for_simulation" in st.session_state.pageCDM_session_state:
-                    
-                    ###############################################
-                    ###############################################
-                    ###############################################
-                    ###############################################
-                    #  Run the Caldera_CDM agent-itins simulation #
-                    ###############################################
-                    ###############################################
-                    ###############################################
-                    ###############################################
-                    
-                    if( "simulation_completed" not in st.session_state.pageCDM_session_state or \
-                        st.session_state.pageCDM_session_state["simulation_completed"] == False ):
-                        run_CDM_test_run( str(inputs_dir),
-                                          str(outputs_dir),
-                                          str(charging_models_dir),
-                                          str(st.session_state.maps_dir),
-                                          maps_osrm_name,
-                                          simulation_length_days,
-                                          st.session_state.pageCDM_session_state["private_stations_file_name"] )
-                    
-                    # Loop over the new files in the outputs dir to add them to 
-                    # "st.session_state.pageCDM_session_state["user_working_files_set"].add(uploaded_file_path)"
-                    for fnam in os.listdir(outputs_dir):
-                        full_path = os.path.join(outputs_dir, fnam)
-                        st.session_state.pageCDM_session_state["user_working_files_set"].add(full_path)
-                    
-                    st.write("Simulation completed.")
-                    st.session_state.pageCDM_session_state["simulation_completed"] = True
+# Add vehicle name labels at the left edge of each bar
+fig.add_trace(go.Scatter(
+    x=[0] * len(vehicles),   # pin to x=0 (left edge)
+    y=vehicles,
+    mode="text",
+    text=truncated_status,
+    textposition="middle right",  # just inside the left edge
+    textfont=dict(color="black", size=min(20,actual_approx_bar_height) ),
+    showlegend=False,
+    hoverinfo="skip",
+))
 
-                    ##############################
-                    ##############################
-                    ##############################
-                    ##############################
-                    ## Build a plotly bar-chart ##
-                    ##############################
-                    ##############################
-                    ##############################
-                    ##############################
-                    
-                    # Reading in a csv file to a dataframe.
-                    aedf = pd.read_csv( os.path.join( outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
-                    
-                    # Select a maximum number of items to plot.
-                    max_index = len(aedf)
-                    # if( max_index > 50 ):
-                    #     max_index = 50
-    
-                    ## Get the data
-                    vehicles = aedf["itinerary_name"].tolist()[0:max_index]
-                    soc_values = (aedf["SOC"].to_numpy()*100.0)[0:max_index]
-                    status = aedf["status"].tolist()[0:max_index]
-                    truncated_status = []
-                    for s in status:
-                        truncated_status.append( s[12:] )
-                    
-                    # --- Build the chart ---
-                    fig = go.Figure()
+fig.update_layout(
+    title="EV Fleet – State of Charge At End Of Simulation",
+    yaxis_title="Vehicle",
+    xaxis=dict(
+        title="SOC (%)",
+        range=[0, 110],  # extra headroom for outside labels
+        ticksuffix="%",
+    ),
+    plot_bgcolor="white",
+    bargap=0.3,
+)
 
-                    BAR_HEIGHT = 10   # pixels per vehicle — increase for chunkier bars
-                    MIN_HEIGHT = 600  # floor so the chart never looks empty
-                    fig_height = max(MIN_HEIGHT, BAR_HEIGHT * len(vehicles))
-                    actual_approx_bar_height = fig_height / len(vehicles)
+st.plotly_chart(fig, width='stretch', height=fig_height)
 
-                    fig.add_trace(go.Bar(
-                        x=soc_values,
-                        y=vehicles,
-                        orientation="h",
-                        marker=dict(
-                            color=soc_values,
-                            colorscale="RdYlGn",   # Red → Yellow → Green by SOC level
-                            cmin=0,
-                            cmax=100,
-                            colorbar=dict(
-                                title="SOC (%)",
-                                lenmode="pixels",
-                                len=0.8*fig_height,
-                                yanchor="middle",
-                                y=0.5,
-                            )
-                        ),
-                        text=[f"{v:.1f}%" for v in soc_values],
-                        textposition="outside",
-                    ))
-                    
-                    # Add vehicle name labels at the left edge of each bar
-                    fig.add_trace(go.Scatter(
-                        x=[0] * len(vehicles),   # pin to x=0 (left edge)
-                        y=vehicles,
-                        mode="text",
-                        text=truncated_status,
-                        textposition="middle right",  # just inside the left edge
-                        textfont=dict(color="black", size=min(20,actual_approx_bar_height) ),
-                        showlegend=False,
-                        hoverinfo="skip",
-                    ))
 
-                    fig.update_layout(
-                        title="EV Fleet – State of Charge At End Of Simulation",
-                        yaxis_title="Vehicle",
-                        xaxis=dict(
-                            title="SOC (%)",
-                            range=[0, 110],  # extra headroom for outside labels
-                            ticksuffix="%",
-                        ),
-                        plot_bgcolor="white",
-                        bargap=0.3,
-                    )
-                    
-                    st.plotly_chart(fig, width='stretch', height=fig_height)
-                    
-                    
-                    
-                    
-                    ############################################
-                    ## Load data from SOC-history output file ##
-                    ############################################
-                    
-                    # Reading in a csv file to a dataframe.
-                    ## CE_class_id,CE_class_name,itinerary_name,time_sec,distance_miles,soc
-                    sochdf = pd.read_csv( os.path.join( outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
-                    ## Collect each itinerary_name into it's own dataframe and make a list.
-                    each_itinerary_df_list = []
-                    set_of_all_CE_class_ids = set(sochdf["CE_class_id"].unique())
-                    for seclassid in set_of_all_CE_class_ids:
-                        filtered_1_sochdf = sochdf[sochdf["CE_class_id"] == seclassid]
-                        set_of_all_itinerary_names = set(filtered_1_sochdf["itinerary_name"].unique())
-                        for itinerary_name in set_of_all_itinerary_names:
-                            filtered_2_sochdf = filtered_1_sochdf[filtered_1_sochdf["itinerary_name"] == itinerary_name]
-                            each_itinerary_df_list.append( (str(itinerary_name),filtered_2_sochdf) )
-                    
-                    ################################
-                    ## Build a plotly SOC-vs-time ##
-                    ################################
-                    
-                    fig = go.Figure()
-                
-                    min_x = 99999999.0
-                    max_x = -99999999.0
-                    for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
-                        xvec = df["time_sec"].to_numpy()
-                        yvec = 100.0*df["soc"].to_numpy()
-                        fig.add_trace(go.Scatter(
-                            x=xvec,
-                            y=yvec,
-                            mode="lines",
-                            name="Vehicle: "+str(itinerary_name)
-                        ))
-                        if( xvec.min() < min_x ):
-                            min_x = xvec.min()
-                        if( xvec.max() > max_x ):
-                            max_x = xvec.max()
-                    fig.update_layout(
-                        title="SOC vs Time",
-                        xaxis=dict(
-                            title="Time (s)",
-                            range=[min_x, max_x], 
-                            ticksuffix="",
-                        ),
-                        yaxis_title="SOC (%)"
-                    )
-                    st.plotly_chart(fig)
-                    
-                    ####################################
-                    ## Build a plotly SOC-vs-distance ##
-                    ####################################
-                    
-                    fig = go.Figure()
-                    
-                    min_x = 99999999.0
-                    max_x = -99999999.0
-                    for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
-                        xvec = df["distance_miles"].to_numpy()
-                        yvec = 100.0*df["soc"].to_numpy()
-                        fig.add_trace(go.Scatter(
-                            x=xvec,
-                            y=yvec,
-                            mode="lines",
-                            name="Vehicle: "+str(itinerary_name)
-                        ))
-                        if( xvec.min() < min_x ):
-                            min_x = xvec.min()
-                        if( xvec.max() > max_x ):
-                            max_x = xvec.max()
-                    fig.update_layout(
-                        title="SOC vs Distance (miles)",
-                        xaxis=dict(
-                            title="Distance (miles)",
-                            range=[min_x, max_x], 
-                            ticksuffix="",
-                        ),
-                        yaxis_title="SOC (%)"
-                    )
-                    st.plotly_chart(fig)
-                    
-                    endbuttons_col_01, endbuttons_col_02, endbuttons_col_03, _ = st.columns((1,1,1,2))
-                    
-                    with endbuttons_col_01:
-                        ##########################
-                        ### Link to to to home ###
-                        ##########################
-                        try:
-                            st.page_link(
-                                "home.py",
-                                label="Return To Home",
-                                icon=":material/home:",
-                            )
-                        except Exception:
-                            st.caption("Home navigation is available when this workflow is opened from the main app [2].")
-                    
-                    with endbuttons_col_02:
-                        ############################
-                        ### button to start over ###
-                        ############################
-                        if( st.button("🔄 Start Over", on_click=start_over, key="start_over_02") ):
-                            st.rerun()
-                    
-                    with endbuttons_col_03:
-                        ###################################
-                        ### button to run ICM analysis  ###
-                        ###################################
-                        if( st.button("Run Power Profile and Cost Analysis", key="do_pp_and_cost_analysis_01") ):
-                            # Set the 'pageICM_session_state' to the state where we've already selected to load simulation results.
-                            st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = "USER_FILES"
-                            icm_workflow = st.session_state.workflows_dict["icm_analysis"]
-                            st.session_state["selected_workflow"] = icm_workflow["key"]
-                            st.switch_page(icm_workflow["target_page"])
-                    
-                
+
+
+############################################
+## Load data from SOC-history output file ##
+############################################
+
+# Reading in a csv file to a dataframe.
+## CE_class_id,CE_class_name,itinerary_name,time_sec,distance_miles,soc
+sochdf = pd.read_csv( os.path.join( outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
+## Collect each itinerary_name into it's own dataframe and make a list.
+each_itinerary_df_list = []
+set_of_all_CE_class_ids = set(sochdf["CE_class_id"].unique())
+for seclassid in set_of_all_CE_class_ids:
+    filtered_1_sochdf = sochdf[sochdf["CE_class_id"] == seclassid]
+    set_of_all_itinerary_names = set(filtered_1_sochdf["itinerary_name"].unique())
+    for itinerary_name in set_of_all_itinerary_names:
+        filtered_2_sochdf = filtered_1_sochdf[filtered_1_sochdf["itinerary_name"] == itinerary_name]
+        each_itinerary_df_list.append( (str(itinerary_name),filtered_2_sochdf) )
+
+################################
+## Build a plotly SOC-vs-time ##
+################################
+
+fig = go.Figure()
+
+min_x = 99999999.0
+max_x = -99999999.0
+for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
+    xvec = df["time_sec"].to_numpy()
+    yvec = 100.0*df["soc"].to_numpy()
+    fig.add_trace(go.Scatter(
+        x=xvec,
+        y=yvec,
+        mode="lines",
+        name="Vehicle: "+str(itinerary_name)
+    ))
+    if( xvec.min() < min_x ):
+        min_x = xvec.min()
+    if( xvec.max() > max_x ):
+        max_x = xvec.max()
+fig.update_layout(
+    title="SOC vs Time",
+    xaxis=dict(
+        title="Time (s)",
+        range=[min_x, max_x], 
+        ticksuffix="",
+    ),
+    yaxis_title="SOC (%)"
+)
+st.plotly_chart(fig)
+
+####################################
+## Build a plotly SOC-vs-distance ##
+####################################
+
+fig = go.Figure()
+
+min_x = 99999999.0
+max_x = -99999999.0
+for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
+    xvec = df["distance_miles"].to_numpy()
+    yvec = 100.0*df["soc"].to_numpy()
+    fig.add_trace(go.Scatter(
+        x=xvec,
+        y=yvec,
+        mode="lines",
+        name="Vehicle: "+str(itinerary_name)
+    ))
+    if( xvec.min() < min_x ):
+        min_x = xvec.min()
+    if( xvec.max() > max_x ):
+        max_x = xvec.max()
+fig.update_layout(
+    title="SOC vs Distance (miles)",
+    xaxis=dict(
+        title="Distance (miles)",
+        range=[min_x, max_x], 
+        ticksuffix="",
+    ),
+    yaxis_title="SOC (%)"
+)
+st.plotly_chart(fig)
+
+
+
+endbuttons_col_01, endbuttons_col_02, endbuttons_col_03 = st.columns((1,1,1))
+
+with endbuttons_col_01:
+    ##########################
+    ### Link to to to home ###
+    ##########################
+    try:
+        st.page_link(
+            "home.py",
+            label="Home",
+            icon=":material/home:",
+        )
+    except Exception:
+        st.caption("Home navigation is available when this workflow is opened from the main app [2].")
+
+with endbuttons_col_02:
+    ############################
+    ### button to start over ###
+    ############################
+    if( st.button("🔄 Start Over", on_click=start_over, key="start_over_02") ):
+        st.rerun()
+
+with endbuttons_col_03:
+    ###################################
+    ### button to run ICM analysis  ###
+    ###################################
+    if( st.button("Run Power Profile and Cost Analysis", key="do_pp_and_cost_analysis_01") ):
+        # Set the 'pageICM_session_state' to the state where we've already selected to load simulation results.
+        st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = "USER_FILES"
+        icm_workflow = st.session_state.workflows_dict["icm_analysis"]
+        st.session_state["selected_workflow"] = icm_workflow["key"]
+        st.switch_page(icm_workflow["target_page"])
+
+
 
 
 
