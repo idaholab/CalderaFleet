@@ -21,6 +21,17 @@ REQUIRED_EV_TYPES_COLUMNS = (
     "max_c_rate",
     "pack_voltage_at_peak_power_V",
 )
+EXPECTED_CHARGER_TYPES_FILENAME = "Charger_Types.csv"
+REQUIRED_CHARGER_TYPES_COLUMNS = (
+    "EVSE_type",
+    "EVSE_level",
+    "EVSE_phase_connection",
+    "AC/DC_power_limit_kW",
+    "AC/DC_voltage_limits_V",
+    "AC/DC_current_limit_A",
+    "standby_real_power_kW",
+    "standby_reactive_power_kVAR",
+)
 
 
 class StationConfigurationValidationError(ValueError):
@@ -29,6 +40,10 @@ class StationConfigurationValidationError(ValueError):
 
 class EVTypesValidationError(ValueError):
     """Raised when the EV types input file does not match the expected schema."""
+
+
+class ChargerTypesValidationError(ValueError):
+    """Raised when the charger types input file does not match the expected schema."""
 
 
 def _validate_required_columns(
@@ -219,3 +234,110 @@ def validate_ev_types_dataframe(
         )
 
     return validated.sort_values("EV_type").reset_index(drop=True)
+
+
+def validate_charger_types_dataframe(
+    df: pd.DataFrame,
+    csv_path: str | Path,
+) -> pd.DataFrame:
+    csv_name = Path(csv_path).name
+    if csv_name != EXPECTED_CHARGER_TYPES_FILENAME:
+        raise ChargerTypesValidationError(
+            f"Charger types file must be named {EXPECTED_CHARGER_TYPES_FILENAME}. "
+            f"Received: {csv_name}"
+        )
+
+    try:
+        validated = _validate_required_columns(
+            df,
+            REQUIRED_CHARGER_TYPES_COLUMNS,
+            "Charger types",
+        )
+    except ValueError as exc:
+        raise ChargerTypesValidationError(str(exc)) from exc
+
+    for col in ("EVSE_type", "EVSE_level", "EVSE_phase_connection"):
+        validated[col] = validated[col].astype(str).str.strip()
+        if (validated[col] == "").any():
+            raise ChargerTypesValidationError(f"{col} cannot be blank.")
+
+    duplicated_types = (
+        validated.loc[validated["EVSE_type"].duplicated(), "EVSE_type"].unique().tolist()
+    )
+    if duplicated_types:
+        raise ChargerTypesValidationError(
+            f"EVSE_type values must be unique. Duplicate values: {duplicated_types}"
+        )
+
+    allowed_levels = {"L1", "L2", "DCFC"}
+    unknown_levels = sorted(set(validated["EVSE_level"]) - allowed_levels)
+    if unknown_levels:
+        raise ChargerTypesValidationError(
+            "EVSE_level must be one of L1, L2, or DCFC. "
+            + "Received: "
+            + ", ".join(unknown_levels)
+        )
+
+    phase_normalized = validated["EVSE_phase_connection"].str.lower()
+    allowed_phase_connections = {"1", "3", "one", "three"}
+    unknown_phase_connections = sorted(set(phase_normalized) - allowed_phase_connections)
+    if unknown_phase_connections:
+        raise ChargerTypesValidationError(
+            "EVSE_phase_connection must be one of 1, 3, one, or three. "
+            + "Received: "
+            + ", ".join(unknown_phase_connections)
+        )
+
+    numeric_columns = (
+        "AC/DC_power_limit_kW",
+        "AC/DC_voltage_limits_V",
+        "AC/DC_current_limit_A",
+        "standby_real_power_kW",
+        "standby_reactive_power_kVAR",
+    )
+    for col in numeric_columns:
+        try:
+            validated[col] = _to_numeric(validated[col], col)
+        except ValueError as exc:
+            raise ChargerTypesValidationError(str(exc)) from exc
+
+    if (validated["AC/DC_power_limit_kW"] <= 0).any():
+        raise ChargerTypesValidationError("AC/DC_power_limit_kW must contain values greater than 0.")
+
+    dcfc_rows = validated["EVSE_level"] == "DCFC"
+    if (validated.loc[dcfc_rows, "AC/DC_voltage_limits_V"] <= 0).any():
+        raise ChargerTypesValidationError(
+            "AC/DC_voltage_limits_V must be greater than 0 when EVSE_level is DCFC."
+        )
+
+    if (
+        ~(
+            (validated.loc[~dcfc_rows, "AC/DC_voltage_limits_V"] > 0)
+            | (validated.loc[~dcfc_rows, "AC/DC_voltage_limits_V"] == -1)
+        )
+    ).any():
+        raise ChargerTypesValidationError(
+            "AC/DC_voltage_limits_V must be greater than 0 or -1 when EVSE_level is L1 or L2."
+        )
+
+    if (validated.loc[dcfc_rows, "AC/DC_current_limit_A"] <= 0).any():
+        raise ChargerTypesValidationError(
+            "AC/DC_current_limit_A must be greater than 0 when EVSE_level is DCFC."
+        )
+
+    if (
+        ~(
+            (validated.loc[~dcfc_rows, "AC/DC_current_limit_A"] > 0)
+            | (validated.loc[~dcfc_rows, "AC/DC_current_limit_A"] == -1)
+        )
+    ).any():
+        raise ChargerTypesValidationError(
+            "AC/DC_current_limit_A must be greater than 0 or -1 when EVSE_level is L1 or L2."
+        )
+
+    if (validated["standby_real_power_kW"] < 0).any():
+        raise ChargerTypesValidationError(
+            "standby_real_power_kW must contain non-negative values only."
+        )
+
+    return validated.sort_values("EVSE_type").reset_index(drop=True)

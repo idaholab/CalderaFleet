@@ -17,6 +17,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.workflows.load_profile_energy_cost_analysis.icm import run_icm_sim
 from app.workflows.load_profile_energy_cost_analysis.validation import (
+    validate_charger_types_dataframe,
     validate_ev_types_dataframe,
     validate_station_configuration_dataframe,
 )
@@ -321,6 +322,10 @@ with st.sidebar:
         ev_types_data = validate_ev_types_dataframe(
             ev_types_data,
             csv_path=electric_vehicle_types_uploaded_path,
+        )
+        charger_types_data = validate_charger_types_dataframe(
+            charger_types_data,
+            csv_path=charger_types_uploaded_path,
         )
         allowed_charger_types = charger_types_data["EVSE_type"]
         station_configuration_data = validate_station_configuration_dataframe(
