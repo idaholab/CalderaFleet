@@ -6,6 +6,7 @@
 conda create -n streamlit python=3.13
 conda activate streamlit
 pip install streamlit
+pip install openpyxl
 ```
 
 ## Environment Testing

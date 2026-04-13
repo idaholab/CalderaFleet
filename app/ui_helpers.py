@@ -161,6 +161,32 @@ def upload_csv_section(
     return csv_path
 
 
+def upload_excel_workbook_section(
+    title: str,
+    label: str,
+    help_text: str,
+    key: str | None = None,
+) -> tuple[str, list[str], dict[str, pd.DataFrame]]:
+    st.title(title)
+    uploaded = st.file_uploader(
+        label,
+        type=["xlsx"],
+        accept_multiple_files=False,
+        help=help_text,
+        label_visibility="visible",
+        key=key,
+    )
+
+    if uploaded is None:
+        st.info("Upload an Excel workbook to continue.")
+        st.stop()
+
+    uploaded.seek(0)
+    workbook = pd.ExcelFile(uploaded)
+    sheets = {sheet_name: workbook.parse(sheet_name) for sheet_name in workbook.sheet_names}
+    return uploaded.name, workbook.sheet_names, sheets
+
+
 def load_csv(csv_path: Path) -> pd.DataFrame:
     return pd.read_csv(csv_path)
 

@@ -43,6 +43,12 @@ REQUIRED_DWELL_EVENTS_COLUMNS = (
     "arrival_soc_ratio",
     "departure_soc_ratio",
 )
+EXPECTED_ICM_WORKBOOK_SHEETS = (
+    "Electric_Vehicle_Types",
+    "Charger_Types",
+    "Station_Configuration",
+    "Dwell_Events",
+)
 
 
 class StationConfigurationValidationError(ValueError):
@@ -59,6 +65,10 @@ class ChargerTypesValidationError(ValueError):
 
 class DwellEventsValidationError(ValueError):
     """Raised when the dwell events input file does not match the expected schema."""
+
+
+class ICMWorkbookValidationError(ValueError):
+    """Raised when the uploaded ICM workbook does not match the expected sheet layout."""
 
 
 def _validate_required_columns(
@@ -85,6 +95,18 @@ def _validate_required_columns(
         )
 
     return validated
+
+
+def validate_icm_workbook_sheet_names(sheet_names: Iterable[str]) -> tuple[str, ...]:
+    normalized_sheet_names = tuple(str(name).strip() for name in sheet_names)
+    if normalized_sheet_names != EXPECTED_ICM_WORKBOOK_SHEETS:
+        expected = ", ".join(EXPECTED_ICM_WORKBOOK_SHEETS)
+        received = ", ".join(normalized_sheet_names) if normalized_sheet_names else "none"
+        raise ICMWorkbookValidationError(
+            "Uploaded workbook sheets must appear in this order: "
+            f"{expected}. Received: {received}"
+        )
+    return normalized_sheet_names
 
 
 def _to_numeric(series: pd.Series, column: str) -> pd.Series:

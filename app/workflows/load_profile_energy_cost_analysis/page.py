@@ -20,6 +20,7 @@ from app.workflows.load_profile_energy_cost_analysis.validation import (
     validate_charger_types_dataframe,
     validate_dwell_events_dataframe,
     validate_ev_types_dataframe,
+    validate_icm_workbook_sheet_names,
     validate_station_configuration_dataframe,
 )
 from app.ui_helpers import (
@@ -28,7 +29,7 @@ from app.ui_helpers import (
     load_csv,
     render_logo,
     show_optional_dataframe,
-    upload_csv_section,
+    upload_excel_workbook_section,
     file_copy_with_checks,
 )
 
@@ -89,7 +90,7 @@ with st.sidebar:
     st.header("Input Upload")
     st.caption("Upload required files and validate before configuring strategies.")
     
-    # Choose whether to upload Station_Configuration.csv and CE_*.csv files from disk or from User Files List
+    # Choose whether to upload workbook inputs from disk or from User Files List
     st.header("Where do you want to get the input files from?")
     col_left, col_right = st.columns(2)
     
@@ -115,42 +116,24 @@ with st.sidebar:
     
     elif( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "UPLOAD" ):
 
-        station_configuration_uploaded_path = upload_csv_section(
-            title="Station configuration file ('Station_Configuration.csv')",
-            label="Upload Station_Configuration.csv file",
-            help_text="Station configuration defines each charger and the station it belongs to.",
-            run_dir=st.session_state.icm_run_dir,
-            uploaded_label_prefix="SE",
+        workbook_filename, workbook_sheet_names, workbook_sheets = upload_excel_workbook_section(
+            title="ICM input workbook",
+            label="Upload Excel workbook (.xlsx)",
+            help_text=(
+                "Workbook sheets must be ordered as Electric_Vehicle_Types, "
+                "Charger_Types, Station_Configuration, and Dwell_Events."
+            ),
+            key="icm_input_workbook_upload",
         )
-        
-        dwell_events_uploaded_path = upload_csv_section(
-            title="Dwell events file ('Dwell_Events.csv')",
-            label="Upload Dwell_Events.csv file",
-            help_text="Dwell Events are when the EV is parked next to a charger",
-            run_dir=st.session_state.icm_run_dir,
-            uploaded_label_prefix="CE",
+        st.session_state.pageICM_session_state["icm_input_workbook"] = {
+            "filename": workbook_filename,
+            "sheet_names": workbook_sheet_names,
+            "sheets": workbook_sheets,
+        }
+        st.caption(
+            "Uploaded workbook: "
+            f"{st.session_state.pageICM_session_state['icm_input_workbook']['filename']}"
         )
-        
-        electric_vehicle_types_uploaded_path = upload_csv_section(
-            title="Electric vehicle types file ('Electric_Vehicle_Types.csv')",
-            label="Upload Electric_Vehicle_Types.csv file",
-            help_text="",
-            run_dir=st.session_state.icm_run_dir,
-            uploaded_label_prefix="EV_",
-        )
-        
-        charger_types_uploaded_path = upload_csv_section(
-            title="Charger types file ('Charger_Types.csv')",
-            label="Upload Charger_Types.csv file",
-            help_text="",
-            run_dir=st.session_state.icm_run_dir,
-            uploaded_label_prefix="EVSE_",
-        )
-        
-        file_copy_with_checks(station_configuration_uploaded_path, icm_inputs_dir / "SE_ICM.csv")
-        file_copy_with_checks(dwell_events_uploaded_path, icm_inputs_dir / "Dwell_Events.csv")
-        file_copy_with_checks(electric_vehicle_types_uploaded_path, icm_inputs_dir / "EV_inputs.csv")
-        file_copy_with_checks(charger_types_uploaded_path, icm_inputs_dir / "EVSE_inputs.csv")
     
     elif( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "USER_FILES" ):
         st.header("Select ICM input files from User Files")
@@ -316,10 +299,27 @@ with st.sidebar:
 
     data_load_state = st.text("Validating Data")
     try:
-        dwell_events_data = load_csv(dwell_events_uploaded_path)
-        station_configuration_data = load_csv(station_configuration_uploaded_path)
-        ev_types_data = load_csv(electric_vehicle_types_uploaded_path)
-        charger_types_data = load_csv(charger_types_uploaded_path)
+        if st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "UPLOAD":
+            workbook_data = st.session_state.pageICM_session_state["icm_input_workbook"]
+            workbook_sheet_names = workbook_data["sheet_names"]
+            workbook_sheets = workbook_data["sheets"]
+            validate_icm_workbook_sheet_names(workbook_sheet_names)
+
+            ev_types_data = workbook_sheets["Electric_Vehicle_Types"]
+            charger_types_data = workbook_sheets["Charger_Types"]
+            station_configuration_data = workbook_sheets["Station_Configuration"]
+            dwell_events_data = workbook_sheets["Dwell_Events"]
+
+            electric_vehicle_types_uploaded_path = Path("Electric_Vehicle_Types.csv")
+            charger_types_uploaded_path = Path("Charger_Types.csv")
+            station_configuration_uploaded_path = Path("Station_Configuration.csv")
+            dwell_events_uploaded_path = Path("Dwell_Events.csv")
+        else:
+            dwell_events_data = load_csv(dwell_events_uploaded_path)
+            station_configuration_data = load_csv(station_configuration_uploaded_path)
+            ev_types_data = load_csv(electric_vehicle_types_uploaded_path)
+            charger_types_data = load_csv(charger_types_uploaded_path)
+        
         ev_types_data = validate_ev_types_dataframe(
             ev_types_data,
             csv_path=electric_vehicle_types_uploaded_path,
@@ -340,6 +340,11 @@ with st.sidebar:
             allowed_charger_ids=station_configuration_data["charger_id"],
             allowed_ev_types=ev_types_data["EV_type"],
         )
+        #if st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "UPLOAD":
+        #    station_configuration_data.to_csv(icm_inputs_dir / "SE_ICM.csv", index=False)
+        #    dwell_events_data.to_csv(icm_inputs_dir / "Dwell_Events.csv", index=False)
+        #    ev_types_data.to_csv(icm_inputs_dir / "EV_inputs.csv", index=False)
+        #    charger_types_data.to_csv(icm_inputs_dir / "EVSE_inputs.csv", index=False)
 
     except Exception as exc:
         main_status_placeholder.error(f"Validation failed: {exc}")
