@@ -34,12 +34,14 @@ from app.ui_helpers import (
     show_optional_dataframe,
     upload_csv_section,
     generate_user_available_maps_set,
-    generate_user_available_osm_pbf_set
+    generate_user_available_osm_pbf_set,
+    file_copy_with_checks,
 )
 
 from app.workflows.load_fleet_route_viability_analysis.user_friendly_files_process import (
     process_user_friendly_inputs_all_separate_files,
-    process_user_friendly_inputs_one_file_with_sheets
+    process_user_friendly_inputs_one_file_with_sheets,
+    process_CDM_outputs_to_prepare_for_ICM
 )
 
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
@@ -171,9 +173,9 @@ def do_file_upload( instruction_to_user,
 ######
 ######
 ######
-def load_EVSE_types_and_levels( inputs_dir ):
+def load_EVSE_types_and_levels( cdm_inputs_dir ):
     evse_df = pd.read_csv(
-        os.path.join( inputs_dir, "charging_models", "EVSE_inputs.csv" ),
+        os.path.join( cdm_inputs_dir, "charging_models", "EVSE_inputs.csv" ),
         header=0,             # row number to use as column names
         index_col = False,    # column to use as index
         sep=",",             # delimiter ("," is default)
@@ -200,9 +202,9 @@ def load_EVSE_types_and_levels( inputs_dir ):
 ######
 ######
 ######
-def load_EV_types_and_data( inputs_dir ):
+def load_EV_types_and_data( cdm_inputs_dir ):
     ev_df = pd.read_csv(
-        os.path.join( inputs_dir, "charging_models", "EV_inputs.csv" ),
+        os.path.join( cdm_inputs_dir, "charging_models", "EV_inputs.csv" ),
         header=0,             # row number to use as column names
         index_col = False,    # column to use as index
         sep=",",             # delimiter ("," is default)
@@ -234,9 +236,9 @@ def load_EV_types_and_data( inputs_dir ):
 ######
 ######
 ######
-def load_station_ids_array( inputs_dir ):
+def load_station_ids_array( cdm_inputs_dir ):
     stations_df = pd.read_csv(
-        os.path.join( inputs_dir, "topology", "station.csv" ),
+        os.path.join( cdm_inputs_dir, "topology", "station.csv" ),
         header=0,             # row number to use as column names
         index_col = False,    # column to use as index
         sep=",",             # delimiter ("," is default)
@@ -265,7 +267,7 @@ def load_station_ids_array( inputs_dir ):
 ######
 ######
 #  global.json
-def create_global_json_file( inputs_dir, ce_class_names_list, timestep_selection_sec, evsetype_to_level_map ):
+def create_global_json_file( cdm_inputs_dir, ce_class_names_list, timestep_selection_sec, evsetype_to_level_map ):
     global_json_dict = dict()
     global_json_dict["simulation_timestep_sec"] = timestep_selection_sec
     global_json_dict["simulation_start_unix_time"] = 0
@@ -293,7 +295,7 @@ def create_global_json_file( inputs_dir, ce_class_names_list, timestep_selection
             "rank_CE_bid__use_acE_not_dcE": is_AC,
             "rank_CE_bid__use_P1_not_P2_for_dc": False
         })
-    with open( os.path.join( inputs_dir, "global.json" ), 'w') as json_file:
+    with open( os.path.join( cdm_inputs_dir, "global.json" ), 'w') as json_file:
         json.dump(global_json_dict, json_file, indent=4)
 
 
@@ -309,9 +311,9 @@ def create_global_json_file( inputs_dir, ce_class_names_list, timestep_selection
 ######
 ######
 # CBM files
-def create_CBM_files( inputs_dir ):
+def create_CBM_files( cdm_inputs_dir ):
     source_dir = GENERAL_CBM_PATH
-    destination_dir = os.path.join( inputs_dir, "CBM", "general_CBM" )
+    destination_dir = os.path.join( cdm_inputs_dir, "CBM", "general_CBM" )
     shutil.copytree(source_dir, destination_dir, dirs_exist_ok=True)
 
 
@@ -327,7 +329,7 @@ def create_CBM_files( inputs_dir ):
 ######
 ######
 # Costs files
-def create_costs_files( inputs_dir, evsetypes_to_level_map ):
+def create_costs_files( cdm_inputs_dir, evsetypes_to_level_map ):
         ### For now I'm hard-coding these.
         cost_of_time_when_driving_usd_per_min = 1.00
         cost_of_wear_and_tear_usd_per_mile = 0.05
@@ -340,7 +342,7 @@ def create_costs_files( inputs_dir, evsetypes_to_level_map ):
         UB__connection_cost_usd = 5.00
         additional_fixed_cost_usd = 1.0
         power_limit_kW = 9000.0
-        costs_dir = os.path.join( inputs_dir, "costs" )
+        costs_dir = os.path.join( cdm_inputs_dir, "costs" )
         os.makedirs(costs_dir, exist_ok=True)
         
         #####
@@ -547,8 +549,8 @@ def create_costs_files( inputs_dir, evsetypes_to_level_map ):
 ######
 ######
 # Station Usage files
-def create_station_usage_files( inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map ):
-    write_to_dir = os.path.join( inputs_dir, "station_usage", "LD_HPC" )
+def create_station_usage_files( cdm_inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map ):
+    write_to_dir = os.path.join( cdm_inputs_dir, "station_usage", "LD_HPC" )
     os.makedirs(write_to_dir, exist_ok=True)
     
     #####
@@ -618,14 +620,14 @@ def create_station_usage_files( inputs_dir, station_ids_array, ce_class_to_id_ma
 ######
 #  CE_class/<ce_class_name>/CE_class_inputs.json
 #  CE_class/<ce_class_name>/energy_vs_time.csv
-def create_CE_class_inputs_json_files( inputs_dir,
+def create_CE_class_inputs_json_files( cdm_inputs_dir,
                                        ce_class_names_list,
                                        ce_class_to_id_map,
                                        ce_class_to_evtype_map,
                                        evtype_to_batterysizekWh_map,
                                        evtype_to_whpermile_map,
                                        evsetypes_to_level_map ):
-    ce_class_dir = os.path.join( inputs_dir, "CE_class" )
+    ce_class_dir = os.path.join( cdm_inputs_dir, "CE_class" )
     for ce_class_name in ce_class_names_list:
         sub_ce_class_dir = os.path.join( ce_class_dir, ce_class_name )
         ## energy_vs_time.csv (Not used with agent-itineraries, so just put in bogus numbers)
@@ -690,7 +692,7 @@ def create_CE_class_inputs_json_files( inputs_dir,
 ######
 ######
 ######
-def create_CE_class_folders( inputs_dir ):
+def create_CE_class_folders( cdm_inputs_dir ):
     
     ## Read in inputs/combined_itineraries/itinerary_move_events_v2.csv
     ##  and then determine the different EV_types that are in there.
@@ -698,7 +700,7 @@ def create_CE_class_folders( inputs_dir ):
     ##  Then, we create the appropriate CE_classes folders.
     
     primary_MoveEv_df = pd.read_csv(
-        os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ),
+        os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ),
         header=0,             # row number to use as column names
         index_col = False,    # column to use as index
         sep=",",             # delimiter ("," is default)
@@ -718,13 +720,13 @@ def create_CE_class_folders( inputs_dir ):
     # Creating a different dataframe for each group (or CE_class)
     sub_MoveEv_dfs = {name: group for name, group in grouped}
     for ceclassname,sub_df in sub_MoveEv_dfs.items():
-        out_dir = os.path.join( inputs_dir, "itineraries", ceclassname )
+        out_dir = os.path.join( cdm_inputs_dir, "itineraries", ceclassname )
         os.makedirs(out_dir, exist_ok=True)
         out_file_full_path = os.path.join( out_dir, "itinerary_move_events_v2.csv" )
         sub_df.to_csv( out_file_full_path, index=False )
     
     primary_initialSOC_df = pd.read_csv(
-        os.path.join( inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ),
+        os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ),
         header=0,             # row number to use as column names
         index_col = False,    # column to use as index
         sep=",",             # delimiter ("," is default)
@@ -737,13 +739,13 @@ def create_CE_class_folders( inputs_dir ):
             primary_initialSOC_df["itinerary_name"].isin(itinerary_names)
         ]
     for ceclassname,sub_df in sub_initialSOC_dfs.items():
-        out_dir = os.path.join( inputs_dir, "itineraries", ceclassname )
+        out_dir = os.path.join( cdm_inputs_dir, "itineraries", ceclassname )
         os.makedirs(out_dir, exist_ok=True)
         out_file_full_path = os.path.join( out_dir, "itinerary_initial_socs_v2.csv" )
         sub_df.to_csv( out_file_full_path, index=False )
     
     primary_finalSOC_df = pd.read_csv(
-        os.path.join( inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ),
+        os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ),
         header=0,             # row number to use as column names
         index_col = False,    # column to use as index
         sep=",",             # delimiter ("," is default)
@@ -756,18 +758,18 @@ def create_CE_class_folders( inputs_dir ):
             primary_finalSOC_df["itinerary_name"].isin(itinerary_names)
         ]
     for ceclassname,sub_df in sub_finalSOC_dfs.items():
-        out_dir = os.path.join( inputs_dir, "itineraries", ceclassname )
+        out_dir = os.path.join( cdm_inputs_dir, "itineraries", ceclassname )
         os.makedirs(out_dir, exist_ok=True)
         out_file_full_path = os.path.join( out_dir, "itinerary_target_final_socs_v2.csv" )
         sub_df.to_csv( out_file_full_path, index=False )
     
     # Finish making the CE_class directories in the other places they are needed.
     for ceclassname in ce_class_names_list:
-        ##### os.makedirs(os.path.join( inputs_dir, "CBM", ceclassname ), exist_ok=True)
-        os.makedirs(os.path.join( inputs_dir, "CE_class", ceclassname ), exist_ok=True)
-        os.makedirs(os.path.join( inputs_dir, "itin_caches", ceclassname ), exist_ok=True)
+        ##### os.makedirs(os.path.join( cdm_inputs_dir, "CBM", ceclassname ), exist_ok=True)
+        os.makedirs(os.path.join( cdm_inputs_dir, "CE_class", ceclassname ), exist_ok=True)
+        os.makedirs(os.path.join( cdm_inputs_dir, "itin_caches", ceclassname ), exist_ok=True)
     ## Make one more CBM folder that we will use unless we use a unique one.
-    os.makedirs(os.path.join( inputs_dir, "CBM", "general_CBM" ), exist_ok=True)
+    os.makedirs(os.path.join( cdm_inputs_dir, "CBM", "general_CBM" ), exist_ok=True)
 
     return ce_class_names_list, ce_class_to_id_map, ce_class_to_evtype_map
 
@@ -834,20 +836,23 @@ st.text("Running an agent-based simulation with Caldera CDM to track individual 
         "battery capacity, energy levels, and available charging.")
 st.divider()
 with st.sidebar:
+    
+    ### FOR DEBUGGING vvvvv
+    st.divider()
+    st.text("Temp dir:   "+str(st.session_state.workspace_temp_dir))
+    st.divider()
+    ### FOR DEBUGGING ^^^^^
+    
     st.header("Input Upload and Parameter Set")
     st.caption("Upload required files and set parameters before running the simulation.")
 
-uf_inputs_dir = st.session_state.workspace_temp_dir / "cdm" / "inputs_uf"
-uf_inputs_dir.mkdir(parents=True, exist_ok=True)
-origformat_inputs_dir = st.session_state.workspace_temp_dir / "cdm" / "inputs_origformat"
-origformat_inputs_dir.mkdir(parents=True, exist_ok=True)
-inputs_dir = st.session_state.workspace_temp_dir / "cdm" / "inputs"
-inputs_dir.mkdir(parents=True, exist_ok=True)
-outputs_dir = st.session_state.workspace_temp_dir / "cdm" / "outputs"
-outputs_dir.mkdir(parents=True, exist_ok=True)
-charging_models_dir = inputs_dir / "charging_models"
+uf_inputs_dir = st.session_state.cdm_inputs_uf_dir
+simplecsv_inputs_dir = st.session_state.cdm_inputs_simplecsv_dir
+cdm_inputs_dir = st.session_state.cdm_inputs_dir
+cdm_outputs_dir = st.session_state.cdm_foricm_outputs_dir
+foricm_outputs_dir = st.session_state.cdm_foricm_outputs_dir
+charging_models_dir = cdm_inputs_dir / "charging_models"
 charging_models_dir.mkdir(parents=True, exist_ok=True)
-
 
 def choose_user_friendly_or_orig_format(mode: str):
     st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] = mode
@@ -950,28 +955,28 @@ with st.sidebar:
         )
         if( all_uf_files_uploaded ):
             
-            process_user_friendly_inputs_all_separate_files( uf_inputs_dir, origformat_inputs_dir, PATH_TO_DEFAULT_CHARGING_MODELS )
+            process_user_friendly_inputs_all_separate_files( uf_inputs_dir, simplecsv_inputs_dir, PATH_TO_DEFAULT_CHARGING_MODELS )
             
-            Path( os.path.join( inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
-            Path( os.path.join( inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
-            Path( os.path.join( inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
+            Path( os.path.join( cdm_inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
+            Path( os.path.join( cdm_inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
+            Path( os.path.join( cdm_inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
             
-            shutil.copy(os.path.join( origformat_inputs_dir, "EV_inputs.csv" ),
-                        os.path.join( inputs_dir, "charging_models", "EV_inputs.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "EVSE_inputs.csv" ),
-                        os.path.join( inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "station.csv" ),
-                        os.path.join( inputs_dir, "topology", "station.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "private_stations.csv" ),
-                        os.path.join( inputs_dir, "topology", "private_stations.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "SE.csv" ),
-                        os.path.join( inputs_dir, "topology", "SE.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_move_events_v2.csv" ),
-                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_initial_socs_v2.csv" ),
-                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
-                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "EV_inputs.csv" ),
+                                  os.path.join( cdm_inputs_dir, "charging_models", "EV_inputs.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "EVSE_inputs.csv" ),
+                                  os.path.join( cdm_inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "station.csv" ),
+                                  os.path.join( cdm_inputs_dir, "topology", "station.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "private_stations.csv" ),
+                                  os.path.join( cdm_inputs_dir, "topology", "private_stations.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "SE.csv" ),
+                                  os.path.join( cdm_inputs_dir, "topology", "SE.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_move_events_v2.csv" ),
+                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_initial_socs_v2.csv" ),
+                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
+                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
 
             st.session_state.pageCDM_session_state["upfile01"] = "EV_inputs.csv"
             st.session_state.pageCDM_session_state["upfile02"] = "EVSE_inputs.csv"
@@ -1005,29 +1010,29 @@ with st.sidebar:
         if( all_uf_combined_files_uploaded ):
             
             process_user_friendly_inputs_one_file_with_sheets( os.path.join( uf_inputs_dir, "cdm_agent_itins_sim_uf_inputs.xlsx" ),
-                                                               origformat_inputs_dir,
+                                                               simplecsv_inputs_dir,
                                                                PATH_TO_DEFAULT_CHARGING_MODELS )
             
-            Path( os.path.join( inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
-            Path( os.path.join( inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
-            Path( os.path.join( inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
+            Path( os.path.join( cdm_inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
+            Path( os.path.join( cdm_inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
+            Path( os.path.join( cdm_inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
             
-            shutil.copy(os.path.join( origformat_inputs_dir, "EV_inputs.csv" ),
-                        os.path.join( inputs_dir, "charging_models", "EV_inputs.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "EVSE_inputs.csv" ),
-                        os.path.join( inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "station.csv" ),
-                        os.path.join( inputs_dir, "topology", "station.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "private_stations.csv" ),
-                        os.path.join( inputs_dir, "topology", "private_stations.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "SE.csv" ),
-                        os.path.join( inputs_dir, "topology", "SE.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_move_events_v2.csv" ),
-                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_initial_socs_v2.csv" ),
-                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
-            shutil.copy(os.path.join( origformat_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
-                        os.path.join( inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "EV_inputs.csv" ),
+                                  os.path.join( cdm_inputs_dir, "charging_models", "EV_inputs.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "EVSE_inputs.csv" ),
+                                  os.path.join( cdm_inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "station.csv" ),
+                                  os.path.join( cdm_inputs_dir, "topology", "station.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "private_stations.csv" ),
+                                  os.path.join( cdm_inputs_dir, "topology", "private_stations.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "SE.csv" ),
+                                  os.path.join( cdm_inputs_dir, "topology", "SE.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_move_events_v2.csv" ),
+                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_initial_socs_v2.csv" ),
+                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
+            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
+                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
 
             st.session_state.pageCDM_session_state["upfile01"] = "EV_inputs.csv"
             st.session_state.pageCDM_session_state["upfile02"] = "EVSE_inputs.csv"
@@ -1045,7 +1050,7 @@ with st.sidebar:
         st.session_state.pageCDM_session_state["private_stations_file_name"] = ""
         
         file_to_upload = "EV_inputs.csv"
-        save_dir = os.path.join( inputs_dir, "charging_models" )
+        save_dir = os.path.join( cdm_inputs_dir, "charging_models" )
         success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
         if( success ):
             st.session_state.pageCDM_session_state["upfile01"] = file_to_upload
@@ -1053,7 +1058,7 @@ with st.sidebar:
         if( "upfile01" in st.session_state.pageCDM_session_state ):
         
             file_to_upload = "EVSE_inputs.csv"
-            save_dir = os.path.join( inputs_dir, "charging_models" )
+            save_dir = os.path.join( cdm_inputs_dir, "charging_models" )
             success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
             if( success ):
                 st.session_state.pageCDM_session_state["upfile02"] = file_to_upload
@@ -1061,7 +1066,7 @@ with st.sidebar:
             if( "upfile02" in st.session_state.pageCDM_session_state ):
             
                 file_to_upload = "station.csv"
-                save_dir = os.path.join( inputs_dir, "topology" )
+                save_dir = os.path.join( cdm_inputs_dir, "topology" )
                 success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
                 if( success ):
                     st.session_state.pageCDM_session_state["upfile03"] = file_to_upload
@@ -1069,7 +1074,7 @@ with st.sidebar:
                 if( "upfile03" in st.session_state.pageCDM_session_state ):
                 
                     file_to_upload = "SE.csv"
-                    save_dir = os.path.join( inputs_dir, "topology" )
+                    save_dir = os.path.join( cdm_inputs_dir, "topology" )
                     success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
                     if( success ):
                         st.session_state.pageCDM_session_state["upfile04"] = file_to_upload
@@ -1077,7 +1082,7 @@ with st.sidebar:
                     if( "upfile04" in st.session_state.pageCDM_session_state ):
                     
                         file_to_upload = "itinerary_move_events_v2.csv"
-                        save_dir = os.path.join( inputs_dir, "combined_itineraries" )
+                        save_dir = os.path.join( cdm_inputs_dir, "combined_itineraries" )
                         success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
                         if( success ):
                             st.session_state.pageCDM_session_state["upfile05"] = file_to_upload
@@ -1085,7 +1090,7 @@ with st.sidebar:
                         if( "upfile05" in st.session_state.pageCDM_session_state ):
                         
                             file_to_upload = "itinerary_initial_socs_v2.csv"
-                            save_dir = os.path.join( inputs_dir, "combined_itineraries" )
+                            save_dir = os.path.join( cdm_inputs_dir, "combined_itineraries" )
                             success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
                             if( success ):
                                 st.session_state.pageCDM_session_state["upfile06"] = file_to_upload
@@ -1093,7 +1098,7 @@ with st.sidebar:
                             if( "upfile06" in st.session_state.pageCDM_session_state ):
                                 
                                 file_to_upload = "itinerary_target_final_socs_v2.csv"
-                                save_dir = os.path.join( inputs_dir, "combined_itineraries" )
+                                save_dir = os.path.join( cdm_inputs_dir, "combined_itineraries" )
                                 success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
                                 if( success ):
                                     st.session_state.pageCDM_session_state["upfile07"] = file_to_upload
@@ -1118,14 +1123,14 @@ if( not all_files_uploaded ):
 
 ## Load stations and move events dataframes, for use below.
 stations_df = pd.read_csv(
-    os.path.join( inputs_dir, "topology", "station.csv" ),
+    os.path.join( cdm_inputs_dir, "topology", "station.csv" ),
     header=0,             # row number to use as column names
     index_col = False,    # column to use as index
     sep=",",             # delimiter ("," is default)
     keep_default_na = False
 )
 move_events_df = pd.read_csv(
-    os.path.join( inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ),
+    os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ),
     header=0,             # row number to use as column names
     index_col = False,    # column to use as index
     sep=",",             # delimiter ("," is default)
@@ -1210,11 +1215,11 @@ st.pydeck_chart(pdk.Deck(
 #############################################
 #############################################
 
-station_ids_array = load_station_ids_array( inputs_dir )
+station_ids_array = load_station_ids_array( cdm_inputs_dir )
 
 # Separate the Move events file (and associated soc files) into
 # each CE_class, and build the CE_class folders.
-ce_class_names_list, ce_class_to_id_map, ce_class_to_evtype_map = create_CE_class_folders( inputs_dir )
+ce_class_names_list, ce_class_to_id_map, ce_class_to_evtype_map = create_CE_class_folders( cdm_inputs_dir )
 
 
 
@@ -1378,19 +1383,19 @@ if "cdm_simulation_length_days_selection" not in st.session_state.pageCDM_sessio
 timestep_selection_sec = st.session_state.pageCDM_session_state["timestep_selection_sec"]
 
 # Load details about each EVSE_type
-evsetypes_to_level_map = load_EVSE_types_and_levels( inputs_dir )
+evsetypes_to_level_map = load_EVSE_types_and_levels( cdm_inputs_dir )
 
 # Load details about each EV_type
-evtype_to_batterysizekWh_map, evtype_to_whpermile_map = load_EV_types_and_data( inputs_dir )
+evtype_to_batterysizekWh_map, evtype_to_whpermile_map = load_EV_types_and_data( cdm_inputs_dir )
 
 # Generate the global.json
-create_global_json_file( inputs_dir, ce_class_names_list, timestep_selection_sec, evsetypes_to_level_map )
+create_global_json_file( cdm_inputs_dir, ce_class_names_list, timestep_selection_sec, evsetypes_to_level_map )
 
 # Generate the CBM files.
-create_CBM_files( inputs_dir )
+create_CBM_files( cdm_inputs_dir )
 
 # Generate the CE_class files
-create_CE_class_inputs_json_files( inputs_dir,
+create_CE_class_inputs_json_files( cdm_inputs_dir,
                                    ce_class_names_list,    #  ce_class_names_list,
                                    ce_class_to_id_map,     #  ce_class_to_id_map,
                                    ce_class_to_evtype_map, #  ce_class_to_evtype_map,
@@ -1400,10 +1405,10 @@ create_CE_class_inputs_json_files( inputs_dir,
                                 )
 
 # Generate the costs files
-create_costs_files( inputs_dir, evsetypes_to_level_map )
+create_costs_files( cdm_inputs_dir, evsetypes_to_level_map )
 
 # Generate the station usage files
-create_station_usage_files( inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map )
+create_station_usage_files( cdm_inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map )
 
 # # Show extracted file structure
 # st.subheader("Uploaded files")
@@ -1437,18 +1442,27 @@ if "ready_for_simulation" not in st.session_state.pageCDM_session_state:
 
 if( "simulation_completed" not in st.session_state.pageCDM_session_state or \
     st.session_state.pageCDM_session_state["simulation_completed"] == False ):
-    run_CDM_test_run( str(inputs_dir),
-                      str(outputs_dir),
+    run_CDM_test_run( str(cdm_inputs_dir),
+                      str(cdm_outputs_dir),
                       str(charging_models_dir),
                       str(st.session_state.maps_dir),
                       maps_osrm_name,
                       simulation_length_days,
                       st.session_state.pageCDM_session_state["private_stations_file_name"] )
 
+# Process output files to prepare for ICM.
+process_CDM_outputs_to_prepare_for_ICM( cdm_inputs_dir, cdm_outputs_dir, foricm_outputs_dir )
+
 # Loop over the new files in the outputs dir to add them to 
-# "st.session_state.pageCDM_session_state["user_working_files_set"].add(uploaded_file_path)"
-for fnam in os.listdir(outputs_dir):
-    full_path = os.path.join(outputs_dir, fnam)
+# st.session_state.pageCDM_session_state["user_working_files_set"]
+for fnam in os.listdir(cdm_outputs_dir):
+    full_path = os.path.join(cdm_outputs_dir, fnam)
+    st.session_state.pageCDM_session_state["user_working_files_set"].add(full_path)
+
+# Loop over the new files in the outputs dir to add them to 
+# st.session_state.pageCDM_session_state["user_working_files_set"]
+for fnam in os.listdir(foricm_outputs_dir):
+    full_path = os.path.join(foricm_outputs_dir, fnam)
     st.session_state.pageCDM_session_state["user_working_files_set"].add(full_path)
 
 with st.sidebar:
@@ -1471,7 +1485,7 @@ st.session_state.pageCDM_session_state["simulation_completed"] = True
 ##############################
 
 # Reading in a csv file to a dataframe.
-aedf = pd.read_csv( os.path.join( outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
+aedf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
 
 # Select a maximum number of items to plot.
 max_index = len(aedf)
@@ -1550,7 +1564,7 @@ st.plotly_chart(fig, width='stretch', height=fig_height)
 
 # Reading in a csv file to a dataframe.
 ## CE_class_id,CE_class_name,itinerary_name,time_sec,distance_miles,soc
-sochdf = pd.read_csv( os.path.join( outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
+sochdf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
 ## Collect each itinerary_name into it's own dataframe and make a list.
 each_itinerary_df_list = []
 set_of_all_CE_class_ids = set(sochdf["CE_class_id"].unique())

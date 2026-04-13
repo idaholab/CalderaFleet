@@ -88,6 +88,13 @@ st.title("Station Power Demand Profile and Energy Cost Analysis")
 st.text("Follow instructions in the sidebar on the left to begin.")
 main_status_placeholder = st.empty()
 with st.sidebar:
+    
+    ### FOR DEBUGGING vvvvv
+    st.divider()
+    st.text("Temp dir:   "+str(st.session_state.workspace_temp_dir))
+    st.divider()
+    ### FOR DEBUGGING ^^^^^
+    
     st.header("Input Upload")
     st.caption("Upload required files and validate before configuring strategies.")
     
@@ -140,18 +147,17 @@ with st.sidebar:
         st.header("Select ICM input files from User Files")
         
         ## The directories where the CDM outputs 
-        cdm_outputs_dir = st.session_state.cdm_outputs_dir
-        cdm_charging_models_dir = st.session_state.cdm_inputs_dir / "charging_models"
+        cdm_foricm_outputs_dir = st.session_state.cdm_foricm_outputs_dir
         
         ## --- helper function ---
         def generate_CE_ICM_list():
             full_path_ce_icm_options_set = set()
-            for check_in_dir in [icm_inputs_dir,cdm_outputs_dir]:
+            for check_in_dir in [icm_inputs_dir,cdm_foricm_outputs_dir]:
                 if os.path.exists(check_in_dir):
                     for fnam in os.listdir(check_in_dir):
                         full_path = os.path.join(check_in_dir, fnam)
                         if os.path.isfile(full_path):
-                            if( fnam[0:3] == "CE_" and fnam[-4:] == ".csv" ):
+                            if( fnam.startswith("Dwell_Events") and fnam[-4:] == ".csv" ):
                                 full_path_ce_icm_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
             full_path_ce_icm_options_list = list(full_path_ce_icm_options_set)
             full_path_ce_icm_options_list.sort()
@@ -159,12 +165,12 @@ with st.sidebar:
         ## --- helper function ---
         def generate_SE_ICM_list():
             full_path_se_icm_options_set = set()
-            for check_in_dir in [icm_inputs_dir,cdm_outputs_dir]:
+            for check_in_dir in [icm_inputs_dir,cdm_foricm_outputs_dir]:
                 if os.path.exists(check_in_dir):
                     for fnam in os.listdir(check_in_dir):
                         full_path = os.path.join(check_in_dir, fnam)
                         if os.path.isfile(full_path):
-                            if( fnam[0:3] == "SE_" and fnam[-4:] == ".csv" ):
+                            if( fnam.startswith("Station_Configuration") and fnam[-4:] == ".csv" ):
                                 full_path_se_icm_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
             full_path_se_icm_options_list = list(full_path_se_icm_options_set)
             full_path_se_icm_options_list.sort()
@@ -172,12 +178,12 @@ with st.sidebar:
         ## --- helper function ---
         def generate_EV_inputs_options_list():
             full_path_EVinputs_options_set = set()
-            for check_in_dir in [icm_inputs_dir,cdm_charging_models_dir]:
+            for check_in_dir in [icm_inputs_dir,cdm_foricm_outputs_dir]:
                 if os.path.exists(check_in_dir):
                     for fnam in os.listdir(check_in_dir):
                         full_path = os.path.join(check_in_dir, fnam)
                         if os.path.isfile(full_path):
-                            if( fnam == "EV_inputs.csv" ):
+                            if( fnam == "Electric_Vehicle_Types.csv" ):
                                 full_path_EVinputs_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
             full_path_EVinputs_options_list = list(full_path_EVinputs_options_set)
             full_path_EVinputs_options_list.sort()
@@ -185,12 +191,12 @@ with st.sidebar:
         ## --- helper function ---
         def generate_EVSE_inputs_options_list():
             full_path_EVSEinputs_options_set = set()
-            for check_in_dir in [icm_inputs_dir,cdm_charging_models_dir]:
+            for check_in_dir in [icm_inputs_dir,cdm_foricm_outputs_dir]:
                 if os.path.exists(check_in_dir):
                     for fnam in os.listdir(check_in_dir):
                         full_path = os.path.join(check_in_dir, fnam)
                         if os.path.isfile(full_path):
-                            if( fnam == "EVSE_inputs.csv" ):
+                            if( fnam == "Charger_Types.csv" ):
                                 full_path_EVSEinputs_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
             full_path_EVSEinputs_options_list = list(full_path_EVSEinputs_options_set)
             full_path_EVSEinputs_options_list.sort()
@@ -215,28 +221,28 @@ with st.sidebar:
         
         ## Making a selection box for the user to select the CE_ICM.csv from the CDM's outputs.
         src_CE_ICM_csv_SHORT_file_path = st.selectbox(
-            "Select a CE_*.csv file",
+            "Select a Dwell_Events.csv file",
             CE_ICM_options_SHORTNAME_list,
             index=0  # default index
         )
         
         ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
         src_SE_ICM_csv_SHORT_file_path = st.selectbox(
-            "Select a SE_*.csv file",
+            "Select a Station_Configuration.csv file",
             SE_ICM_options_SHORTNAME_list,
             index=0  # default index
         )
         
         ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
         src_EVinputs_csv_SHORT_file_path = st.selectbox(
-            "Select an EV_inputs.csv file",
+            "Select an Electric_Vehicle_Types.csv file",
             EV_inputs_options_SHORTNAME_list,
             index=0  # default index
         )
         
         ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
         src_EVSEinputs_csv_SHORT_file_path = st.selectbox(
-            "Select an EVSE_inputs.csv file",
+            "Select an Charger_Types.csv file",
             EVSE_inputs_options_SHORTNAME_list,
             index=0  # default index
         )
@@ -360,10 +366,10 @@ with st.sidebar:
 
 #############################################
 ### Determine the number of days of the   ###
-### simulation based on 'CE_ICM.csv'      ###
+### simulation based on dwell_events_data ###
 #############################################
-min_start_time_hrs = CE_data["start_time"].to_numpy().min()
-max_end_time_hrs = CE_data["end_time_prk"].to_numpy().max()
+min_start_time_hrs = dwell_events_data["dwell_start_time_hrs"].to_numpy().min()
+max_end_time_hrs = dwell_events_data["dwell_end_time_hrs"].to_numpy().max()
 approx_sim_n_days = int( numpy.ceil( (max_end_time_hrs - min_start_time_hrs)/24.0 ) )
 
 

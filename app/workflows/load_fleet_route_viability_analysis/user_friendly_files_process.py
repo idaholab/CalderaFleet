@@ -6,7 +6,9 @@ import pandas as pd
 import os
 import shutil
 from datetime import datetime, timedelta
-
+from app.ui_helpers import (
+    file_copy_with_checks,
+)
 
 
 
@@ -443,6 +445,82 @@ def process_user_friendly_inputs_one_file_with_sheets( path_to_input_xlsx_with_s
                                                          locations_df,
                                                          dwell_charging_df )
 
+
+
+def process_CDM_outputs_to_prepare_for_ICM( path_to_cdm_inputs,
+                                            path_to_cdm_outputs,
+                                            path_to_foricm_outputs ):
+    
+    ev_inputs_path = path_to_cdm_inputs / "charging_models" / "EV_inputs.csv"
+    evse_inputs_path = path_to_cdm_inputs / "charging_models" / "EVSE_inputs.csv"
+    CE_ICM_path = path_to_cdm_outputs / "CE_ICM.csv"
+    SE_ICM_path = path_to_cdm_outputs / "SE_ICM.csv"
+    
+    
+    #################################################################
+    ## Load 'CE_ICM.csv' to convert to 'Dwell_Events.csv' ##
+    #################################################################
+    cedf = pd.read_csv(
+        CE_ICM_path,
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
+    old_and_new_cols_names = dict({
+        "charge_event_id": "dwell_event_id",
+        "SE_id": "charger_id",
+        "pev_id": "electric_vehicle_id",
+        "pev_type": "electric_vehicle_type",
+        "start_time": "dwell_start_time_hrs",
+        "end_time_prk": "dwell_end_time_hrs",
+        "soc_i": "arrival_soc_ratio",
+        "soc_f": "departure_soc_ratio"
+    })
+    keep_cols_sedf = list(old_and_new_cols_names.keys())
+    cedf = cedf[keep_cols_sedf]
+    cedf = cedf.rename(columns=old_and_new_cols_names)
+    
+    
+    #################################################################
+    ## Load 'SE_ICM.csv' to convert to 'Station_Configuration.csv' ##
+    #################################################################
+    sedf = pd.read_csv(
+        SE_ICM_path,
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
+    old_and_new_cols_names = dict({
+        "SE_id": "charger_id",
+        "SE_type": "charger_type",
+        "node_id": "station_id"
+    })
+    keep_cols_sedf = list(old_and_new_cols_names.keys())
+    sedf = sedf[keep_cols_sedf]
+    sedf = sedf.rename(columns=old_and_new_cols_names)
+    
+    
+    
+    
+    ########################################################
+    ## Write the updated files to disk for ICM to read in ##
+    ########################################################
+    STATION_CONFIGURATION_FILENAME = "Station_Configuration.csv"
+    EV_TYPES_FILENAME = "Electric_Vehicle_Types.csv"
+    CHARGER_TYPES_FILENAME = "Charger_Types.csv"
+    DWELL_EVENTS_FILENAME = "Dwell_Events.csv"
+    updated_ev_inputs_path = path_to_foricm_outputs / EV_TYPES_FILENAME
+    updated_evse_inputs_path = path_to_foricm_outputs / CHARGER_TYPES_FILENAME
+    updated_CE_ICM_path = path_to_foricm_outputs / DWELL_EVENTS_FILENAME
+    updated_SE_ICM_path = path_to_foricm_outputs / STATION_CONFIGURATION_FILENAME
+    file_copy_with_checks( ev_inputs_path, updated_ev_inputs_path )
+    file_copy_with_checks( evse_inputs_path, updated_evse_inputs_path )
+    cedf.to_csv(updated_CE_ICM_path, index=False)
+    sedf.to_csv(updated_SE_ICM_path, index=False)
+    
+    
 
 
     

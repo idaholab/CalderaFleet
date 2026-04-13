@@ -65,8 +65,11 @@ def set_initial_global_variables_in_session_state():
         st.session_state.cdm_inputs_dir = st.session_state.workspace_temp_dir / "cdm" / "inputs"
         st.session_state.cdm_inputs_dir.mkdir(parents=True, exist_ok=True)
     if "cdm_outputs_dir" not in st.session_state:
-        st.session_state.cdm_outputs_dir = st.session_state.workspace_temp_dir / "cdm" / "outputs"
+        st.session_state.cdm_outputs_dir = st.session_state.workspace_temp_dir / "cdm" / "outputs_cdm"
         st.session_state.cdm_outputs_dir.mkdir(parents=True, exist_ok=True)
+    if "cdm_foricm_outputs_dir" not in st.session_state:
+        st.session_state.cdm_foricm_outputs_dir = st.session_state.workspace_temp_dir / "cdm" / "outputs_prepared_for_icm"
+        st.session_state.cdm_foricm_outputs_dir.mkdir(parents=True, exist_ok=True)
     if( "pageICM_session_state" not in st.session_state ):
         st.session_state.pageICM_session_state = dict()
     if( "pageCDM_session_state" not in st.session_state ):
