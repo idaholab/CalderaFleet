@@ -624,9 +624,27 @@ if run_simulation_clicked:
         for strategy in scenarios:
 
             if strategy != peak_shave_BES_str:
-                df = run_icm_sim(dwell_events_data, station_configuration_data, strategy, config, icm_inputs_dir, simulation_length_days)
+                df = run_icm_sim(
+                    dwell_events_data,
+                    station_configuration_data,
+                    ev_types_data,
+                    charger_types_data,
+                    strategy,
+                    config,
+                    icm_inputs_dir,
+                    simulation_length_days,
+                )
             else:
-                df = run_icm_sim(dwell_events_data, station_configuration_data, uncontrolled_str, config, icm_inputs_dir, simulation_length_days)
+                df = run_icm_sim(
+                    dwell_events_data,
+                    station_configuration_data,
+                    ev_types_data,
+                    charger_types_data,
+                    uncontrolled_str,
+                    config,
+                    icm_inputs_dir,
+                    simulation_length_days,
+                )
                 df[strategy] = run_bess_sim(df[uncontrolled_str], config)
                 df = df.drop(uncontrolled_str, axis = 1)
                 print(df)

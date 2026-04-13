@@ -14,6 +14,13 @@ PROJECT_ROOT = SCRIPT_DIR.parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "libs"))
 
 from Caldera_ICM import interface_to_SE_groups
+from Caldera_models import (
+    EVSE_characteristics,
+    EVSE_level,
+    EVSE_phase,
+    EV_characteristics,
+    battery_chemistry,
+)
 from Caldera_globals import *
 
 def get_L2_control_strategy_parameters(strategy, config) -> L2_control_strategy_parameters:
@@ -207,9 +214,64 @@ def df_to_SE_groups(df: pd.DataFrame) -> List[SE_group_configuration]:
 
     return [SE_group_configuration(gid, ses) for gid, ses in groups.items()]
 
+
+def df_to_EV_inventory(electric_vehicle_types_df: pd.DataFrame):
+
+    chemistry_map = {
+        "LTO": battery_chemistry.LTO,
+        "LMO": battery_chemistry.LMO,
+        "NMC": battery_chemistry.NMC,
+    }
+
+    return {
+        str(r.EV_type): EV_characteristics(
+            str(r.EV_type),
+            chemistry_map[str(r.battery_chemistry)],
+            float(r.usable_battery_size_kWh),
+            float(r.range_miles),
+            float(r["efficiency_Wh/Mile"]),
+            float(r.AC_charge_rate_kW),
+            bool(r.DCFC_capable),
+            float(r.max_c_rate),
+            float(r.pack_voltage_at_peak_power_V),
+        )
+        for _, r in electric_vehicle_types_df.iterrows()
+    }
+
+
+def df_to_EVSE_inventory(charger_types_df: pd.DataFrame):
+
+    level_map = {
+        "L1": EVSE_level.L1,
+        "L2": EVSE_level.L2,
+        "DCFC": EVSE_level.DCFC,
+    }
+    phase_map = {
+        "1": EVSE_phase.singlephase,
+        "one": EVSE_phase.singlephase,
+        "3": EVSE_phase.threephase,
+        "three": EVSE_phase.threephase,
+    }
+
+    return {
+        str(r.EVSE_type): EVSE_characteristics(
+            str(r.EVSE_type),
+            level_map[str(r.EVSE_level)],
+            phase_map[str(r.EVSE_phase_connection).lower()],
+            float(r["AC/DC_power_limit_kW"]),
+            float(r["AC/DC_voltage_limits_V"]),
+            float(r["AC/DC_current_limit_A"]),
+            float(r.standby_real_power_kW),
+            float(r.standby_reactive_power_kVAR),
+        )
+        for _, r in charger_types_df.iterrows()
+    }
+
 @st.cache_data
 def run_icm_sim(dwell_events_df,
                 station_configuration_df,
+                electric_vehicle_types_df,
+                charger_types_df,
                 strategy,
                 config,
                 icm_inputs_dir=Path(str(SCRIPT_DIR)),
@@ -217,6 +279,8 @@ def run_icm_sim(dwell_events_df,
 
     charge_events = df_to_charge_events(dwell_events_df, strategy)
     se_groups = df_to_SE_groups(station_configuration_df)
+    ev_inventory = df_to_EV_inventory(electric_vehicle_types_df)
+    evse_inventory = df_to_EVSE_inventory(charger_types_df)
 
     if False:
 
@@ -294,7 +358,7 @@ def run_icm_sim(dwell_events_df,
         ensure_pev_charge_needs_met
     )
 
-    icm = interface_to_SE_groups(str(icm_inputs_dir), icm_inputs)
+    icm = interface_to_SE_groups(ev_inventory, evse_inventory, icm_inputs)
     print("ICM initialized")
     
     icm.add_charge_events(charge_events)
