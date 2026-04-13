@@ -150,122 +150,43 @@ with st.sidebar:
         cdm_foricm_outputs_dir = st.session_state.cdm_foricm_outputs_dir
         
         ## --- helper function ---
-        def generate_CE_ICM_list():
+        def generate_XLSX_FILE_list():
             full_path_ce_icm_options_set = set()
             for check_in_dir in [icm_inputs_dir,cdm_foricm_outputs_dir]:
                 if os.path.exists(check_in_dir):
                     for fnam in os.listdir(check_in_dir):
                         full_path = os.path.join(check_in_dir, fnam)
                         if os.path.isfile(full_path):
-                            if( fnam.startswith("Dwell_Events") and fnam[-4:] == ".csv" ):
+                            if( fnam[-5:] == ".xlsx" ):
                                 full_path_ce_icm_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
             full_path_ce_icm_options_list = list(full_path_ce_icm_options_set)
             full_path_ce_icm_options_list.sort()
             return full_path_ce_icm_options_list
-        ## --- helper function ---
-        def generate_SE_ICM_list():
-            full_path_se_icm_options_set = set()
-            for check_in_dir in [icm_inputs_dir,cdm_foricm_outputs_dir]:
-                if os.path.exists(check_in_dir):
-                    for fnam in os.listdir(check_in_dir):
-                        full_path = os.path.join(check_in_dir, fnam)
-                        if os.path.isfile(full_path):
-                            if( fnam.startswith("Station_Configuration") and fnam[-4:] == ".csv" ):
-                                full_path_se_icm_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
-            full_path_se_icm_options_list = list(full_path_se_icm_options_set)
-            full_path_se_icm_options_list.sort()
-            return full_path_se_icm_options_list
-        ## --- helper function ---
-        def generate_EV_inputs_options_list():
-            full_path_EVinputs_options_set = set()
-            for check_in_dir in [icm_inputs_dir,cdm_foricm_outputs_dir]:
-                if os.path.exists(check_in_dir):
-                    for fnam in os.listdir(check_in_dir):
-                        full_path = os.path.join(check_in_dir, fnam)
-                        if os.path.isfile(full_path):
-                            if( fnam == "Electric_Vehicle_Types.csv" ):
-                                full_path_EVinputs_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
-            full_path_EVinputs_options_list = list(full_path_EVinputs_options_set)
-            full_path_EVinputs_options_list.sort()
-            return full_path_EVinputs_options_list
-        ## --- helper function ---
-        def generate_EVSE_inputs_options_list():
-            full_path_EVSEinputs_options_set = set()
-            for check_in_dir in [icm_inputs_dir,cdm_foricm_outputs_dir]:
-                if os.path.exists(check_in_dir):
-                    for fnam in os.listdir(check_in_dir):
-                        full_path = os.path.join(check_in_dir, fnam)
-                        if os.path.isfile(full_path):
-                            if( fnam == "Charger_Types.csv" ):
-                                full_path_EVSEinputs_options_set.add( ( full_path, full_path.removeprefix(str(st.session_state.workspace_temp_dir)) ) )
-            full_path_EVSEinputs_options_list = list(full_path_EVSEinputs_options_set)
-            full_path_EVSEinputs_options_list.sort()
-            return full_path_EVSEinputs_options_list
         
         # We initially get a list of pairs of [(full_path,short_name),..,..]
-        CE_ICM_options_PAIRS_list = generate_CE_ICM_list()
-        SE_ICM_options_PAIRS_list = generate_SE_ICM_list()
-        EV_inputs_options_PAIRS_list = generate_EV_inputs_options_list()
-        EVSE_inputs_options_PAIRS_list =generate_EVSE_inputs_options_list()
+        XLSX_options_PAIRS_list = generate_XLSX_FILE_list()
         
         # unpack the full path lists
-        CE_ICM_options_FULLPATH_list = [ x[0] for x in CE_ICM_options_PAIRS_list ]
-        SE_ICM_options_FULLPATH_list = [ x[0] for x in SE_ICM_options_PAIRS_list ]
-        EV_inputs_options_FULLPATH_list = [ x[0] for x in EV_inputs_options_PAIRS_list ]
-        EVSE_inputs_options_FULLPATH_list = [ x[0] for x in EVSE_inputs_options_PAIRS_list ]
+        XLSX_options_FULLPATH_list = [ x[0] for x in XLSX_options_PAIRS_list ]
+        
         # unpack the short name lists
-        CE_ICM_options_SHORTNAME_list = [ x[1] for x in CE_ICM_options_PAIRS_list ]
-        SE_ICM_options_SHORTNAME_list = [ x[1] for x in SE_ICM_options_PAIRS_list ]
-        EV_inputs_options_SHORTNAME_list = [ x[1] for x in EV_inputs_options_PAIRS_list ]
-        EVSE_inputs_options_SHORTNAME_list = [ x[1] for x in EVSE_inputs_options_PAIRS_list ]
+        XLSX_options_SHORTNAME_list = [ x[1] for x in XLSX_options_PAIRS_list ]
         
-        ## Making a selection box for the user to select the CE_ICM.csv from the CDM's outputs.
-        src_CE_ICM_csv_SHORT_file_path = st.selectbox(
-            "Select a Dwell_Events.csv file",
-            CE_ICM_options_SHORTNAME_list,
-            index=0  # default index
-        )
-        
-        ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
-        src_SE_ICM_csv_SHORT_file_path = st.selectbox(
-            "Select a Station_Configuration.csv file",
-            SE_ICM_options_SHORTNAME_list,
-            index=0  # default index
-        )
-        
-        ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
-        src_EVinputs_csv_SHORT_file_path = st.selectbox(
-            "Select an Electric_Vehicle_Types.csv file",
-            EV_inputs_options_SHORTNAME_list,
-            index=0  # default index
-        )
-        
-        ## Making a selection box for the user to select the SE_ICM.csv from the CDM's outputs.
-        src_EVSEinputs_csv_SHORT_file_path = st.selectbox(
-            "Select an Charger_Types.csv file",
-            EVSE_inputs_options_SHORTNAME_list,
+        ## Making a selection box for the user to select the .xlsx file.
+        src_XLSX_SHORT_file_path = st.selectbox(
+            "Select a .xlsx file containing the inputs.",
+            XLSX_options_SHORTNAME_list,
             index=0  # default index
         )
         
         ## Get the full path from the short name.
-        if( len(CE_ICM_options_FULLPATH_list) > 0 and \
-            len(SE_ICM_options_FULLPATH_list) > 0 and \
-            len(EV_inputs_options_FULLPATH_list) > 0 and \
-            len(EVSE_inputs_options_FULLPATH_list) > 0 ):
-            src_CE_ICM_csv_file_path = CE_ICM_options_FULLPATH_list[ CE_ICM_options_SHORTNAME_list.index(src_CE_ICM_csv_SHORT_file_path) ]
-            src_SE_ICM_csv_file_path = SE_ICM_options_FULLPATH_list[ SE_ICM_options_SHORTNAME_list.index(src_SE_ICM_csv_SHORT_file_path) ]
-            src_EVinputs_csv_file_path = EV_inputs_options_FULLPATH_list[ EV_inputs_options_SHORTNAME_list.index(src_EVinputs_csv_SHORT_file_path) ]
-            src_EVSEinputs_csv_file_path = EVSE_inputs_options_FULLPATH_list[ EVSE_inputs_options_SHORTNAME_list.index(src_EVSEinputs_csv_SHORT_file_path) ]
+        if( len(XLSX_options_FULLPATH_list) > 0 ):
+            src_XLSX_file_path = XLSX_options_FULLPATH_list[ XLSX_options_SHORTNAME_list.index(src_XLSX_SHORT_file_path) ]
         else:
-            src_CE_ICM_csv_file_path = None
-            src_SE_ICM_csv_file_path = None
-            src_EVinputs_csv_file_path = None
-            src_EVSEinputs_csv_file_path = None
+            src_XLSX_file_path = None
+            
         
-        if( src_CE_ICM_csv_file_path == None or \
-            src_SE_ICM_csv_file_path == None or \
-            src_EVinputs_csv_file_path == None or \
-            src_EVSEinputs_csv_file_path == None ):
+        if( src_XLSX_file_path == None ):
             st.text("No files to select.")
             def select_go_back():
                 st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = "SELECT_ICM_UPLOAD_SOURCE_START"
@@ -273,59 +194,48 @@ with st.sidebar:
                 st.rerun()
             st.stop()
         
-        dst_SE_ICM_csv_file_path = os.path.join( icm_inputs_dir, Path(src_SE_ICM_csv_file_path).name )
-        dst_CE_ICM_csv_file_path = os.path.join( icm_inputs_dir, Path(src_CE_ICM_csv_file_path).name )
-        dst_EVinputs_csv_file_path = os.path.join( icm_inputs_dir, Path(src_EVinputs_csv_file_path).name )
-        dst_EVSEinputs_csv_file_path = os.path.join( icm_inputs_dir, Path(src_EVSEinputs_csv_file_path).name )
+        dst_XLSX_SHORT_file_path = os.path.join( icm_inputs_dir, Path(src_XLSX_file_path).name )
         
         ## The button to acknowledge selection.
         def select_icm_input_files_choose():
-            file_copy_with_checks(src_CE_ICM_csv_file_path, dst_CE_ICM_csv_file_path)
-            file_copy_with_checks(src_SE_ICM_csv_file_path, dst_SE_ICM_csv_file_path)
-            file_copy_with_checks(src_EVinputs_csv_file_path, dst_EVinputs_csv_file_path)
-            file_copy_with_checks(src_EVSEinputs_csv_file_path, dst_EVSEinputs_csv_file_path)
-            st.session_state.pageICM_session_state["icm_input_CE_ICM_file_path"] = Path(dst_CE_ICM_csv_file_path)
-            st.session_state.pageICM_session_state["icm_input_SE_ICM_file_path"] = Path(dst_SE_ICM_csv_file_path)
-            st.session_state.pageICM_session_state["icm_input_EVinputs_file_path"] = Path(dst_EVinputs_csv_file_path)
-            st.session_state.pageICM_session_state["icm_input_EVSEinputs_file_path"] = Path(dst_EVSEinputs_csv_file_path)
+            file_copy_with_checks(src_XLSX_file_path, dst_XLSX_SHORT_file_path)
+            st.session_state.pageICM_session_state["icm_input_XLSX_file_path"] = Path(dst_XLSX_SHORT_file_path)
         if( st.button("Select ICM input files", on_click=select_icm_input_files_choose) ):
             pass
         
-        if( "icm_input_SE_ICM_file_path" in st.session_state.pageICM_session_state and \
-            "icm_input_CE_ICM_file_path" in st.session_state.pageICM_session_state and \
-            "icm_input_EVinputs_file_path" in st.session_state.pageICM_session_state and \
-            "icm_input_EVSEinputs_file_path" in st.session_state.pageICM_session_state ):
+        if( "icm_input_XLSX_file_path" in st.session_state.pageICM_session_state ):
+            workbook_filename = st.session_state.pageICM_session_state["icm_input_XLSX_file_path"]
+            workbook = pd.ExcelFile(workbook_filename)
+            sheets = {sheet_name: workbook.parse(sheet_name) for sheet_name in workbook.sheet_names}
+            workbook_sheet_names = workbook.sheet_names
+            workbook_sheets = sheets
+            workbook_data = dict({
+                "filename": workbook_filename,
+                "sheet_names": workbook_sheet_names,
+                "sheets": workbook_sheets
+            })
+            st.session_state.pageICM_session_state["icm_input_workbook"] = workbook_data
             
-            dwell_events_uploaded_path = st.session_state.pageICM_session_state["icm_input_CE_ICM_file_path"]
-            station_configuration_uploaded_path = st.session_state.pageICM_session_state["icm_input_SE_ICM_file_path"]
-            electric_vehicle_types_uploaded_path = st.session_state.pageICM_session_state["icm_input_EVinputs_file_path"]
-            charger_types_uploaded_path = st.session_state.pageICM_session_state["icm_input_EVSEinputs_file_path"]
         else:
             st.stop()
         
 
     data_load_state = st.text("Validating Data")
     try:
-        if st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "UPLOAD":
-            workbook_data = st.session_state.pageICM_session_state["icm_input_workbook"]
-            workbook_sheet_names = workbook_data["sheet_names"]
-            workbook_sheets = workbook_data["sheets"]
-            validate_icm_workbook_sheet_names(workbook_sheet_names)
+        workbook_data = st.session_state.pageICM_session_state["icm_input_workbook"]
+        workbook_sheet_names = workbook_data["sheet_names"]
+        workbook_sheets = workbook_data["sheets"]
+        validate_icm_workbook_sheet_names(workbook_sheet_names)
 
-            ev_types_data = workbook_sheets["Electric_Vehicle_Types"]
-            charger_types_data = workbook_sheets["Charger_Types"]
-            station_configuration_data = workbook_sheets["Station_Configuration"]
-            dwell_events_data = workbook_sheets["Dwell_Events"]
+        ev_types_data = workbook_sheets["Electric_Vehicle_Types"]
+        charger_types_data = workbook_sheets["Charger_Types"]
+        station_configuration_data = workbook_sheets["Station_Configuration"]
+        dwell_events_data = workbook_sheets["Dwell_Events"]
 
-            electric_vehicle_types_uploaded_path = Path("Electric_Vehicle_Types.csv")
-            charger_types_uploaded_path = Path("Charger_Types.csv")
-            station_configuration_uploaded_path = Path("Station_Configuration.csv")
-            dwell_events_uploaded_path = Path("Dwell_Events.csv")
-        else:
-            dwell_events_data = load_csv(dwell_events_uploaded_path)
-            station_configuration_data = load_csv(station_configuration_uploaded_path)
-            ev_types_data = load_csv(electric_vehicle_types_uploaded_path)
-            charger_types_data = load_csv(charger_types_uploaded_path)
+        electric_vehicle_types_uploaded_path = Path("Electric_Vehicle_Types.csv")
+        charger_types_uploaded_path = Path("Charger_Types.csv")
+        station_configuration_uploaded_path = Path("Station_Configuration.csv")
+        dwell_events_uploaded_path = Path("Dwell_Events.csv")
         
         ev_types_data = validate_ev_types_dataframe(
             ev_types_data,

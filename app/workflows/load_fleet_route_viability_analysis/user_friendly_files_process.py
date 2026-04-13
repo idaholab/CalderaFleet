@@ -456,6 +456,27 @@ def process_CDM_outputs_to_prepare_for_ICM( path_to_cdm_inputs,
     CE_ICM_path = path_to_cdm_outputs / "CE_ICM.csv"
     SE_ICM_path = path_to_cdm_outputs / "SE_ICM.csv"
     
+    #####################################################################
+    ## Load 'EV_inputs.csv' to convert to 'Electric_Vehicle_Types.csv' ##
+    #####################################################################
+    evdf = pd.read_csv(
+        ev_inputs_path,
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
+
+    ##############################################################
+    ## Load 'EVSE_inputs.csv' to convert to 'Charger_Types.csv' ##
+    ##############################################################
+    evsedf = pd.read_csv(
+        evse_inputs_path,
+        header=0,             # row number to use as column names
+        index_col = False,    # column to use as index
+        sep=",",             # delimiter ("," is default)
+        keep_default_na = False
+    )
     
     #################################################################
     ## Load 'CE_ICM.csv' to convert to 'Dwell_Events.csv' ##
@@ -481,7 +502,6 @@ def process_CDM_outputs_to_prepare_for_ICM( path_to_cdm_inputs,
     cedf = cedf[keep_cols_sedf]
     cedf = cedf.rename(columns=old_and_new_cols_names)
     
-    
     #################################################################
     ## Load 'SE_ICM.csv' to convert to 'Station_Configuration.csv' ##
     #################################################################
@@ -501,24 +521,27 @@ def process_CDM_outputs_to_prepare_for_ICM( path_to_cdm_inputs,
     sedf = sedf[keep_cols_sedf]
     sedf = sedf.rename(columns=old_and_new_cols_names)
     
+    ###############################################################
+    ## Write the dataframes to a .xlsx file with multiple sheets ##
+    ###############################################################
+    XLSX_OUTPUTS_FOR_ICM = "icm_input_workbook.xlsx"
+    updated_XLSX_path = path_to_foricm_outputs / XLSX_OUTPUTS_FOR_ICM
+    dfs = {
+        "Electric_Vehicle_Types": evdf,
+        "Charger_Types": evsedf,
+        "Station_Configuration": sedf,
+        "Dwell_Events": cedf
+    }
+    dfs_keys_ordered = [
+        "Electric_Vehicle_Types",
+        "Charger_Types",
+        "Station_Configuration",
+        "Dwell_Events"
+    ]
+    with pd.ExcelWriter(updated_XLSX_path) as writer:
+        for name in dfs_keys_ordered:
+            dfs[name].to_excel(writer, sheet_name=name, index=False)
     
-    
-    
-    ########################################################
-    ## Write the updated files to disk for ICM to read in ##
-    ########################################################
-    STATION_CONFIGURATION_FILENAME = "Station_Configuration.csv"
-    EV_TYPES_FILENAME = "Electric_Vehicle_Types.csv"
-    CHARGER_TYPES_FILENAME = "Charger_Types.csv"
-    DWELL_EVENTS_FILENAME = "Dwell_Events.csv"
-    updated_ev_inputs_path = path_to_foricm_outputs / EV_TYPES_FILENAME
-    updated_evse_inputs_path = path_to_foricm_outputs / CHARGER_TYPES_FILENAME
-    updated_CE_ICM_path = path_to_foricm_outputs / DWELL_EVENTS_FILENAME
-    updated_SE_ICM_path = path_to_foricm_outputs / STATION_CONFIGURATION_FILENAME
-    file_copy_with_checks( ev_inputs_path, updated_ev_inputs_path )
-    file_copy_with_checks( evse_inputs_path, updated_evse_inputs_path )
-    cedf.to_csv(updated_CE_ICM_path, index=False)
-    sedf.to_csv(updated_SE_ICM_path, index=False)
     
     
 

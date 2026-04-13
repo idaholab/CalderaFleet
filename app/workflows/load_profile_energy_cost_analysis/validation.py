@@ -8,7 +8,11 @@ import pandas as pd
 
 # Add workflow input validators here as more file checks are introduced.
 EXPECTED_STATION_CONFIGURATION_FILENAME = "Station_Configuration.csv"
-REQUIRED_STATION_CONFIGURATION_COLUMNS = ("charger_id", "charger_type", "station_id")
+REQUIRED_STATION_CONFIGURATION_COLUMNS = (
+    "charger_id",
+    "charger_type",
+    "station_id"
+)
 EXPECTED_EV_TYPES_FILENAME = "Electric_Vehicle_Types.csv"
 REQUIRED_EV_TYPES_COLUMNS = (
     "EV_type",
