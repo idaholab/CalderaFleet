@@ -849,7 +849,7 @@ with st.sidebar:
 uf_inputs_dir = st.session_state.cdm_inputs_uf_dir
 simplecsv_inputs_dir = st.session_state.cdm_inputs_simplecsv_dir
 cdm_inputs_dir = st.session_state.cdm_inputs_dir
-cdm_outputs_dir = st.session_state.cdm_foricm_outputs_dir
+cdm_outputs_dir = st.session_state.cdm_outputs_dir
 foricm_outputs_dir = st.session_state.cdm_foricm_outputs_dir
 charging_models_dir = cdm_inputs_dir / "charging_models"
 charging_models_dir.mkdir(parents=True, exist_ok=True)

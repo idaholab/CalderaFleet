@@ -25,7 +25,8 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
                                   trips_df,
                                   vehicle_types_df,
                                   locations_df,
-                                  dwell_charging_df ):
+                                  dwell_charging_df,
+                                  midroute_charging_df = None ):
 
     ##### Output the following files:
     #  
@@ -187,6 +188,14 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
     SE_csv_file_data = dict()
     for coltitle in SE_csv_file_col_titles:
         SE_csv_file_data[coltitle] = []
+    
+    # Used for disambiguating public and private stations at the same location.
+    private_destination_station_ids_set = set()
+    station_id_to_other_station_id_at_almost_same_location_if_needed = dict()
+    
+    ###############################################################
+    ## First, loop over the rows in the dwell charging dataframe ##
+    ###############################################################
     for i in range(0,len(dwell_charging_df)):
         row = dwell_charging_df.iloc[[i]]
         number_of_ports = row["number_of_ports"].item()
@@ -211,6 +220,11 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
                                                                                 ##       the 'maximize-plugin-time' option.
                                                                                 ##       (maximizing the time plugged-in during the dwell
                                                                                 ##        period so that SCM strategies can be employed)
+
+            # Make sure this station_id is marked as private
+            # so we can know that later in this algorithm.
+            private_destination_station_ids_set.add( station_id )
+            
             ## Append the ports at this station. (if the station
             ##   already existed, then we are adding more ports).
             for jj in range(0,number_of_ports):
@@ -219,6 +233,61 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
                 SE_csv_file_data["SE_type"].append( EVSE_type )
                 SE_csv_file_data["station_id"].append( station_id )
                 SE_id_counter += 1
+
+    ##########################################################################
+    ## Second, loop over the rows in the PUBLIC midroute charging dataframe ##
+    ##########################################################################
+    if( midroute_charging_df is not None ):
+        for i in range(0,len(midroute_charging_df)):
+            row = midroute_charging_df.iloc[[i]]
+            number_of_ports = row["number_of_ports"].item()
+            # Only create the station if there are more than zero ports.
+            if( number_of_ports > 0 ):
+                EVSE_type = row["EVSE_type"].item()
+                location_id = row["location_id"].item()
+                if( location_id in location_id_to_station_id_map and location_id_to_station_id_map[location_id] != None ):
+                    pre_existing_station_id = location_id_to_station_id_map[location_id]
+                    if( pre_existing_station_id in private_destination_station_ids_set ):
+                        # The pre-existing station id at this location is already a private station so we
+                        # need to create a new station_id at a slightly-perturbed lon,lat. 
+                        if( pre_existing_station_id in station_id_to_other_station_id_at_almost_same_location_if_needed ):
+                            station_id = station_id_to_other_station_id_at_almost_same_location_if_needed[ pre_existing_station_id ]
+                        else:
+                            ## Make a new station_id that is at the same location (because this one is private and not public)
+                            ## and we need to slightly perturb the lon,lat so it's a different location down in CDM.
+                            station_id = station_id_counter
+                            station_id_counter += 1
+                            station_id_to_other_station_id_at_almost_same_location_if_needed[ pre_existing_station_id ] = station_id
+                            station_data["station_id"].append( station_id )
+                            
+                            purturb_lonlat_amount = 0.000412  ## About 150 feet in longitude-direction-distance.
+                            station_data["lat"].append( location_id_to_latitude_map[location_id] + purturb_lonlat_amount )
+                            station_data["long"].append( location_id_to_longitude_map[location_id] + purturb_lonlat_amount )
+                    
+                    else:
+                        # It's already a public station so we can use it.
+                        station_id = pre_existing_station_id
+                else:
+                    ## Create completely new station id.
+                    station_id = station_id_counter
+                    station_id_counter += 1
+                    
+                    station_id_to_location_id_map[station_id] = location_id
+                    location_id_to_station_id_map[location_id] = station_id
+                    station_data["station_id"].append( station_id )
+                    station_data["lat"].append( location_id_to_latitude_map[location_id] )
+                    station_data["long"].append( location_id_to_longitude_map[location_id] )
+                    
+                    ## NOTE: This isn't a private station so we don't add it to 'private_station_data'.
+                    
+                ## Append the ports at this station. (if the station
+                ##   already existed, then we are adding more ports).
+                for jj in range(0,number_of_ports):
+                    se_id = SE_id_counter
+                    SE_csv_file_data["SE_id"].append( se_id )
+                    SE_csv_file_data["SE_type"].append( EVSE_type )
+                    SE_csv_file_data["station_id"].append( station_id )
+                    SE_id_counter += 1
 
     # If there are no stations, then add one in the middle of the Atlantic Ocean.
     # (there should always be at least one station for CDM to run)
@@ -440,13 +509,18 @@ def process_user_friendly_inputs_one_file_with_sheets( path_to_input_xlsx_with_s
     vehicle_types_df = sheets["vehicle_types"]
     locations_df = sheets["locations"]
     dwell_charging_df = sheets["dwell_charging"]
+    if( "midroute_charging" in sheets ):
+        midroute_charging_df = sheets["midroute_charging"]
+    else:
+        midroute_charging_df = None
     process_user_friendly_inputs_from_pandas_dataframes( output_dir,
                                                          path_to_default_charging_models,
                                                          vehicles_df,
                                                          trips_df,
                                                          vehicle_types_df,
                                                          locations_df,
-                                                         dwell_charging_df )
+                                                         dwell_charging_df,
+                                                         midroute_charging_df )
 
 
 
