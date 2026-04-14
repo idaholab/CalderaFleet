@@ -121,8 +121,8 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
         "pack_voltage_at_peak_power_V"
     ]
     evinputs_data = dict()
-    for n in evinputs_col_titles:
-        evinputs_data[n] = []
+    for coltitle in evinputs_col_titles:
+        evinputs_data[coltitle] = []
     for i in range(0,len(vehicle_types_df)):
         row = vehicle_types_df.iloc[[i]]
         EV_type = row["vehicle_type"].item()
@@ -169,15 +169,15 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
         "long"
     ]
     station_data = dict()
-    for n in station_col_titles:
-        station_data[n] = []
+    for coltitle in station_col_titles:
+        station_data[coltitle] = []
     private_station_col_titles = [
         "station_id",
         "maximize_plugin_time"
     ]
     private_station_data = dict()
-    for n in private_station_col_titles:
-        private_station_data[n] = []
+    for coltitle in private_station_col_titles:
+        private_station_data[coltitle] = []
 
     SE_csv_file_col_titles = [
         "SE_id",
@@ -185,31 +185,34 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
         "station_id"
     ]
     SE_csv_file_data = dict()
-    for n in SE_csv_file_col_titles:
-        SE_csv_file_data[n] = []
+    for coltitle in SE_csv_file_col_titles:
+        SE_csv_file_data[coltitle] = []
     for i in range(0,len(dwell_charging_df)):
         row = dwell_charging_df.iloc[[i]]
-        location_id = row["location_id"].item()
-        station_id = station_id_counter
-        EVSE_type = row["EVSE_type"].item()
         number_of_ports = row["number_of_ports"].item()
-        
         # Only create the station if there are more than zero ports.
         if( number_of_ports > 0 ):
-            
-            # Finish these maps.
-            station_id_to_location_id_map[station_id] = location_id
-            location_id_to_station_id_map[location_id] = station_id
-            station_id_counter += 1
-            
-            station_data["station_id"].append( station_id )
-            station_data["lat"].append( location_id_to_latitude_map[location_id] )
-            station_data["long"].append( location_id_to_longitude_map[location_id] )
-            
-            private_station_data["station_id"].append( station_id )
-            private_station_data["maximize_plugin_time"].append( "true" )   ## <---- For now, we always assume maximize-plugin-time
-                                                                            ##       (maximizing the time plugged-in during the dwell
-                                                                            ##        period so that SCM strategies can be employed)
+            EVSE_type = row["EVSE_type"].item()
+            location_id = row["location_id"].item()
+            if( location_id in location_id_to_station_id_map and location_id_to_station_id_map[location_id] != None ):
+                station_id = location_id_to_station_id_map[location_id]
+            else:
+                station_id = station_id_counter
+                station_id_counter += 1
+                
+                station_id_to_location_id_map[station_id] = location_id
+                location_id_to_station_id_map[location_id] = station_id
+                station_data["station_id"].append( station_id )
+                station_data["lat"].append( location_id_to_latitude_map[location_id] )
+                station_data["long"].append( location_id_to_longitude_map[location_id] )
+                
+                private_station_data["station_id"].append( station_id )
+                private_station_data["maximize_plugin_time"].append( "true" )   ## <---- For destination/dwell locations we always turn on
+                                                                                ##       the 'maximize-plugin-time' option.
+                                                                                ##       (maximizing the time plugged-in during the dwell
+                                                                                ##        period so that SCM strategies can be employed)
+            ## Append the ports at this station. (if the station
+            ##   already existed, then we are adding more ports).
             for jj in range(0,number_of_ports):
                 se_id = SE_id_counter
                 SE_csv_file_data["SE_id"].append( se_id )
@@ -294,22 +297,22 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
         "end_lat"
     ]
     move_events_data = dict()
-    for n in move_events_col_titles:
-        move_events_data[n] = []
+    for coltitle in move_events_col_titles:
+        move_events_data[coltitle] = []
     initial_socs_col_titles = [
         "itinerary_name",
         "start_soc"
     ]
     initial_socs_data = dict()
-    for n in initial_socs_col_titles:
-        initial_socs_data[n] = []
+    for coltitle in initial_socs_col_titles:
+        initial_socs_data[coltitle] = []
     target_final_socs_col_titles = [
         "itinerary_name",
         "end_soc"
     ]
     target_final_socs_data = dict()
-    for n in target_final_socs_col_titles:
-        target_final_socs_data[n] = []
+    for coltitle in target_final_socs_col_titles:
+        target_final_socs_data[coltitle] = []
 
     # --- helper function ---
     def first_monday_morning_before(dt):
