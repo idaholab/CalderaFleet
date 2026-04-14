@@ -334,10 +334,12 @@ def create_costs_files( cdm_inputs_dir, evsetypes_to_level_map ):
         cost_of_time_when_driving_usd_per_min = 1.00
         cost_of_wear_and_tear_usd_per_mile = 0.05
         cost_of_extra_inconvenience_usd_per_min = 0.25
-        LB__cost_per_min_usd = 0.05
+        LB__cost_per_min_usd = 0.05 + 25.00 ### <--- Adding extra cost-per-minute to incentivize departing 
+                                            ###      public chargers as soon as sufficient charge is reached.
         LB__cost_per_kWh_usd = 0.10
         LB__connection_cost_usd = 0.00
-        UB__cost_per_min_usd = 1.00
+        UB__cost_per_min_usd = 1.00 + 25.00 ### <--- Adding extra cost-per-minute to incentivize departing 
+                                            ###      public chargers as soon as sufficient charge is reached.
         UB__cost_per_kWh_usd = 2.00
         UB__connection_cost_usd = 5.00
         additional_fixed_cost_usd = 1.0
@@ -762,6 +764,12 @@ def create_CE_class_folders( cdm_inputs_dir ):
         os.makedirs(out_dir, exist_ok=True)
         out_file_full_path = os.path.join( out_dir, "itinerary_target_final_socs_v2.csv" )
         sub_df.to_csv( out_file_full_path, index=False )
+    
+    # Remove caches directory if it exists, so that any old cache files are cleared
+    # in case the inputs are different now.
+    caches_dir = os.path.join( cdm_inputs_dir, "itin_caches" )
+    if os.path.exists(caches_dir):
+        shutil.rmtree(caches_dir)
     
     # Finish making the CE_class directories in the other places they are needed.
     for ceclassname in ce_class_names_list:
