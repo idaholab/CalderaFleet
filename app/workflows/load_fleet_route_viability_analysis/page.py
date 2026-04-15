@@ -1157,6 +1157,30 @@ approx_sim_n_days = int( numpy.ceil( (max_end_time_sec - min_start_time_sec)/(24
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+###################################
+###################################
+###################################
+##       Inputs Summary          ##
+###################################
+###################################
+###################################
+
+st.title("Inputs Summary")
+
 #############################################
 ### Collect all the lon,lat pairs of all  ###
 ### the move-events and then plot them. #####
@@ -1228,6 +1252,19 @@ station_ids_array = load_station_ids_array( cdm_inputs_dir )
 # Separate the Move events file (and associated soc files) into
 # each CE_class, and build the CE_class folders.
 ce_class_names_list, ce_class_to_id_map, ce_class_to_evtype_map = create_CE_class_folders( cdm_inputs_dir )
+
+#############################################
+#############################################
+#############################################
+
+####
+## Display some information about uploaded data
+## and allow the user to adjust it if they want.
+####
+
+# TODO:  Vehicle Types Specifications
+# TODO:  Stations and the EV-types at each station.
+# TODO:  Etc. And how does the user edit it?
 
 
 
@@ -1491,6 +1528,8 @@ st.session_state.pageCDM_session_state["simulation_completed"] = True
 ##############################
 ##############################
 ##############################
+
+st.title("Results")
 
 # Reading in a csv file to a dataframe.
 aedf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
