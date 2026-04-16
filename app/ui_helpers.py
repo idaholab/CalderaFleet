@@ -210,6 +210,32 @@ def show_optional_dataframe(
         st.write(df)
 
 
+def render_station_selector(
+    station_configuration_data: pd.DataFrame,
+    page_session_state: dict,
+    session_key: str = "selected_station_id",
+) -> tuple[list[int], int]:
+    unique_station_ids = sorted(station_configuration_data["station_id"].unique().tolist())
+    if not unique_station_ids:
+        raise ValueError("Station configuration data must contain at least one station_id.")
+
+    selected_station_id = unique_station_ids[0]
+    previous_station_id = page_session_state.get(session_key)
+    if previous_station_id in unique_station_ids:
+        selected_station_id = previous_station_id
+
+    st.subheader("Select Station")
+    selected_station_id = st.selectbox(
+        "Station ID",
+        options=unique_station_ids,
+        index=unique_station_ids.index(selected_station_id),
+        help="Station IDs are loaded from the validated Station_Configuration sheet.",
+    )
+    page_session_state[session_key] = selected_station_id
+
+    return unique_station_ids, selected_station_id
+
+
 ######
 ######
 ######

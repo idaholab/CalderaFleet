@@ -23,6 +23,10 @@ from Caldera_models import (
 )
 from Caldera_globals import *
 
+
+def station_id_to_grid_node_id(station_id) -> str:
+    return f"station_{int(station_id)}"
+
 def get_L2_control_strategy_parameters(strategy, config) -> L2_control_strategy_parameters:
     
     random_seed = 100
@@ -209,7 +213,15 @@ def df_to_SE_groups(df: pd.DataFrame) -> List[SE_group_configuration]:
 
     groups = defaultdict(list)
     for r in df.itertuples(index=False):
-        se = SE_configuration(1, int(r.charger_id), str(r.charger_type), 0.0, 0.0, "1", "U")
+        se = SE_configuration(
+            r.station_id,
+            int(r.charger_id),
+            str(r.charger_type),
+            0.0,
+            0.0,
+            station_id_to_grid_node_id(r.station_id),
+            "U",
+        )
         groups[se.SE_group_id].append(se)
 
     return [SE_group_configuration(gid, ses) for gid, ses in groups.items()]
@@ -338,8 +350,10 @@ def run_icm_sim(dwell_events_df,
     end_unix_time_sec = simulation_length_days*24*3600
     timestep_sec = 60
 
-    pu_Vrms = {}
-    pu_Vrms["1"] = 1.0
+    station_ids = sorted(station_configuration_df["station_id"].astype(int).unique().tolist())
+    grid_node_ids = [station_id_to_grid_node_id(station_id) for station_id in station_ids]
+
+    pu_Vrms = {grid_node_id: 1.0 for grid_node_id in grid_node_ids}
     
     PQ_vals = {}
 
@@ -370,11 +384,11 @@ def run_icm_sim(dwell_events_df,
 
     i = 0
     sim_time_hours = []
-    power_profile_kW = {}
-    power_profile_kW["1"] = []
+    power_profile_kW = {grid_node_id: [] for grid_node_id in grid_node_ids}
     while (now_unix_time_sec < end_unix_time_sec):
         PQ_vals = icm.get_charging_power(prev_unix_time_sec, now_unix_time_sec, pu_Vrms)
-        power_profile_kW['1'].append(PQ_vals["1"][0])
+        for grid_node_id in grid_node_ids:
+            power_profile_kW[grid_node_id].append(PQ_vals[grid_node_id][0])
         sim_time_hours.append((now_unix_time_sec - timestep_sec) / 3600.0)
         prev_unix_time_sec = now_unix_time_sec
         now_unix_time_sec += timestep_sec
@@ -383,7 +397,7 @@ def run_icm_sim(dwell_events_df,
     
     return_df = pd.DataFrame()
     return_df["sim_time_hours"] = sim_time_hours
-    for i, data in power_profile_kW.items():
-        return_df[strategy] = data
+    for grid_node_id, data in power_profile_kW.items():
+        return_df[grid_node_id] = data
 
     return return_df

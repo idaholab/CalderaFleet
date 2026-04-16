@@ -16,7 +16,10 @@ PROJECT_ROOT = SCRIPT_DIR.parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.workflows.load_profile_energy_cost_analysis.icm import run_icm_sim
+from app.workflows.load_profile_energy_cost_analysis.icm import (
+    run_icm_sim,
+    station_id_to_grid_node_id,
+)
 from app.workflows.load_profile_energy_cost_analysis.validation import (
     validate_charger_types_dataframe,
     validate_dwell_events_dataframe,
@@ -29,6 +32,7 @@ from app.ui_helpers import (
     inject_button_styles,
     load_csv,
     render_logo,
+    render_station_selector,
     show_optional_dataframe,
     upload_excel_workbook_section,
     file_copy_with_checks,
@@ -271,26 +275,11 @@ with st.sidebar:
     data_load_state.write("Data Validation Successful !!!")
     st.divider()
 
-
-
-
-st.success("Data loaded and validated.")
-st.caption(
-    f"Station Configurations: {len(station_configuration_data):,} rows | "
-    f"Dwell Events: {len(dwell_events_data):,} rows"
-)
-
-show_optional_dataframe(
-    checkbox_label="Show Station Configuration Data",
-    subheader="Raw station configuration data",
-    df=station_configuration_data,
-)
-
-show_optional_dataframe(
-    checkbox_label="Show Dwell Events Data",
-    subheader="Raw dwell events data",
-    df=dwell_events_data,
-)
+with st.sidebar:
+    unique_station_ids, selected_station_id = render_station_selector(
+        station_configuration_data=station_configuration_data,
+        page_session_state=st.session_state.pageICM_session_state,
+    )
 
 
 
@@ -328,6 +317,26 @@ with st.sidebar:
         if( not st.session_state.pageICM_session_state["simulation_length_days_selected"] ):
             st.stop() 
 
+
+
+st.success("Data loaded and validated.")
+st.caption(
+    f"Stations: {len(unique_station_ids):,} | "
+    f"Station Configurations: {len(station_configuration_data):,} rows | "
+    f"Dwell Events: {len(dwell_events_data):,} rows"
+)
+
+show_optional_dataframe(
+    checkbox_label="Show Station Configuration Data",
+    subheader="Raw station configuration data",
+    df=station_configuration_data,
+)
+
+show_optional_dataframe(
+    checkbox_label="Show Dwell Events Data",
+    subheader="Raw dwell events data",
+    df=dwell_events_data,
+)
 
 with st.sidebar:
 
@@ -509,8 +518,10 @@ if "last_run_signature" not in st.session_state.pageICM_session_state:
     st.session_state.pageICM_session_state["last_run_signature"] = None
 
 time_col = "sim_time_hours"
+selected_station_grid_node_id = station_id_to_grid_node_id(selected_station_id)
 current_run_signature = repr(
     {
+        "selected_station_id": selected_station_id,
         "cost_structure": cost_structure,
         "scenarios": scenarios,
         "config": config,
@@ -519,6 +530,7 @@ current_run_signature = repr(
 
 st.subheader("Current Configuration")
 summary_lines = [
+    f"Selected Station ID: {selected_station_id}",
     f"Cost Structure: {cost_structure}",
     f"Charging Strategies: {', '.join(scenarios) if scenarios else 'None'}",
 ]
@@ -571,6 +583,12 @@ if run_simulation_clicked:
                     icm_inputs_dir,
                     simulation_length_days,
                 )
+                if selected_station_grid_node_id not in df.columns:
+                    raise ValueError(
+                        f"Selected station {selected_station_id} "
+                        f"({selected_station_grid_node_id}) not found in ICM output."
+                    )
+                s = df.set_index(time_col)[selected_station_grid_node_id]
             else:
                 df = run_icm_sim(
                     dwell_events_data,
@@ -582,17 +600,16 @@ if run_simulation_clicked:
                     icm_inputs_dir,
                     simulation_length_days,
                 )
-                df[strategy] = run_bess_sim(df[uncontrolled_str], config)
-                df = df.drop(uncontrolled_str, axis = 1)
-                print(df)
-            
-            # identify the power column 
-            power_cols = [c for c in df.columns if c != time_col]
-            if len(power_cols) != 1:
-                raise ValueError(f"{strategy}: expected 1 power column, got {power_cols}")
-
-            power_col = power_cols[0]
-            s = df.set_index(time_col)[power_col]
+                if selected_station_grid_node_id not in df.columns:
+                    raise ValueError(
+                        f"Selected station {selected_station_id} "
+                        f"({selected_station_grid_node_id}) not found in ICM output."
+                    )
+                bess_power_profile = run_bess_sim(df[selected_station_grid_node_id], config)
+                s = pd.Series(
+                    bess_power_profile,
+                    index=df[time_col],
+                )
             s.name = str(strategy)
             all_power_profile[strategy] = s
 

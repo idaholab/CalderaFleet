@@ -11,5 +11,6 @@ sims
 **/*.osm.*
 **/*.osrm.*
 **/*.osm*
+**/load_profile_energy_cost_analysis/*.csv
 
 
