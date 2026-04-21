@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from app.ui_helpers import (
     file_copy_with_checks,
 )
+from pathlib import Path
 
 
 
@@ -19,14 +20,16 @@ from app.ui_helpers import (
 
 
 
-def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
+def process_user_friendly_inputs_from_pandas_dataframes(
+                                  output_dir,
                                   path_to_default_charging_models,
                                   vehicles_df,
                                   trips_df,
                                   vehicle_types_df,
                                   locations_df,
                                   dwell_charging_df,
-                                  midroute_charging_df = None ):
+                                  midroute_charging_df = None,
+                                  evse_types_df = None ):
 
     ##### Output the following files:
     #  
@@ -91,10 +94,17 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
     #####################
     ## EVSE_inputs.csv ##
     #####################
-    shutil.copy(
-        os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ),
-        os.path.join( output_dir, "EVSE_inputs.csv" )
-    )
+    if( evse_types_df is not None ):
+        # Writing a dataframe to CSV
+        evse_types_df.to_csv(
+            os.path.join( output_dir, "EVSE_inputs.csv" ),
+            index=False
+        )
+    else:
+        shutil.copy(
+            os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ),
+            os.path.join( output_dir, "EVSE_inputs.csv" )
+        )
 
 
 
@@ -464,43 +474,37 @@ def process_user_friendly_inputs_from_pandas_dataframes( output_dir,
 
 
 
-
-def process_user_friendly_inputs_all_separate_files( path_to_user_friendly_inputs_dir,
-                                                     output_dir,
-                                                     path_to_default_charging_models ):
-    vehicles_df = pd.read_excel(
-        os.path.join( path_to_user_friendly_inputs_dir, "vehicles.xlsx" ),
-        engine="openpyxl"
-    )
-    trips_df = pd.read_excel(
-        os.path.join( path_to_user_friendly_inputs_dir, "trips.xlsx" ),
-        engine="openpyxl"
-    )
-    vehicle_types_df = pd.read_excel(
-        os.path.join( path_to_user_friendly_inputs_dir, "vehicle_types.xlsx" ),
-        engine="openpyxl"
-    )
-    locations_df = pd.read_excel(
-        os.path.join( path_to_user_friendly_inputs_dir, "locations.xlsx" ),
-        engine="openpyxl"
-    )
-    dwell_charging_df = pd.read_excel(
-        os.path.join( path_to_user_friendly_inputs_dir, "dwell_charging.xlsx" ),
-        engine="openpyxl"
-    )
+def process_user_friendly_inputs_from_uf_dataframes( output_dir,
+                                                     path_to_default_charging_models,
+                                                     dict_with_uf_dataframes ):
+    vehicles_df = dict_with_uf_dataframes["vehicles"]
+    trips_df = dict_with_uf_dataframes["trips"]
+    vehicle_types_df = dict_with_uf_dataframes["vehicle_types"]
+    print("vehicle_types_df: \n",vehicle_types_df)
+    locations_df = dict_with_uf_dataframes["locations"]
+    dwell_charging_df = dict_with_uf_dataframes["dwell_charging"]
+    if( "midroute_charging" in dict_with_uf_dataframes ):
+        midroute_charging_df = dict_with_uf_dataframes["midroute_charging"]
+    else:
+        midroute_charging_df = None
+    if( "evse_types" in dict_with_uf_dataframes and dict_with_uf_dataframes["evse_types"] is not None ):
+        evse_types_df = dict_with_uf_dataframes["evse_types"]
+    else:
+        evse_types_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
     process_user_friendly_inputs_from_pandas_dataframes( output_dir,
                                                          path_to_default_charging_models,
                                                          vehicles_df,
                                                          trips_df,
                                                          vehicle_types_df,
                                                          locations_df,
-                                                         dwell_charging_df )
+                                                         dwell_charging_df,
+                                                         midroute_charging_df,
+                                                         evse_types_df )
 
 
-
-def process_user_friendly_inputs_one_file_with_sheets( path_to_input_xlsx_with_sheets,
-                                                       output_dir,
-                                                       path_to_default_charging_models ):
+def process_user_friendly_inputs_excel_file_with_sheets( output_dir,
+                                                         path_to_default_charging_models,
+                                                         path_to_input_xlsx_with_sheets ):
 
     # Pass sheet_name=None to get a dict of {sheet_name: dataframe}
     sheets = pd.read_excel(path_to_input_xlsx_with_sheets, sheet_name=None, engine="openpyxl")
@@ -513,14 +517,51 @@ def process_user_friendly_inputs_one_file_with_sheets( path_to_input_xlsx_with_s
         midroute_charging_df = sheets["midroute_charging"]
     else:
         midroute_charging_df = None
-    process_user_friendly_inputs_from_pandas_dataframes( output_dir,
-                                                         path_to_default_charging_models,
-                                                         vehicles_df,
-                                                         trips_df,
-                                                         vehicle_types_df,
-                                                         locations_df,
-                                                         dwell_charging_df,
-                                                         midroute_charging_df )
+    if( "evse_types" in sheets and sheets["evse_types"] is not None ):
+        evse_types_df = sheets["evse_types"]
+    else:
+        evse_types_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
+    dict_with_uf_dataframes = dict({
+        "vehicles": vehicles_df,
+        "trips": trips_df,
+        "vehicle_types": vehicle_types_df,
+        "locations": locations_df,
+        "dwell_charging": dwell_charging_df,
+        "midroute_charging": midroute_charging_df,
+        "evse_types": evse_types_df
+    })
+    # Returns the original user-friendly dataframes.
+    process_user_friendly_inputs_from_uf_dataframes( output_dir,
+                                                     path_to_default_charging_models,
+                                                     dict_with_uf_dataframes )
+    return dict_with_uf_dataframes
+
+
+
+def copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir ):
+    
+    Path( os.path.join( cdm_inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
+    Path( os.path.join( cdm_inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
+    Path( os.path.join( cdm_inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
+    
+    file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "EV_inputs.csv" ),
+                          os.path.join( cdm_inputs_dir, "charging_models", "EV_inputs.csv" ) )
+    file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "EVSE_inputs.csv" ),
+                          os.path.join( cdm_inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
+    file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "station.csv" ),
+                          os.path.join( cdm_inputs_dir, "topology", "station.csv" ) )
+    file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "private_stations.csv" ),
+                          os.path.join( cdm_inputs_dir, "topology", "private_stations.csv" ) )
+    file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "SE.csv" ),
+                          os.path.join( cdm_inputs_dir, "topology", "SE.csv" ) )
+    file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_move_events_v2.csv" ),
+                          os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
+    file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_initial_socs_v2.csv" ),
+                          os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
+    file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
+                          os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
+
+
 
 
 

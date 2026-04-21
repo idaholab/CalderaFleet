@@ -39,9 +39,10 @@ from app.ui_helpers import (
 )
 
 from app.workflows.load_fleet_route_viability_analysis.user_friendly_files_process import (
-    process_user_friendly_inputs_all_separate_files,
-    process_user_friendly_inputs_one_file_with_sheets,
-    process_CDM_outputs_to_prepare_for_ICM
+    process_user_friendly_inputs_excel_file_with_sheets,
+    process_CDM_outputs_to_prepare_for_ICM,
+    copy_inputs_files_into_cdm_inputs_dir_folder_structure,
+    process_user_friendly_inputs_from_uf_dataframes
 )
 
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
@@ -63,7 +64,7 @@ def start_over():
         if( not (key in keys_that_persist) ):
             del st.session_state.pageCDM_session_state[key]
 
-home_col, startover_col, _ = st.columns((1, 1, 3))
+home_col, startover_col, _ = st.columns((1, 1, 2))
 with home_col:
     try:
         st.page_link(
@@ -908,96 +909,7 @@ with st.sidebar:
     if( "CDM_user_friendly_or_orig_files_upload" not in st.session_state.pageCDM_session_state ):
         st.stop()  # don't render the rest until they choose
 
-    elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "USER_FRIENDLY_SEPARATE_FILES" ):
-
-        # "vehicle_types.xlsx"
-        # "vehicles.xlsx"
-        # "locations.xlsx"
-        # "dwell_charging.xlsx"
-        # "trips.xlsx"
-
-        file_to_upload = "vehicle_types.xlsx"
-        save_dir = uf_inputs_dir
-        success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
-        if( success ):
-            st.session_state.pageCDM_session_state["uf_upfile01"] = file_to_upload
-        
-        if( "uf_upfile01" in st.session_state.pageCDM_session_state ):
-            
-            file_to_upload = "vehicles.xlsx"
-            save_dir = uf_inputs_dir
-            success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
-            if( success ):
-                st.session_state.pageCDM_session_state["uf_upfile02"] = file_to_upload
-            
-            if( "uf_upfile02" in st.session_state.pageCDM_session_state ):
-            
-                file_to_upload = "locations.xlsx"
-                save_dir = uf_inputs_dir
-                success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
-                if( success ):
-                    st.session_state.pageCDM_session_state["uf_upfile03"] = file_to_upload
-                
-                if( "uf_upfile03" in st.session_state.pageCDM_session_state ):
-                
-                    file_to_upload = "dwell_charging.xlsx"
-                    save_dir = uf_inputs_dir
-                    success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
-                    if( success ):
-                        st.session_state.pageCDM_session_state["uf_upfile04"] = file_to_upload
-                    
-                    if( "uf_upfile04" in st.session_state.pageCDM_session_state ):
-                    
-                        file_to_upload = "trips.xlsx"
-                        save_dir = uf_inputs_dir
-                        success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "xlsx" )
-                        if( success ):
-                            st.session_state.pageCDM_session_state["uf_upfile05"] = file_to_upload
-        
-        all_uf_files_uploaded = (
-            "uf_upfile01" in st.session_state.pageCDM_session_state and \
-            "uf_upfile02" in st.session_state.pageCDM_session_state and \
-            "uf_upfile03" in st.session_state.pageCDM_session_state and \
-            "uf_upfile04" in st.session_state.pageCDM_session_state and \
-            "uf_upfile05" in st.session_state.pageCDM_session_state
-        )
-        if( all_uf_files_uploaded ):
-            
-            process_user_friendly_inputs_all_separate_files( uf_inputs_dir, simplecsv_inputs_dir, PATH_TO_DEFAULT_CHARGING_MODELS )
-            
-            Path( os.path.join( cdm_inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
-            Path( os.path.join( cdm_inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
-            Path( os.path.join( cdm_inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
-            
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "EV_inputs.csv" ),
-                                  os.path.join( cdm_inputs_dir, "charging_models", "EV_inputs.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "EVSE_inputs.csv" ),
-                                  os.path.join( cdm_inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "station.csv" ),
-                                  os.path.join( cdm_inputs_dir, "topology", "station.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "private_stations.csv" ),
-                                  os.path.join( cdm_inputs_dir, "topology", "private_stations.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "SE.csv" ),
-                                  os.path.join( cdm_inputs_dir, "topology", "SE.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_move_events_v2.csv" ),
-                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_initial_socs_v2.csv" ),
-                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
-                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
-
-            st.session_state.pageCDM_session_state["upfile01"] = "EV_inputs.csv"
-            st.session_state.pageCDM_session_state["upfile02"] = "EVSE_inputs.csv"
-            st.session_state.pageCDM_session_state["upfile03"] = "station.csv"
-            st.session_state.pageCDM_session_state["upfile04"] = "SE.csv"
-            st.session_state.pageCDM_session_state["upfile05"] = "itinerary_move_events_v2.csv"
-            st.session_state.pageCDM_session_state["upfile06"] = "itinerary_initial_socs_v2.csv"
-            st.session_state.pageCDM_session_state["upfile07"] = "itinerary_target_final_socs_v2.csv"
-            st.session_state.pageCDM_session_state["private_stations_file_name"] = "private_stations.csv"
-
-
-
-    elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "USER_FRIENDLY_ONE_EXCEL_FILE" ):
+    if( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "USER_FRIENDLY_ONE_EXCEL_FILE" ):
         
         # "cdm_agent_itins_sim_uf_inputs.xlsx"
         
@@ -1017,30 +929,12 @@ with st.sidebar:
         )
         if( all_uf_combined_files_uploaded ):
             
-            process_user_friendly_inputs_one_file_with_sheets( os.path.join( uf_inputs_dir, "cdm_agent_itins_sim_uf_inputs.xlsx" ),
-                                                               simplecsv_inputs_dir,
-                                                               PATH_TO_DEFAULT_CHARGING_MODELS )
-            
-            Path( os.path.join( cdm_inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
-            Path( os.path.join( cdm_inputs_dir, "topology" ) ).mkdir(parents=True, exist_ok=True)
-            Path( os.path.join( cdm_inputs_dir, "combined_itineraries" ) ).mkdir(parents=True, exist_ok=True)
-            
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "EV_inputs.csv" ),
-                                  os.path.join( cdm_inputs_dir, "charging_models", "EV_inputs.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "EVSE_inputs.csv" ),
-                                  os.path.join( cdm_inputs_dir, "charging_models", "EVSE_inputs.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "station.csv" ),
-                                  os.path.join( cdm_inputs_dir, "topology", "station.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "private_stations.csv" ),
-                                  os.path.join( cdm_inputs_dir, "topology", "private_stations.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "SE.csv" ),
-                                  os.path.join( cdm_inputs_dir, "topology", "SE.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_move_events_v2.csv" ),
-                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_move_events_v2.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_initial_socs_v2.csv" ),
-                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_initial_socs_v2.csv" ) )
-            file_copy_with_checks(os.path.join( simplecsv_inputs_dir, "itinerary_target_final_socs_v2.csv" ),
-                                  os.path.join( cdm_inputs_dir, "combined_itineraries", "itinerary_target_final_socs_v2.csv" ) )
+            if( "dict_with_uf_dataframes" not in st.session_state.pageCDM_session_state ):
+                st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] = \
+                            process_user_friendly_inputs_excel_file_with_sheets( simplecsv_inputs_dir,
+                                                                               PATH_TO_DEFAULT_CHARGING_MODELS,
+                                                                               os.path.join( uf_inputs_dir, "cdm_agent_itins_sim_uf_inputs.xlsx" ) )
+                copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir )
 
             st.session_state.pageCDM_session_state["upfile01"] = "EV_inputs.csv"
             st.session_state.pageCDM_session_state["upfile02"] = "EVSE_inputs.csv"
@@ -1051,68 +945,8 @@ with st.sidebar:
             st.session_state.pageCDM_session_state["upfile07"] = "itinerary_target_final_socs_v2.csv"
             st.session_state.pageCDM_session_state["private_stations_file_name"] = "private_stations.csv"
 
-
-    elif( st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] == "ORIGINAL_FORMAT" ):
-
-        ## In this mode we don't use private stations.
-        st.session_state.pageCDM_session_state["private_stations_file_name"] = ""
-        
-        file_to_upload = "EV_inputs.csv"
-        save_dir = os.path.join( cdm_inputs_dir, "charging_models" )
-        success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
-        if( success ):
-            st.session_state.pageCDM_session_state["upfile01"] = file_to_upload
-        
-        if( "upfile01" in st.session_state.pageCDM_session_state ):
-        
-            file_to_upload = "EVSE_inputs.csv"
-            save_dir = os.path.join( cdm_inputs_dir, "charging_models" )
-            success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
-            if( success ):
-                st.session_state.pageCDM_session_state["upfile02"] = file_to_upload
-            
-            if( "upfile02" in st.session_state.pageCDM_session_state ):
-            
-                file_to_upload = "station.csv"
-                save_dir = os.path.join( cdm_inputs_dir, "topology" )
-                success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
-                if( success ):
-                    st.session_state.pageCDM_session_state["upfile03"] = file_to_upload
-                
-                if( "upfile03" in st.session_state.pageCDM_session_state ):
-                
-                    file_to_upload = "SE.csv"
-                    save_dir = os.path.join( cdm_inputs_dir, "topology" )
-                    success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
-                    if( success ):
-                        st.session_state.pageCDM_session_state["upfile04"] = file_to_upload
-                    
-                    if( "upfile04" in st.session_state.pageCDM_session_state ):
-                    
-                        file_to_upload = "itinerary_move_events_v2.csv"
-                        save_dir = os.path.join( cdm_inputs_dir, "combined_itineraries" )
-                        success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
-                        if( success ):
-                            st.session_state.pageCDM_session_state["upfile05"] = file_to_upload
-                        
-                        if( "upfile05" in st.session_state.pageCDM_session_state ):
-                        
-                            file_to_upload = "itinerary_initial_socs_v2.csv"
-                            save_dir = os.path.join( cdm_inputs_dir, "combined_itineraries" )
-                            success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
-                            if( success ):
-                                st.session_state.pageCDM_session_state["upfile06"] = file_to_upload
-                            
-                            if( "upfile06" in st.session_state.pageCDM_session_state ):
-                                
-                                file_to_upload = "itinerary_target_final_socs_v2.csv"
-                                save_dir = os.path.join( cdm_inputs_dir, "combined_itineraries" )
-                                success = do_file_upload( "Please upload '"+file_to_upload+"'.", file_to_upload, save_dir, "csv" )
-                                if( success ):
-                                    st.session_state.pageCDM_session_state["upfile07"] = file_to_upload
-
     else:
-        print("Error. should be 'USER_FRIENDLY' or 'ORIGINAL_FORMAT'.")
+        print("Error. should be 'USER_FRIENDLY_ONE_EXCEL_FILE'.")
         exit()
 
 
@@ -1262,10 +1096,166 @@ ce_class_names_list, ce_class_to_id_map, ce_class_to_evtype_map = create_CE_clas
 ## and allow the user to adjust it if they want.
 ####
 
-# TODO:  Vehicle Types Specifications
-# TODO:  Stations and the EV-types at each station.
-# TODO:  Etc. And how does the user edit it?
+show_optional_dataframe(
+    checkbox_label="Show 'evse_types' Data",
+    subheader="evse_types",
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["evse_types"],
+    checked=True
+)
+show_optional_dataframe(
+    checkbox_label="Show 'vehicle_types' Data",
+    subheader="vehicle_types",
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"],
+    checked=True
+)
+show_optional_dataframe(
+    checkbox_label="Show 'vehicles' Data",
+    subheader="vehicles",
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"],
+    checked=True
+)
+show_optional_dataframe(
+    checkbox_label="Show 'locations' Data",
+    subheader="locations",
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["locations"],
+    checked=True
+)
+show_optional_dataframe(
+    checkbox_label="Show 'trips' Data",
+    subheader="trips",
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["trips"],
+    checked=True
+)
+show_optional_dataframe(
+    checkbox_label="Show 'dwell_charging' Data",
+    subheader="dwell_charging",
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"],
+    checked=True
+)
+if( "midroute_charging" in st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] and \
+    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"] is not None ):
+    show_optional_dataframe(
+        checkbox_label="Show 'midroute_charging' Data",
+        subheader="midroute_charging",
+        df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"],
+        checked=True
+    )
 
+
+
+
+
+
+
+
+
+
+#############################
+#############################
+#############################
+##   INPUTS ADJUSTMENHT    ##
+#############################
+#############################
+#############################
+
+
+st.title("Inputs Adjustment")
+
+##
+##
+## TODO: What should the user be able to edit in the GUI?
+##
+##  (1) The battery sizes of the vehicle-types
+##  (2) The starting-SOC of each vehicle.
+##  (3) The vehicle-type of each vehicle
+##  (4) The number of ports at each location or station
+##  (5) Add or remove ports or station or station location
+##
+##
+
+
+
+
+
+
+
+#####################################################################
+### Making a selection box for the user to select the map option. ###
+#####################################################################
+
+sel0 = "-- Select Value To Modify --"
+sel1 = "Vehicle-Type Battery Size"
+sel2 = "Vehicle Initial State Of Charge (SOC)"
+sel3 = "Vehicle-Type Of Vehicle"
+## sel4 = "Station Port Counts and EVSE Types and Locations"  ## <--- TODO: Let's come back and add this later.
+values_types_to_modify_options = [
+    sel0,sel1,sel2,sel3
+]
+val_to_modify_selection = st.selectbox(
+    "Select Value To Modify:",
+    values_types_to_modify_options,
+    index=0  # default index
+)
+
+#####################################################
+### Show Different Options Depending On Selection ###
+#####################################################
+
+if( val_to_modify_selection == sel0 ):
+    ## We don't do anything for this one. The user must select an option.
+    pass
+
+elif( val_to_modify_selection == sel1 ):
+    ###################################
+    ## Vehicle-Type Battery Size kWh ##
+    ###################################
+    vehicle_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"]["vehicle_type"].to_list()
+    vehtype_to_cap_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"].set_index("vehicle_type")["battery_size_kWh"].to_dict()
+    select_value_entry = "-- Select Vehicle Type --"
+    vehicle_types_list.insert(0,select_value_entry)
+    vehicle_type_selection = st.selectbox(
+        "Select Vehicle Type To Modify:",
+        vehicle_types_list,
+        index=0  # default index
+    )
+    if( vehicle_type_selection != select_value_entry ):
+        selected_bat_size_kWh = float(vehtype_to_cap_map[vehicle_type_selection])
+    else:
+        selected_bat_size_kWh = float(0.0)
+    new_battery_capacity_kWh = st.number_input("Enter new battery size (kWh)", min_value=0.0, max_value=1250.0, value=selected_bat_size_kWh, step=0.1, format="%.1f")
+    if( vehicle_type_selection == select_value_entry ):
+        pass
+    else:
+        if st.button("Set new battery size"):
+            tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"]
+            vehtypeentry_to_rowindex_map = pd.Series(tmpdf.index, index=tmpdf["vehicle_type"]).to_dict()
+            rowindex = vehtypeentry_to_rowindex_map[vehicle_type_selection]
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"].at[rowindex, "battery_size_kWh"] = new_battery_capacity_kWh
+            process_user_friendly_inputs_from_uf_dataframes( simplecsv_inputs_dir,
+                                                                 PATH_TO_DEFAULT_CHARGING_MODELS,
+                                                                 st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] )
+            copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir )
+            if( "ready_for_simulation" in st.session_state.pageCDM_session_state ):
+                del st.session_state.pageCDM_session_state["ready_for_simulation"]
+            if( "simulation_completed" in st.session_state.pageCDM_session_state ):
+                del st.session_state.pageCDM_session_state["simulation_completed"]  
+            st.session_state.pageCDM_session_state["new_battery_size_button_just_pressed"] = True
+            st.rerun()
+        if( "new_battery_size_button_just_pressed" in st.session_state.pageCDM_session_state and st.session_state.pageCDM_session_state["new_battery_size_button_just_pressed"] == True ):
+            st.success( "Value updated." )
+            del st.session_state.pageCDM_session_state["new_battery_size_button_just_pressed"]
+
+
+elif( val_to_modify_selection == sel2 ):
+    st.text("UNDER CONSTRUCTION")
+    pass
+    
+elif( val_to_modify_selection == sel3 ):
+    st.text("UNDER CONSTRUCTION")
+    pass
+    
+else:
+    pass
 
 
 
@@ -1511,8 +1501,7 @@ for fnam in os.listdir(foricm_outputs_dir):
     st.session_state.pageCDM_session_state["user_working_files_set"].add(full_path)
 
 with st.sidebar:
-    st.success("Simulation completed.")
-    st.write("See the main page for results. (You may need to scroll down).")
+    st.success("Simulation completed. See the main page for results. (You may need to scroll down).")
 st.session_state.pageCDM_session_state["simulation_completed"] = True
 
 
@@ -1650,7 +1639,23 @@ fig.update_layout(
         range=[min_x, max_x], 
         ticksuffix="",
     ),
-    yaxis_title="SOC (%)"
+    yaxis=dict(
+        title="SOC (%)",
+        range=[0, 100],
+        tickmode="linear",
+        tick0=0,
+        dtick=10,
+        ticksuffix="%",
+    ),
+    showlegend=True,
+    legend=dict(
+        y=1,
+        yanchor="top",
+        x=1.02,
+        xanchor="left",
+        traceorder="normal",
+        itemsizing="constant"
+    )
 )
 st.plotly_chart(fig)
 
@@ -1682,7 +1687,23 @@ fig.update_layout(
         range=[min_x, max_x], 
         ticksuffix="",
     ),
-    yaxis_title="SOC (%)"
+    yaxis=dict(
+        title="SOC (%)",
+        range=[0, 100],
+        tickmode="linear",
+        tick0=0,
+        dtick=10,
+        ticksuffix="%",
+    ),
+    showlegend=True,
+    legend=dict(
+        y=1,
+        yanchor="top",
+        x=1.02,
+        xanchor="left",
+        traceorder="normal",
+        itemsizing="constant"
+    )
 )
 st.plotly_chart(fig)
 

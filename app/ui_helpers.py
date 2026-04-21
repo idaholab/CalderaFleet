@@ -203,8 +203,9 @@ def show_optional_dataframe(
     checkbox_label: str,
     subheader: str,
     df: pd.DataFrame,
+    checked=False
 ) -> None:
-    if st.checkbox(checkbox_label):
+    if st.checkbox(checkbox_label,value=checked):
         st.subheader(subheader)
         st.write(df)
 

@@ -62,7 +62,7 @@ def start_over():
         if( not (key in keys_that_persist) ):
             del st.session_state.pageICM_session_state[key]
 
-home_col, startover_col, _ = st.columns((1, 1, 5))
+home_col, startover_col, _ = st.columns((1, 1, 2))
 with home_col:
     try:
         st.page_link(
@@ -274,6 +274,27 @@ with st.sidebar:
 
 
 
+st.success("Data loaded and validated.")
+st.caption(
+    f"Station Configurations: {len(station_configuration_data):,} rows | "
+    f"Dwell Events: {len(dwell_events_data):,} rows"
+)
+
+show_optional_dataframe(
+    checkbox_label="Show Station Configuration Data",
+    subheader="Raw station configuration data",
+    df=station_configuration_data,
+)
+
+show_optional_dataframe(
+    checkbox_label="Show Dwell Events Data",
+    subheader="Raw dwell events data",
+    df=dwell_events_data,
+)
+
+
+
+
 #############################################
 ### Determine the number of days of the   ###
 ### simulation based on dwell_events_data ###
@@ -307,25 +328,6 @@ with st.sidebar:
         if( not st.session_state.pageICM_session_state["simulation_length_days_selected"] ):
             st.stop() 
 
-
-
-st.success("Data loaded and validated.")
-st.caption(
-    f"Station Configurations: {len(station_configuration_data):,} rows | "
-    f"Dwell Events: {len(dwell_events_data):,} rows"
-)
-
-show_optional_dataframe(
-    checkbox_label="Show Station Configuration Data",
-    subheader="Raw station configuration data",
-    df=station_configuration_data,
-)
-
-show_optional_dataframe(
-    checkbox_label="Show Dwell Events Data",
-    subheader="Raw dwell events data",
-    df=dwell_events_data,
-)
 
 with st.sidebar:
 
@@ -636,6 +638,7 @@ if y_cols:
         yaxis_title="Power (kW)",
         legend_title="Strategy",
         hovermode="x unified",
+        showlegend=True,
     )
     st.plotly_chart(fig, use_container_width=True)
 else:
