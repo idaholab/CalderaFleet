@@ -250,7 +250,7 @@ def process_user_friendly_inputs_from_pandas_dataframes(
     if( midroute_charging_df is not None ):
         for i in range(0,len(midroute_charging_df)):
             row = midroute_charging_df.iloc[[i]]
-            number_of_ports = row["number_of_ports"].item()
+            number_of_ports = int(row["number_of_ports"].item())
             # Only create the station if there are more than zero ports.
             if( number_of_ports > 0 ):
                 EVSE_type = row["EVSE_type"].item()

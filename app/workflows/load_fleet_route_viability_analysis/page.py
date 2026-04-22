@@ -1180,9 +1180,9 @@ sel0 = "-- Select Value To Modify --"
 sel1 = "Vehicle-Type Battery Size"
 sel2 = "Vehicle Initial State Of Charge (SOC)"
 sel3 = "Vehicle-Type Of Vehicle"
-## sel4 = "Station Port Counts and EVSE Types and Locations"  ## <--- TODO: Let's come back and add this later.
+sel4 = "Station EVSE Types and Port Counts"
 values_types_to_modify_options = [
-    sel0,sel1,sel2,sel3
+    sel0,sel1,sel2,sel3,sel4
 ]
 val_to_modify_selection = st.selectbox(
     "Select Value To Modify:",
@@ -1319,6 +1319,187 @@ elif( val_to_modify_selection == sel3 ):
             if( "set_new_evtype_button_just_pressed" in st.session_state.pageCDM_session_state and st.session_state.pageCDM_session_state["set_new_evtype_button_just_pressed"] == True ):
                 st.success( "Value updated." )
                 del st.session_state.pageCDM_session_state["set_new_evtype_button_just_pressed"]
+
+elif( val_to_modify_selection == sel4 ):
+    ########################################
+    ## Station EVSE Types and Port Counts ##
+    ########################################
+    location_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["locations"]["location_id"].to_list()
+    select_value_entry = "-- Select Location Id --"
+    location_ids_list.insert(0,select_value_entry)
+    location_id_selection = st.selectbox(
+        "Select Location To Modify:",
+        location_ids_list,
+        index=0  # default index
+    )
+    if( location_id_selection == select_value_entry ):
+        pass
+    else:
+        
+        all_evse_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["evse_types"]["EVSE_type"].to_list()
+            
+        ## Public
+        public_evsetype_to_count_map = dict()
+        public_evsetype_to_new_count_map = dict()
+        for evse_type in all_evse_types_list:
+            tmpdf_public = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"]
+            tmpdf_public = tmpdf_public[ tmpdf_public["location_id"] == location_id_selection ]
+            tmpdf_public = tmpdf_public[ tmpdf_public["EVSE_type"] == evse_type ]
+            if( len(tmpdf_public) > 0 ):
+                public_evsetype_to_count_map[evse_type] = int(tmpdf_public.set_index("EVSE_type")["number_of_ports"].to_dict()[evse_type])
+            else:
+                public_evsetype_to_count_map[evse_type] = 0
+            public_evsetype_to_new_count_map[evse_type] = public_evsetype_to_count_map[evse_type]
+        
+        ## Private
+        private_evsetype_to_count_map = dict()
+        private_evsetype_to_new_count_map = dict()
+        for evse_type in all_evse_types_list:
+            tmpdf_private = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"]
+            tmpdf_private = tmpdf_private[ tmpdf_private["location_id"] == location_id_selection ]
+            tmpdf_private = tmpdf_private[ tmpdf_private["EVSE_type"] == evse_type ]
+            if( len(tmpdf_private) > 0 ):
+                private_evsetype_to_count_map[evse_type] = int(tmpdf_private.set_index("EVSE_type")["number_of_ports"].to_dict()[evse_type])
+            else:
+                private_evsetype_to_count_map[evse_type] = 0
+            private_evsetype_to_new_count_map[evse_type] = private_evsetype_to_count_map[evse_type]
+        
+        st.text("Location_id: "+str(location_id_selection))
+        public_evse_col, _, private_evse_col, _  = st.columns((1, 2, 1, 2))
+        with public_evse_col:
+            st.text("Mid-Route Charging:")
+            for evse_type in all_evse_types_list:
+                #st.text("EVSE_type: "+str(evse_type)+"   port count: "+str(public_evsetype_to_count_map[evse_type]))
+                public_evsetype_to_new_count_map[evse_type] = st.number_input(
+                    label=evse_type,
+                    min_value=0,
+                    max_value=999,
+                    value=public_evsetype_to_count_map[evse_type],
+                    step=1,
+                    key="public_"+str(location_id_selection)+"_"+evse_type
+                )
+        
+        with private_evse_col:
+            st.text("Dwell Charging:")
+            for evse_type in all_evse_types_list:
+                #st.text("EVSE_type: "+str(evse_type)+"   port count: "+str(private_evsetype_to_count_map[evse_type]))
+                private_evsetype_to_new_count_map[evse_type] = st.number_input(
+                    label=evse_type,
+                    min_value=0,
+                    max_value=999,
+                    value=private_evsetype_to_count_map[evse_type],
+                    step=1,
+                    key="private_"+str(location_id_selection)+"_"+evse_type
+                )
+        
+        # --- on button click function ---
+        def station_design_on_button_click():
+            tmpdf_public = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"]
+            public_locid_evse_pair_to_rowindex_map = dict()
+            
+            tmpdf_private = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"]
+            private_locid_evse_pair_to_rowindex_map = dict()
+            
+            # Public
+            for rowindex in range(0,len(tmpdf_public)):
+                row = tmpdf_public.iloc[[rowindex]]
+                loc_id = int(row["location_id"].item())
+                evse_type = str(row["EVSE_type"].item())
+                public_locid_evse_pair_to_rowindex_map[ (loc_id,evse_type) ] = rowindex
+            
+            # Private
+            for rowindex in range(0,len(tmpdf_private)):
+                row = tmpdf_private.iloc[[rowindex]]
+                loc_id = int(row["location_id"].item())
+                evse_type = str(row["EVSE_type"].item())
+                private_locid_evse_pair_to_rowindex_map[ (loc_id,evse_type) ] = rowindex
+            
+            for evse_type in all_evse_types_list:
+                locidevsepair_key = (int(location_id_selection),str(evse_type))
+                
+                # Public
+                public_new_num_ports = public_evsetype_to_new_count_map[evse_type]
+                if( locidevsepair_key in public_locid_evse_pair_to_rowindex_map ):
+                    rowindex = public_locid_evse_pair_to_rowindex_map[locidevsepair_key]
+                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].at[rowindex, "number_of_ports"] = public_new_num_ports
+                else:
+                    ## Add a row to the dataframe:
+                    if( public_new_num_ports > 0 ):
+                        curr_len = len( st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"] )
+                        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].loc[curr_len] = {
+                            "location_id": location_id_selection,
+                            "EVSE_type": evse_type,
+                            "number_of_ports": public_new_num_ports
+                        }
+                
+                # Private
+                private_new_num_ports = private_evsetype_to_new_count_map[evse_type]
+                if( locidevsepair_key in private_locid_evse_pair_to_rowindex_map ):
+                    rowindex = private_locid_evse_pair_to_rowindex_map[locidevsepair_key]
+                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"].at[rowindex, "number_of_ports"] = private_new_num_ports
+                else:
+                    ## Add a row to the dataframe:
+                    if( private_new_num_ports > 0 ):
+                        curr_len = len( st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"] )
+                        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"].loc[curr_len] = {
+                            "location_id": location_id_selection,
+                            "EVSE_type": evse_type,
+                            "number_of_ports": private_new_num_ports
+                        }
+            
+            ######################################################
+            ##  Drop indices of rows with zero ports, and sort. ##
+            ######################################################
+            tmpdf_public = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"]
+            tmpdf_private = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"]
+            public_indices_of_rows_to_remove = []
+            private_indices_of_rows_to_remove = []
+            # Public
+            for rowindex in range(0,len(tmpdf_public)):
+                row = tmpdf_public.iloc[[rowindex]]
+                n_ports = row["number_of_ports"].item()
+                if( n_ports <= 0 ):
+                    public_indices_of_rows_to_remove.append(rowindex)
+            # Private
+            for rowindex in range(0,len(tmpdf_private)):
+                row = tmpdf_private.iloc[[rowindex]]
+                n_ports = row["number_of_ports"].item()
+                if( n_ports <= 0 ):
+                    private_indices_of_rows_to_remove.append(rowindex)
+            
+            print("vvvvvvvvvv")
+            print("TMP FOR TESTING")
+            print("TMP FOR TESTING")
+            print("TMP FOR TESTING")
+            print("PUB key to row index map:")
+            for tmpkeyv in public_locid_evse_pair_to_rowindex_map:
+                print(tmpkeyv,"    ",public_locid_evse_pair_to_rowindex_map[tmpkeyv])
+            print("PRIV key to row index map:")
+            for tmpkeyv in private_locid_evse_pair_to_rowindex_map:
+                print(tmpkeyv,"    ",private_locid_evse_pair_to_rowindex_map[tmpkeyv])
+            print("^^^^^^^^^")
+            
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].drop(index=public_indices_of_rows_to_remove, inplace=True)
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].sort_values(by=["location_id","EVSE_type"], inplace=True)
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].reset_index(drop=True, inplace=True)  ## <--- This is to make sure the row indices are still in original order 0,1,2,3... etc. 
+            
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"].drop(index=private_indices_of_rows_to_remove, inplace=True)
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"].sort_values(by=["location_id","EVSE_type"], inplace=True)
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"].reset_index(drop=True, inplace=True)    ## <--- This is to make sure the row indices are still in original order 0,1,2,3... etc. 
+        
+            # Process everything and then we're done.
+            reprocess_inputs_after_inputs_adjustment()
+            st.session_state.pageCDM_session_state["adjust_evse_port_counts_button_just_pressed"] = True
+        
+        if st.button("Set new station design at location id "+str(location_id_selection),
+                     on_click=station_design_on_button_click,
+                     key="station_design_button_for_locid"+str(location_id_selection) ):
+            st.rerun()
+        if( "adjust_evse_port_counts_button_just_pressed" in st.session_state.pageCDM_session_state and st.session_state.pageCDM_session_state["adjust_evse_port_counts_button_just_pressed"] == True ):
+            st.success( "Value updated." )
+            del st.session_state.pageCDM_session_state["adjust_evse_port_counts_button_just_pressed"]
+
+
 
 else:
     pass
