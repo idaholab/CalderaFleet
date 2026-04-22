@@ -1158,7 +1158,6 @@ if( "midroute_charging" in st.session_state.pageCDM_session_state["dict_with_uf_
 #############################
 #############################
 
-
 st.title("Inputs Adjustment")
 
 ##
@@ -1172,12 +1171,6 @@ st.title("Inputs Adjustment")
 ##  (5) Add or remove ports or station or station location
 ##
 ##
-
-
-
-
-
-
 
 #####################################################################
 ### Making a selection box for the user to select the map option. ###
@@ -1201,6 +1194,21 @@ val_to_modify_selection = st.selectbox(
 ### Show Different Options Depending On Selection ###
 #####################################################
 
+# -- helper function --
+def reprocess_inputs_after_inputs_adjustment():
+    #########################
+    #########################
+    process_user_friendly_inputs_from_uf_dataframes( simplecsv_inputs_dir,
+                                                         PATH_TO_DEFAULT_CHARGING_MODELS,
+                                                         st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] )
+    copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir )
+    if( "ready_for_simulation" in st.session_state.pageCDM_session_state ):
+        del st.session_state.pageCDM_session_state["ready_for_simulation"]
+    if( "simulation_completed" in st.session_state.pageCDM_session_state ):
+        del st.session_state.pageCDM_session_state["simulation_completed"]  
+    #########################
+    #########################
+    
 if( val_to_modify_selection == sel0 ):
     ## We don't do anything for this one. The user must select an option.
     pass
@@ -1210,7 +1218,7 @@ elif( val_to_modify_selection == sel1 ):
     ## Vehicle-Type Battery Size kWh ##
     ###################################
     vehicle_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"]["vehicle_type"].to_list()
-    vehtype_to_cap_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"].set_index("vehicle_type")["battery_size_kWh"].to_dict()
+    vehtype_to_batsizekWh_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"].set_index("vehicle_type")["battery_size_kWh"].to_dict()
     select_value_entry = "-- Select Vehicle Type --"
     vehicle_types_list.insert(0,select_value_entry)
     vehicle_type_selection = st.selectbox(
@@ -1219,7 +1227,7 @@ elif( val_to_modify_selection == sel1 ):
         index=0  # default index
     )
     if( vehicle_type_selection != select_value_entry ):
-        selected_bat_size_kWh = float(vehtype_to_cap_map[vehicle_type_selection])
+        selected_bat_size_kWh = float(vehtype_to_batsizekWh_map[vehicle_type_selection])
     else:
         selected_bat_size_kWh = float(0.0)
     new_battery_capacity_kWh = st.number_input("Enter new battery size (kWh)", min_value=0.0, max_value=1250.0, value=selected_bat_size_kWh, step=0.1, format="%.1f")
@@ -1231,29 +1239,87 @@ elif( val_to_modify_selection == sel1 ):
             vehtypeentry_to_rowindex_map = pd.Series(tmpdf.index, index=tmpdf["vehicle_type"]).to_dict()
             rowindex = vehtypeentry_to_rowindex_map[vehicle_type_selection]
             st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"].at[rowindex, "battery_size_kWh"] = new_battery_capacity_kWh
-            process_user_friendly_inputs_from_uf_dataframes( simplecsv_inputs_dir,
-                                                                 PATH_TO_DEFAULT_CHARGING_MODELS,
-                                                                 st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] )
-            copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir )
-            if( "ready_for_simulation" in st.session_state.pageCDM_session_state ):
-                del st.session_state.pageCDM_session_state["ready_for_simulation"]
-            if( "simulation_completed" in st.session_state.pageCDM_session_state ):
-                del st.session_state.pageCDM_session_state["simulation_completed"]  
+            reprocess_inputs_after_inputs_adjustment()
             st.session_state.pageCDM_session_state["new_battery_size_button_just_pressed"] = True
             st.rerun()
         if( "new_battery_size_button_just_pressed" in st.session_state.pageCDM_session_state and st.session_state.pageCDM_session_state["new_battery_size_button_just_pressed"] == True ):
             st.success( "Value updated." )
             del st.session_state.pageCDM_session_state["new_battery_size_button_just_pressed"]
 
-
 elif( val_to_modify_selection == sel2 ):
-    st.text("UNDER CONSTRUCTION")
-    pass
+    #####################################
+    ## Vehicle Initial State-of-Charge ##
+    #####################################
+    vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"]["vehicle_id"].to_list()
+    vehicle_id_to_startSOC_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"].set_index("vehicle_id")["start_SOC_percent"].to_dict()
+    select_value_entry = "-- Select Vehicle Id --"
+    vehicle_ids_list.insert(0,select_value_entry)
+    vehicle_id_selection = st.selectbox(
+        "Select Vehicle To Modify:",
+        vehicle_ids_list,
+        index=0  # default index
+    )
+    if( vehicle_id_selection != select_value_entry ):
+        selected_startSOC = float(vehicle_id_to_startSOC_map[vehicle_id_selection])
+    else:
+        selected_startSOC = float(0.0)
+    new_startSOC = st.number_input("Enter new start SOC (%)", min_value=0.0, max_value=100.0, value=selected_startSOC, step=0.1, format="%.1f")
+    if( vehicle_id_selection == select_value_entry ):
+        pass
+    else:
+        if st.button("Set new start SOC"):
+            tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"]
+            vehid_to_rowindex_map = pd.Series(tmpdf.index, index=tmpdf["vehicle_id"]).to_dict()
+            rowindex = vehid_to_rowindex_map[vehicle_id_selection]
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"].at[rowindex, "start_SOC_percent"] = new_startSOC
+            reprocess_inputs_after_inputs_adjustment()
+            st.session_state.pageCDM_session_state["new_startSOC_button_just_pressed"] = True
+            st.rerun()
+        if( "new_startSOC_button_just_pressed" in st.session_state.pageCDM_session_state and st.session_state.pageCDM_session_state["new_startSOC_button_just_pressed"] == True ):
+            st.success( "Value updated." )
+            del st.session_state.pageCDM_session_state["new_startSOC_button_just_pressed"]
     
 elif( val_to_modify_selection == sel3 ):
-    st.text("UNDER CONSTRUCTION")
-    pass
-    
+    #############################
+    ## Vehicle-type of Vehicle ##
+    #############################
+    vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"]["vehicle_id"].to_list()
+    vehicle_id_to_EVType_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"].set_index("vehicle_id")["vehicle_type"].to_dict()
+    select_value_entry = "-- Select Vehicle Id --"
+    vehicle_ids_list.insert(0,select_value_entry)
+    vehicle_id_selection = st.selectbox(
+        "Select Vehicle To Modify:",
+        vehicle_ids_list,
+        index=0  # default index
+    )
+    evtype_no_selection_entry = "-"
+    if( vehicle_id_selection != select_value_entry ):
+        selected_EVtype = vehicle_id_to_EVType_map[vehicle_id_selection]
+    else:
+        selected_EVtype = evtype_no_selection_entry
+    if( vehicle_id_selection == select_value_entry ):
+        pass
+    else:
+        EVtypes_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"]["vehicle_type"].to_list()
+        EVtypes_list.insert(0,evtype_no_selection_entry)
+        new_EVtype_selection = st.selectbox(
+            "Select Vehicle To Modify:",
+            EVtypes_list,
+            index=EVtypes_list.index(selected_EVtype)
+        )
+        if( new_EVtype_selection != evtype_no_selection_entry ):
+            if st.button("Set new vehicle type"):
+                tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"]
+                vehid_to_rowindex_map = pd.Series(tmpdf.index, index=tmpdf["vehicle_id"]).to_dict()
+                rowindex = vehid_to_rowindex_map[vehicle_id_selection]
+                st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"].at[rowindex, "vehicle_type"] = new_EVtype_selection
+                reprocess_inputs_after_inputs_adjustment()
+                st.session_state.pageCDM_session_state["set_new_evtype_button_just_pressed"] = True
+                st.rerun()
+            if( "set_new_evtype_button_just_pressed" in st.session_state.pageCDM_session_state and st.session_state.pageCDM_session_state["set_new_evtype_button_just_pressed"] == True ):
+                st.success( "Value updated." )
+                del st.session_state.pageCDM_session_state["set_new_evtype_button_just_pressed"]
+
 else:
     pass
 
