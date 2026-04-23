@@ -1878,12 +1878,36 @@ for seclassid in set_of_all_CE_class_ids:
 ## Build a plotly SOC-vs-time ##
 ################################
 
-fig = go.Figure()
+_, middlecol, _ = st.columns((1, 2, 1))
+with middlecol:
+    xaxis_unit_selection = st.selectbox(
+        "Time unit selection:",
+        ["Seconds","Hours","Days"],
+        index=2  # default index
+    )
 
+fig = go.Figure()
 min_x = 99999999.0
 max_x = -99999999.0
 for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
-    xvec = df["time_sec"].to_numpy()
+    xvec_secs = df["time_sec"].to_numpy()
+    xvec_hours = xvec_secs / 3600.0
+    xvec_days = xvec_hours / 24.0
+    xtimelabel_secs = "Time (s)"
+    xtimelabel_hours = "Time (hrs)"
+    xtimelabel_days = "Time (days)"
+    if( xaxis_unit_selection == "Seconds" ):
+        xvec = xvec_secs
+        xtimelabel = xtimelabel_secs
+    elif( xaxis_unit_selection == "Hours" ):
+        xvec = xvec_hours
+        xtimelabel = xtimelabel_hours
+    elif( xaxis_unit_selection == "Days" ):
+        xvec = xvec_days
+        xtimelabel = xtimelabel_days
+    else:
+        xvec = xvec_secs
+        xtimelabel = xtimelabel_secs
     yvec = 100.0*df["soc"].to_numpy()
     fig.add_trace(go.Scatter(
         x=xvec,
@@ -1898,7 +1922,7 @@ for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
 fig.update_layout(
     title="SOC vs Time",
     xaxis=dict(
-        title="Time (s)",
+        title=xtimelabel,
         range=[min_x, max_x], 
         ticksuffix="",
     ),
