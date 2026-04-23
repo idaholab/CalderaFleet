@@ -428,7 +428,13 @@ def process_user_friendly_inputs_from_pandas_dataframes(
         arrival_time_sec = int((departure_time - first_monday_morning_before_earliest_datetime).total_seconds())
 
         if( location_id_to_station_id_map[arrival_location_id] != None ):
-            evse_at_dest = "_PRIVATE_{"+str(location_id_to_station_id_map[arrival_location_id])+"}"
+            # We make sure to add both the public and private station near the arrival location.
+            arrival_station_id = location_id_to_station_id_map[arrival_location_id]
+            evse_at_dest = "_PRIVATE_{"+str(arrival_station_id)
+            if( arrival_station_id in station_id_to_other_station_id_at_almost_same_location_if_needed ):
+                other_close_station_id = station_id_to_other_station_id_at_almost_same_location_if_needed[ arrival_station_id ]
+                evse_at_dest += (";"+str(other_close_station_id))  ## <-- note it's a semi-colon not a comma.
+            evse_at_dest += "}"
         else:
             evse_at_dest = "None"
         

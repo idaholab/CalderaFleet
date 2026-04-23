@@ -1626,6 +1626,7 @@ with st.sidebar:
     if st.button("Select Timestep"):
         timestep_selection_sec = convert_timestep_str_to_float( timestep_str_selection )
         st.session_state.pageCDM_session_state["timestep_selection_sec"] = timestep_selection_sec
+        reprocess_inputs_after_inputs_adjustment()
 
 if "timestep_selection_sec" not in st.session_state.pageCDM_session_state:
     st.stop()
@@ -1654,6 +1655,7 @@ with st.sidebar:
 
     if st.button("Verify selection of simulation length (number of days)"):
         st.session_state.pageCDM_session_state["cdm_simulation_length_days_selection"] = simulation_length_days
+        reprocess_inputs_after_inputs_adjustment()
 
 if "cdm_simulation_length_days_selection" not in st.session_state.pageCDM_session_state:
     st.stop()
