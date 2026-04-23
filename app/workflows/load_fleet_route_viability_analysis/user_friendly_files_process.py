@@ -483,10 +483,7 @@ def process_user_friendly_inputs_from_uf_dataframes( output_dir,
     print("vehicle_types_df: \n",vehicle_types_df)
     locations_df = dict_with_uf_dataframes["locations"]
     dwell_charging_df = dict_with_uf_dataframes["dwell_charging"]
-    if( "midroute_charging" in dict_with_uf_dataframes ):
-        midroute_charging_df = dict_with_uf_dataframes["midroute_charging"]
-    else:
-        midroute_charging_df = None
+    midroute_charging_df = dict_with_uf_dataframes["midroute_charging"]
     if( "evse_types" in dict_with_uf_dataframes and dict_with_uf_dataframes["evse_types"] is not None ):
         evse_types_df = dict_with_uf_dataframes["evse_types"]
     else:
@@ -516,7 +513,8 @@ def process_user_friendly_inputs_excel_file_with_sheets( output_dir,
     if( "midroute_charging" in sheets ):
         midroute_charging_df = sheets["midroute_charging"]
     else:
-        midroute_charging_df = None
+        ## Make an empty dataframe with the same columns as 'dwell_charging_df'.
+        midroute_charging_df = pd.DataFrame(columns=dwell_charging_df.columns)
     if( "evse_types" in sheets and sheets["evse_types"] is not None ):
         evse_types_df = sheets["evse_types"]
     else:

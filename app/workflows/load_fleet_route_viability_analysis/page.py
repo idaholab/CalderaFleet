@@ -1180,7 +1180,7 @@ sel0 = "-- Select Value To Modify --"
 sel1 = "Vehicle-Type Battery Size"
 sel2 = "Vehicle Initial State Of Charge (SOC)"
 sel3 = "Vehicle-Type Of Vehicle"
-sel4 = "Station EVSE Types and Port Counts"
+sel4 = "Station Charger Types and Port Counts"
 values_types_to_modify_options = [
     sel0,sel1,sel2,sel3,sel4
 ]
@@ -1324,17 +1324,35 @@ elif( val_to_modify_selection == sel4 ):
     ########################################
     ## Station EVSE Types and Port Counts ##
     ########################################
-    location_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["locations"]["location_id"].to_list()
+    
+    ## --helper function--
+    def convert_keys_in_dict_to_int( olddict ):
+        newdict = dict()
+        for oldkey in olddict:
+            newdict[ int(oldkey) ] = olddict[oldkey]
+        return newdict
+    ## --helper function--
+    def convert_values_in_list_to_int( oldlist ):
+        return [int(x) for x in oldlist]
+        
+    tmpdf_locs = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["locations"]
+    location_ids_list = convert_values_in_list_to_int( tmpdf_locs["location_id"].to_list() )
+    locid_to_shortname_map = convert_keys_in_dict_to_int( tmpdf_locs.set_index("location_id")["short_description"].to_dict() )
+    locid_to_longname_map = convert_keys_in_dict_to_int( tmpdf_locs.set_index("location_id")["long_description"].to_dict() )
+    location_ids_with_name_list = []
+    for loc_id in location_ids_list:
+        location_ids_with_name_list.append( str(loc_id)+"  ("+locid_to_shortname_map[loc_id]+")" )
     select_value_entry = "-- Select Location Id --"
-    location_ids_list.insert(0,select_value_entry)
-    location_id_selection = st.selectbox(
+    location_ids_with_name_list.insert(0,select_value_entry)
+    location_id_selection_longstring = st.selectbox(
         "Select Location To Modify:",
-        location_ids_list,
+        location_ids_with_name_list,
         index=0  # default index
     )
-    if( location_id_selection == select_value_entry ):
+    if( location_id_selection_longstring == select_value_entry ):
         pass
     else:
+        location_id_selection = int( location_id_selection_longstring.split(" ")[0] )
         
         all_evse_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["evse_types"]["EVSE_type"].to_list()
             
@@ -1343,7 +1361,7 @@ elif( val_to_modify_selection == sel4 ):
         public_evsetype_to_new_count_map = dict()
         for evse_type in all_evse_types_list:
             tmpdf_public = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"]
-            tmpdf_public = tmpdf_public[ tmpdf_public["location_id"] == location_id_selection ]
+            tmpdf_public = tmpdf_public[ tmpdf_public["location_id"].astype(str) == str(location_id_selection) ]
             tmpdf_public = tmpdf_public[ tmpdf_public["EVSE_type"] == evse_type ]
             if( len(tmpdf_public) > 0 ):
                 public_evsetype_to_count_map[evse_type] = int(tmpdf_public.set_index("EVSE_type")["number_of_ports"].to_dict()[evse_type])
@@ -1356,7 +1374,7 @@ elif( val_to_modify_selection == sel4 ):
         private_evsetype_to_new_count_map = dict()
         for evse_type in all_evse_types_list:
             tmpdf_private = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"]
-            tmpdf_private = tmpdf_private[ tmpdf_private["location_id"] == location_id_selection ]
+            tmpdf_private = tmpdf_private[ tmpdf_private["location_id"].astype(str) == str(location_id_selection) ]
             tmpdf_private = tmpdf_private[ tmpdf_private["EVSE_type"] == evse_type ]
             if( len(tmpdf_private) > 0 ):
                 private_evsetype_to_count_map[evse_type] = int(tmpdf_private.set_index("EVSE_type")["number_of_ports"].to_dict()[evse_type])
@@ -1364,10 +1382,17 @@ elif( val_to_modify_selection == sel4 ):
                 private_evsetype_to_count_map[evse_type] = 0
             private_evsetype_to_new_count_map[evse_type] = private_evsetype_to_count_map[evse_type]
         
-        st.text("Location_id: "+str(location_id_selection))
-        public_evse_col, _, private_evse_col, _  = st.columns((1, 2, 1, 2))
+        
+        st.subheader("Selected location Id: "+str(location_id_selection)+"  ("+locid_to_shortname_map[location_id_selection]+"):  "+locid_to_longname_map[location_id_selection])
+        st.text( "Public mid-route charging only allows the vehicle to be plugged-in to the charger for the " \
+                 "duration required to charge sufficiently to continue on the trip.  Private dwell-charging allows " \
+                 "the vehicle to be plugged-in to the charger for the duration of the dwell event, leaving room for " \
+                 "smart-charge management (SCM) strategies to be utilized.")
+        
+        public_evse_col, _, private_evse_col, _  = st.columns((2, 1, 2, 1))
         with public_evse_col:
-            st.text("Mid-Route Charging:")
+            st.markdown("**Public Mid-Route Charging:**")
+            st.text("Select the desired number of ports for each charger type.")
             for evse_type in all_evse_types_list:
                 #st.text("EVSE_type: "+str(evse_type)+"   port count: "+str(public_evsetype_to_count_map[evse_type]))
                 public_evsetype_to_new_count_map[evse_type] = st.number_input(
@@ -1380,7 +1405,8 @@ elif( val_to_modify_selection == sel4 ):
                 )
         
         with private_evse_col:
-            st.text("Dwell Charging:")
+            st.markdown("**Private Dwell Charging:**")
+            st.text("Select the desired number of ports for each charger type.")
             for evse_type in all_evse_types_list:
                 #st.text("EVSE_type: "+str(evse_type)+"   port count: "+str(private_evsetype_to_count_map[evse_type]))
                 private_evsetype_to_new_count_map[evse_type] = st.number_input(
@@ -1467,18 +1493,6 @@ elif( val_to_modify_selection == sel4 ):
                 if( n_ports <= 0 ):
                     private_indices_of_rows_to_remove.append(rowindex)
             
-            print("vvvvvvvvvv")
-            print("TMP FOR TESTING")
-            print("TMP FOR TESTING")
-            print("TMP FOR TESTING")
-            print("PUB key to row index map:")
-            for tmpkeyv in public_locid_evse_pair_to_rowindex_map:
-                print(tmpkeyv,"    ",public_locid_evse_pair_to_rowindex_map[tmpkeyv])
-            print("PRIV key to row index map:")
-            for tmpkeyv in private_locid_evse_pair_to_rowindex_map:
-                print(tmpkeyv,"    ",private_locid_evse_pair_to_rowindex_map[tmpkeyv])
-            print("^^^^^^^^^")
-            
             st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].drop(index=public_indices_of_rows_to_remove, inplace=True)
             st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].sort_values(by=["location_id","EVSE_type"], inplace=True)
             st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].reset_index(drop=True, inplace=True)  ## <--- This is to make sure the row indices are still in original order 0,1,2,3... etc. 
@@ -1491,7 +1505,7 @@ elif( val_to_modify_selection == sel4 ):
             reprocess_inputs_after_inputs_adjustment()
             st.session_state.pageCDM_session_state["adjust_evse_port_counts_button_just_pressed"] = True
         
-        if st.button("Set new station design at location id "+str(location_id_selection),
+        if st.button("Set new station design at location id "+str(location_id_selection)+" ("+locid_to_shortname_map[location_id_selection]+")",
                      on_click=station_design_on_button_click,
                      key="station_design_button_for_locid"+str(location_id_selection) ):
             st.rerun()
