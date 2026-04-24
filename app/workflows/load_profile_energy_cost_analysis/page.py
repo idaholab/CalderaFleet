@@ -20,7 +20,7 @@ from app.workflows.load_profile_energy_cost_analysis.icm import (
     run_icm_sim,
     station_id_to_grid_node_id,
 )
-from app.workflows.load_profile_energy_cost_analysis.validation import (
+from app.validation import (
     validate_charger_types_dataframe,
     validate_dwell_events_dataframe,
     validate_ev_types_dataframe,
