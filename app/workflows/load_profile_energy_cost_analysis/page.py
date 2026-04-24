@@ -44,6 +44,7 @@ from app.workflows.load_profile_energy_cost_analysis.cost_functions import (
 )
 
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
+DEBUG_MODE = False
 
 st.set_page_config(
     page_title="CalderaFleet",
@@ -55,7 +56,11 @@ st.set_page_config(
 set_initial_global_variables_in_session_state()
 
 if "ICM_input_files_source_mode" not in st.session_state.pageICM_session_state:
-    st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = "SELECT_ICM_UPLOAD_SOURCE_START"
+    st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = "UPLOAD"
+if "icm_input_files_source_mode_radio" not in st.session_state:
+    st.session_state.icm_input_files_source_mode_radio = (
+        st.session_state.pageICM_session_state["ICM_input_files_source_mode"]
+    )
 
 inject_button_styles()
 render_logo(LOGO_PATH)
@@ -93,49 +98,41 @@ st.text("Follow instructions in the sidebar on the left to begin.")
 main_status_placeholder = st.empty()
 with st.sidebar:
     
-    ### FOR DEBUGGING vvvvv
-    st.divider()
-    st.text("Temp dir:   "+str(st.session_state.workspace_temp_dir))
-    st.divider()
-    ### FOR DEBUGGING ^^^^^
+    if DEBUG_MODE:
+        st.divider()
+        st.text("Temp dir:   " + str(st.session_state.workspace_temp_dir))
+        st.divider()
     
-    st.header("Input Upload")
+    st.header("Input Source")
     st.caption("Upload required files and validate before configuring strategies.")
     
-    # Choose whether to upload workbook inputs from disk or from User Files List
-    st.header("Where do you want to get the input files from?")
-    col_left, col_right = st.columns(2)
+    source_options = {
+        "UPLOAD": "Upload workbook",
+        "USER_FILES": "Select existing",
+    }
+
+    selected_source_mode = st.radio(
+        "Choose where to get the ICM input workbook from.",
+        options=list(source_options.keys()),
+        format_func=lambda option: source_options[option],
+        horizontal=True,
+        key="icm_input_files_source_mode_radio",
+    )
+
+    st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = selected_source_mode
     
-    def choose_where_to_get_icm_input_files_from(mode: str):
-        st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = mode
-    with col_left:
-        st.button(
-            "Upload",
-            use_container_width=True,
-            on_click=choose_where_to_get_icm_input_files_from,
-            args=("UPLOAD",),
-            disabled=False)
-    with col_right:
-        st.button(
-            "Select from simulation output",
-            use_container_width=True,
-            on_click=choose_where_to_get_icm_input_files_from,
-            args=("USER_FILES",),
-            disabled=False)
-    
-    if st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "SELECT_ICM_UPLOAD_SOURCE_START":
-        st.stop()  # don't render the rest until they choose
-    
-    elif( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "UPLOAD" ):
+    if( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "UPLOAD" ):
 
         workbook_filename, workbook_sheet_names, workbook_sheets = upload_excel_workbook_section(
-            title="ICM input workbook",
+            title="",
             label="Upload Excel workbook (.xlsx)",
             help_text=(
                 "Workbook sheets must be ordered as Electric_Vehicle_Types, "
                 "Charger_Types, Station_Configuration, and Dwell_Events."
             ),
             key="icm_input_workbook_upload",
+            caption_text="Upload Excel workbook (.xlsx)",
+            label_visibility="collapsed",
         )
         st.session_state.pageICM_session_state["icm_input_workbook"] = {
             "filename": workbook_filename,
@@ -148,7 +145,6 @@ with st.sidebar:
         )
     
     elif( st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "USER_FILES" ):
-        st.header("Select ICM input files from User Files")
         
         ## The directories where the CDM outputs 
         cdm_foricm_outputs_dir = st.session_state.cdm_foricm_outputs_dir
@@ -177,10 +173,12 @@ with st.sidebar:
         XLSX_options_SHORTNAME_list = [ x[1] for x in XLSX_options_PAIRS_list ]
         
         ## Making a selection box for the user to select the .xlsx file.
+        st.caption("Select a .xlsx file containing the inputs.")
         src_XLSX_SHORT_file_path = st.selectbox(
             "Select a .xlsx file containing the inputs.",
             XLSX_options_SHORTNAME_list,
-            index=0  # default index
+            index=0,  # default index
+            label_visibility="collapsed",
         )
         
         ## Get the full path from the short name.
@@ -191,40 +189,26 @@ with st.sidebar:
             
         
         if( src_XLSX_file_path == None ):
-            st.text("No files to select.")
-            def select_go_back():
-                st.session_state.pageICM_session_state["ICM_input_files_source_mode"] = "SELECT_ICM_UPLOAD_SOURCE_START"
-            if( st.button("Go back", on_click=select_go_back) ):
-                st.rerun()
+            st.caption("No .xlsx files are available to select. Switch to Upload workbook to continue.")
             st.stop()
         
         dst_XLSX_SHORT_file_path = os.path.join( icm_inputs_dir, Path(src_XLSX_file_path).name )
-        
-        ## The button to acknowledge selection.
-        def select_icm_input_files_choose():
-            file_copy_with_checks(src_XLSX_file_path, dst_XLSX_SHORT_file_path)
-            st.session_state.pageICM_session_state["icm_input_XLSX_file_path"] = Path(dst_XLSX_SHORT_file_path)
-        if( st.button("Select ICM input files", on_click=select_icm_input_files_choose) ):
-            pass
-        
-        if( "icm_input_XLSX_file_path" in st.session_state.pageICM_session_state ):
-            workbook_filename = st.session_state.pageICM_session_state["icm_input_XLSX_file_path"]
-            workbook = pd.ExcelFile(workbook_filename)
-            sheets = {sheet_name: workbook.parse(sheet_name) for sheet_name in workbook.sheet_names}
-            workbook_sheet_names = workbook.sheet_names
-            workbook_sheets = sheets
-            workbook_data = dict({
-                "filename": workbook_filename,
-                "sheet_names": workbook_sheet_names,
-                "sheets": workbook_sheets
-            })
-            st.session_state.pageICM_session_state["icm_input_workbook"] = workbook_data
-            
-        else:
-            st.stop()
+        file_copy_with_checks(src_XLSX_file_path, dst_XLSX_SHORT_file_path)
+        workbook_filename = Path(dst_XLSX_SHORT_file_path)
+        st.session_state.pageICM_session_state["icm_input_XLSX_file_path"] = workbook_filename
+        workbook = pd.ExcelFile(workbook_filename)
+        sheets = {sheet_name: workbook.parse(sheet_name) for sheet_name in workbook.sheet_names}
+        workbook_sheet_names = workbook.sheet_names
+        workbook_sheets = sheets
+        workbook_data = dict({
+            "filename": workbook_filename,
+            "sheet_names": workbook_sheet_names,
+            "sheets": workbook_sheets
+        })
+        st.session_state.pageICM_session_state["icm_input_workbook"] = workbook_data
         
 
-    data_load_state = st.text("Validating Data")
+    main_status_placeholder.info("Validating data...")
     try:
         workbook_data = st.session_state.pageICM_session_state["icm_input_workbook"]
         workbook_sheet_names = workbook_data["sheet_names"]
@@ -271,17 +255,28 @@ with st.sidebar:
         main_status_placeholder.error(f"Validation failed: {exc}")
         st.stop()
 
-    # Done loading data
-    data_load_state.write("Data Validation Successful !!!")
-    st.divider()
+unique_station_ids = sorted(station_configuration_data["station_id"].unique().tolist())
 
+with main_status_placeholder.container():
+    st.success("Data loaded and validated.")
+    st.caption(
+        f"Stations: {len(unique_station_ids):,} | "
+        f"Station Configurations: {len(station_configuration_data):,} rows | "
+        f"Dwell Events: {len(dwell_events_data):,} rows"
+    )
+    
 with st.sidebar:
+    st.divider()
     unique_station_ids, selected_station_id = render_station_selector(
         station_configuration_data=station_configuration_data,
         page_session_state=st.session_state.pageICM_session_state,
     )
 
 
+    if selected_station_id is None:
+        st.stop()
+
+    st.divider()
 
 
 #############################################
@@ -290,53 +285,22 @@ with st.sidebar:
 #############################################
 min_start_time_hrs = dwell_events_data["dwell_start_time_hrs"].to_numpy().min()
 max_end_time_hrs = dwell_events_data["dwell_end_time_hrs"].to_numpy().max()
-approx_sim_n_days = int( numpy.ceil( (max_end_time_hrs - min_start_time_hrs)/24.0 ) )
+simulation_length_days = int( numpy.ceil( (max_end_time_hrs - min_start_time_hrs)/24.0 ) )
 
 
 
+with st.expander("Uploaded Input Data", expanded=False):
+    show_optional_dataframe(
+        checkbox_label="Show Station Configuration Data",
+        subheader="Raw station configuration data",
+        df=station_configuration_data,
+    )
 
-with st.sidebar:
-    
-    st.subheader("Select Number of Days to Simulate")
-    
-    simulation_length_days = int(st.number_input(
-        "Simulation length (number of days)",
-        min_value=1,
-        value=approx_sim_n_days,
-        step=1
-    ))
-    
-    # Button for the user to acknowledge that the above selection is complete
-    if( "simulation_length_days_selected" not in st.session_state.pageICM_session_state or \
-        (not st.session_state.pageICM_session_state["simulation_length_days_selected"])
-    ):
-        if st.button("Verify Selection"):
-            st.session_state.pageICM_session_state["simulation_length_days_selected"] = True
-        else:
-            st.session_state.pageICM_session_state["simulation_length_days_selected"] = False
-        if( not st.session_state.pageICM_session_state["simulation_length_days_selected"] ):
-            st.stop() 
-
-
-
-st.success("Data loaded and validated.")
-st.caption(
-    f"Stations: {len(unique_station_ids):,} | "
-    f"Station Configurations: {len(station_configuration_data):,} rows | "
-    f"Dwell Events: {len(dwell_events_data):,} rows"
-)
-
-show_optional_dataframe(
-    checkbox_label="Show Station Configuration Data",
-    subheader="Raw station configuration data",
-    df=station_configuration_data,
-)
-
-show_optional_dataframe(
-    checkbox_label="Show Dwell Events Data",
-    subheader="Raw dwell events data",
-    df=dwell_events_data,
-)
+    show_optional_dataframe(
+        checkbox_label="Show Dwell Events Data",
+        subheader="Raw dwell events data",
+        df=dwell_events_data,
+    )
 
 with st.sidebar:
 
@@ -528,42 +492,42 @@ current_run_signature = repr(
     }
 )
 
-st.subheader("Current Configuration")
-summary_lines = [
-    f"Selected Station ID: {selected_station_id}",
-    f"Cost Structure: {cost_structure}",
-    f"Charging Strategies: {', '.join(scenarios) if scenarios else 'None'}",
-]
+with st.expander("Current Configuration", expanded=False):
+    summary_lines = [
+        f"Selected Station ID: {selected_station_id}",
+        f"Cost Structure: {cost_structure}",
+        f"Charging Strategies: {', '.join(scenarios) if scenarios else 'None'}",
+    ]
 
-if flat_price_str in config:
-    summary_lines.append(f"Electricity Price: \\${config[flat_price_str]['flat_price']:.2f}/kWh")
-elif TOU_price_str in config:
-    summary_lines.append(
-        f"TOU Prices: Peak \\${config[TOU_price_str]['peak_price']:.2f}/kWh, "
-        f"Off-peak \\${config[TOU_price_str]['offpeak_price']:.2f}/kWh"
-    )
-elif demand_charge_price_str in config:
-    summary_lines.append(
-        f"Demand Prices: Energy \\${config[demand_charge_price_str]['energy_price']:.2f}/kWh, "
-        f"Capacity \\${config[demand_charge_price_str]['capacity_price']:.2f}/kW"
-    )
+    if flat_price_str in config:
+        summary_lines.append(f"Electricity Price: \\${config[flat_price_str]['flat_price']:.2f}/kWh")
+    elif TOU_price_str in config:
+        summary_lines.append(
+            f"TOU Prices: Peak \\${config[TOU_price_str]['peak_price']:.2f}/kWh, "
+            f"Off-peak \\${config[TOU_price_str]['offpeak_price']:.2f}/kWh"
+        )
+    elif demand_charge_price_str in config:
+        summary_lines.append(
+            f"Demand Prices: Energy \\${config[demand_charge_price_str]['energy_price']:.2f}/kWh, "
+            f"Capacity \\${config[demand_charge_price_str]['capacity_price']:.2f}/kW"
+        )
 
-if "TOU_window_inputs" in config:
-    summary_lines.append(
-        f"TOU Window: {config['TOU_window_inputs']['win_start']}:00 to {config['TOU_window_inputs']['win_end']}:00 "
-        f"(crosses midnight: {config['TOU_window_inputs']['peak_wraps_midnight']})"
-    )
-if "random_seed" in config:
-    summary_lines.append(f"Random Seed: {config['random_seed']}")
-if "battery_inputs" in config:
-    summary_lines.append(
-        f"Battery: SoC {config['battery_inputs']['init_soc']}%, "
-        f"Limit {config['battery_inputs']['station_limit_kW']} kW, "
-        f"Size {config['battery_inputs']['battery_kWh']} kWh"
-    )
+    if "TOU_window_inputs" in config:
+        summary_lines.append(
+            f"TOU Window: {config['TOU_window_inputs']['win_start']}:00 to {config['TOU_window_inputs']['win_end']}:00 "
+            f"(crosses midnight: {config['TOU_window_inputs']['peak_wraps_midnight']})"
+        )
+    if "random_seed" in config:
+        summary_lines.append(f"Random Seed: {config['random_seed']}")
+    if "battery_inputs" in config:
+        summary_lines.append(
+            f"Battery: SoC {config['battery_inputs']['init_soc']}%, "
+            f"Limit {config['battery_inputs']['station_limit_kW']} kW, "
+            f"Size {config['battery_inputs']['battery_kWh']} kWh"
+        )
 
-for line in summary_lines:
-    st.caption(line)
+    for line in summary_lines:
+        st.caption(line)
 st.divider()
 
 if run_simulation_clicked:

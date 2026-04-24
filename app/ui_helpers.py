@@ -169,14 +169,19 @@ def upload_excel_workbook_section(
     label: str,
     help_text: str,
     key: str | None = None,
+    caption_text: str | None = None,
+    label_visibility: str = "visible",
 ) -> tuple[str, list[str], dict[str, pd.DataFrame]]:
-    st.title(title)
+    if title:
+        st.title(title)
+    if caption_text:
+        st.caption(caption_text)
     uploaded = st.file_uploader(
         label,
         type=["xlsx"],
         accept_multiple_files=False,
         help=help_text,
-        label_visibility="visible",
+        label_visibility=label_visibility,
         key=key,
     )
 
@@ -214,21 +219,22 @@ def render_station_selector(
     station_configuration_data: pd.DataFrame,
     page_session_state: dict,
     session_key: str = "selected_station_id",
-) -> tuple[list[int], int]:
+) -> tuple[list[int], int | None]:
     unique_station_ids = sorted(station_configuration_data["station_id"].unique().tolist())
     if not unique_station_ids:
         raise ValueError("Station configuration data must contain at least one station_id.")
 
-    selected_station_id = unique_station_ids[0]
     previous_station_id = page_session_state.get(session_key)
+    selected_station_index = None
     if previous_station_id in unique_station_ids:
-        selected_station_id = previous_station_id
+        selected_station_index = unique_station_ids.index(previous_station_id)
 
     st.subheader("Select Station")
     selected_station_id = st.selectbox(
         "Station ID",
         options=unique_station_ids,
-        index=unique_station_ids.index(selected_station_id),
+        index=selected_station_index,
+        placeholder="Select a station",
         help="Station IDs are loaded from the validated Station_Configuration sheet.",
     )
     page_session_state[session_key] = selected_station_id
