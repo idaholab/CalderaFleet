@@ -11,6 +11,18 @@ from app.ui_helpers import (
 )
 from pathlib import Path
 
+from app.validation import (
+    EV_TYPES_BASE_NAME,
+    ALT_EV_TYPES_BASE_NAME,
+    CHARGER_TYPES_BASE_NAME,
+    FLEET_VEHICLES_BASE_NAME,
+    LOCATIONS_BASE_NAME,
+    TRIPS_BASE_NAME,
+    DWELL_CHARGING_BASE_NAME,
+    MIDROUTE_CHARGING_BASE_NAME,
+    STATION_CONFIGURATION_BASE_NAME,
+    DWELL_EVENTS_BASE_NAME
+)
 
 
 # output_dir = "aitin_inputs"
@@ -483,15 +495,15 @@ def process_user_friendly_inputs_from_pandas_dataframes(
 def process_user_friendly_inputs_from_uf_dataframes( output_dir,
                                                      path_to_default_charging_models,
                                                      dict_with_uf_dataframes ):
-    vehicles_df = dict_with_uf_dataframes["vehicles"]
-    trips_df = dict_with_uf_dataframes["trips"]
-    vehicle_types_df = dict_with_uf_dataframes["vehicle_types"]
+    vehicles_df = dict_with_uf_dataframes[FLEET_VEHICLES_BASE_NAME]
+    trips_df = dict_with_uf_dataframes[TRIPS_BASE_NAME]
+    vehicle_types_df = dict_with_uf_dataframes[ALT_EV_TYPES_BASE_NAME]
     print("vehicle_types_df: \n",vehicle_types_df)
-    locations_df = dict_with_uf_dataframes["locations"]
-    dwell_charging_df = dict_with_uf_dataframes["dwell_charging"]
-    midroute_charging_df = dict_with_uf_dataframes["midroute_charging"]
-    if( "evse_types" in dict_with_uf_dataframes and dict_with_uf_dataframes["evse_types"] is not None ):
-        evse_types_df = dict_with_uf_dataframes["evse_types"]
+    locations_df = dict_with_uf_dataframes[LOCATIONS_BASE_NAME]
+    dwell_charging_df = dict_with_uf_dataframes[DWELL_CHARGING_BASE_NAME]
+    midroute_charging_df = dict_with_uf_dataframes[MIDROUTE_CHARGING_BASE_NAME]
+    if( CHARGER_TYPES_BASE_NAME in dict_with_uf_dataframes and dict_with_uf_dataframes[CHARGER_TYPES_BASE_NAME] is not None ):
+        evse_types_df = dict_with_uf_dataframes[CHARGER_TYPES_BASE_NAME]
     else:
         evse_types_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
     process_user_friendly_inputs_from_pandas_dataframes( output_dir,
@@ -511,28 +523,28 @@ def process_user_friendly_inputs_excel_file_with_sheets( output_dir,
 
     # Pass sheet_name=None to get a dict of {sheet_name: dataframe}
     sheets = pd.read_excel(path_to_input_xlsx_with_sheets, sheet_name=None, engine="openpyxl")
-    vehicles_df = sheets["vehicles"]
-    trips_df = sheets["trips"]
-    vehicle_types_df = sheets["vehicle_types"]
-    locations_df = sheets["locations"]
-    dwell_charging_df = sheets["dwell_charging"]
-    if( "midroute_charging" in sheets ):
-        midroute_charging_df = sheets["midroute_charging"]
+    vehicles_df = sheets[FLEET_VEHICLES_BASE_NAME]
+    trips_df = sheets[TRIPS_BASE_NAME]
+    vehicle_types_df = sheets[ALT_EV_TYPES_BASE_NAME]
+    locations_df = sheets[LOCATIONS_BASE_NAME]
+    dwell_charging_df = sheets[DWELL_CHARGING_BASE_NAME]
+    if( MIDROUTE_CHARGING_BASE_NAME in sheets ):
+        midroute_charging_df = sheets[MIDROUTE_CHARGING_BASE_NAME]
     else:
         ## Make an empty dataframe with the same columns as 'dwell_charging_df'.
         midroute_charging_df = pd.DataFrame(columns=dwell_charging_df.columns)
-    if( "evse_types" in sheets and sheets["evse_types"] is not None ):
-        evse_types_df = sheets["evse_types"]
+    if( CHARGER_TYPES_BASE_NAME in sheets and sheets[CHARGER_TYPES_BASE_NAME] is not None ):
+        evse_types_df = sheets[CHARGER_TYPES_BASE_NAME]
     else:
         evse_types_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
     dict_with_uf_dataframes = dict({
-        "vehicles": vehicles_df,
-        "trips": trips_df,
-        "vehicle_types": vehicle_types_df,
-        "locations": locations_df,
-        "dwell_charging": dwell_charging_df,
-        "midroute_charging": midroute_charging_df,
-        "evse_types": evse_types_df
+        FLEET_VEHICLES_BASE_NAME: vehicles_df,
+        TRIPS_BASE_NAME: trips_df,
+        ALT_EV_TYPES_BASE_NAME: vehicle_types_df,
+        LOCATIONS_BASE_NAME: locations_df,
+        DWELL_CHARGING_BASE_NAME: dwell_charging_df,
+        MIDROUTE_CHARGING_BASE_NAME: midroute_charging_df,
+        CHARGER_TYPES_BASE_NAME: evse_types_df
     })
     # Returns the original user-friendly dataframes.
     process_user_friendly_inputs_from_uf_dataframes( output_dir,
@@ -541,7 +553,10 @@ def process_user_friendly_inputs_excel_file_with_sheets( output_dir,
     return dict_with_uf_dataframes
 
 
-
+## After processing the user-friendly inputs files, all the Caldera_CDM-required files
+## are saved into 'simplecsv_inputs_dir' (all in the same directory). Then, this function
+## copies the files from 'simplecsv_inputs_dir' into their complex directory-structure
+## in 'cdm_inputs_dir' to be actually used by Caldera_CDM as inputs.
 def copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir ):
     
     Path( os.path.join( cdm_inputs_dir, "charging_models" ) ).mkdir(parents=True, exist_ok=True)
@@ -649,23 +664,22 @@ def process_CDM_outputs_to_prepare_for_ICM( path_to_cdm_inputs,
     XLSX_OUTPUTS_FOR_ICM = "icm_input_workbook.xlsx"
     updated_XLSX_path = path_to_foricm_outputs / XLSX_OUTPUTS_FOR_ICM
     dfs = {
-        "Electric_Vehicle_Types": evdf,
-        "Charger_Types": evsedf,
-        "Station_Configuration": sedf,
-        "Dwell_Events": cedf
+        EV_TYPES_BASE_NAME: evdf,
+        CHARGER_TYPES_BASE_NAME: evsedf,
+        STATION_CONFIGURATION_BASE_NAME: sedf,
+        DWELL_EVENTS_BASE_NAME: cedf
     }
     dfs_keys_ordered = [
-        "Electric_Vehicle_Types",
-        "Charger_Types",
-        "Station_Configuration",
-        "Dwell_Events"
+        EV_TYPES_BASE_NAME,
+        CHARGER_TYPES_BASE_NAME,
+        STATION_CONFIGURATION_BASE_NAME,
+        DWELL_EVENTS_BASE_NAME
     ]
     with pd.ExcelWriter(updated_XLSX_path) as writer:
         for name in dfs_keys_ordered:
             dfs[name].to_excel(writer, sheet_name=name, index=False)
-    
-    
-    
 
 
     
+
+

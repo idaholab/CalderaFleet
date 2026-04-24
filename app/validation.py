@@ -5,15 +5,12 @@ from typing import Iterable
 
 import pandas as pd
 
+##############################################################################
+### Add workflow input validators here as more file checks are introduced. ###
+##############################################################################
 
-# Add workflow input validators here as more file checks are introduced.
-EXPECTED_STATION_CONFIGURATION_FILENAME = "Station_Configuration.csv"
-REQUIRED_STATION_CONFIGURATION_COLUMNS = (
-    "charger_id",
-    "charger_type",
-    "station_id"
-)
-EXPECTED_EV_TYPES_FILENAME = "Electric_Vehicle_Types.csv"
+EV_TYPES_BASE_NAME = "Electric_Vehicle_Types"
+EXPECTED_EV_TYPES_FILENAME = EV_TYPES_BASE_NAME+".csv"
 REQUIRED_EV_TYPES_COLUMNS = (
     "EV_type",
     "battery_chemistry",
@@ -25,7 +22,19 @@ REQUIRED_EV_TYPES_COLUMNS = (
     "max_c_rate",
     "pack_voltage_at_peak_power_V",
 )
-EXPECTED_CHARGER_TYPES_FILENAME = "Charger_Types.csv"
+
+# TODO TODO TODO
+## TODO: Merge this with the other 'Electric_Vehicle_Types' file definition so they're the same
+ALT_EV_TYPES_BASE_NAME = "Electric_Vehicle_Types"
+EXPECTED_ALT_EV_TYPES_FILENAME = ALT_EV_TYPES_BASE_NAME+".csv"
+REQUIRED_ALT_EV_TYPES_COLUMNS = (
+    "vehicle_type",
+    "battery_size_kWh",
+    "efficiency_wh_per_mile"
+)
+
+CHARGER_TYPES_BASE_NAME = "Charger_Types"
+EXPECTED_CHARGER_TYPES_FILENAME = CHARGER_TYPES_BASE_NAME+".csv"
 REQUIRED_CHARGER_TYPES_COLUMNS = (
     "EVSE_type",
     "EVSE_level",
@@ -36,7 +45,62 @@ REQUIRED_CHARGER_TYPES_COLUMNS = (
     "standby_real_power_kW",
     "standby_reactive_power_kVAR",
 )
-EXPECTED_DWELL_EVENTS_FILENAME = "Dwell_Events.csv"
+
+FLEET_VEHICLES_BASE_NAME = "Fleet_Vehicles"
+EXPECTED_FLEET_VEHICLES_FILENAME = FLEET_VEHICLES_BASE_NAME+".csv"
+REQUIRED_FLEET_VEHICLES_COLUMNS = (
+    "vehicle_id",
+    "vehicle_type",
+    "start_SOC_percent",
+    "target_end_SOC_percent"
+)
+
+LOCATIONS_BASE_NAME = "Locations"
+EXPECTED_LOCATIONS_FILENAME = LOCATIONS_BASE_NAME+".csv"
+REQUIRED_LOCATIONS_COLUMNS = (
+    "location_id",
+    "latitude",
+    "longitude",
+    "short_description",
+    "long_description"
+)
+
+TRIPS_BASE_NAME = "Trips"
+EXPECTED_TRIPS_FILENAME = TRIPS_BASE_NAME+".csv"
+REQUIRED_TRIPS_COLUMNS = (
+    "vehicle_id",
+    "departure_location_id",
+    "departure_time",
+    "arrival_location_id",
+    "arrival_time"
+)
+
+DWELL_CHARGING_BASE_NAME = "Dwell_Charging"
+EXPECTED_DWELL_CHARGING_FILENAME = DWELL_CHARGING_BASE_NAME+".csv"
+REQUIRED_DWELL_CHARGING_COLUMNS = (
+    "location_id",
+    "EVSE_type",
+    "number_of_ports"
+)
+
+MIDROUTE_CHARGING_BASE_NAME = "Midroute_Charging"
+EXPECTED_MIDROUTE_CHARGING_FILENAME = MIDROUTE_CHARGING_BASE_NAME+".csv"
+REQUIRED_MIDROUTE_CHARGING_COLUMNS = (
+    "location_id",
+    "EVSE_type",
+    "number_of_ports"
+)
+
+STATION_CONFIGURATION_BASE_NAME = "Station_Configuration"
+EXPECTED_STATION_CONFIGURATION_FILENAME = STATION_CONFIGURATION_BASE_NAME+".csv"
+REQUIRED_STATION_CONFIGURATION_COLUMNS = (
+    "charger_id",
+    "charger_type",
+    "station_id"
+)
+
+DWELL_EVENTS_BASE_NAME = "Dwell_Events"
+EXPECTED_DWELL_EVENTS_FILENAME = DWELL_EVENTS_BASE_NAME+".csv"
 REQUIRED_DWELL_EVENTS_COLUMNS = (
     "dwell_event_id",
     "charger_id",
@@ -47,11 +111,25 @@ REQUIRED_DWELL_EVENTS_COLUMNS = (
     "arrival_soc_ratio",
     "departure_soc_ratio",
 )
+
+REQUIRED_CDM_WORKBOOK_SHEETS = (
+    ALT_EV_TYPES_BASE_NAME,
+    FLEET_VEHICLES_BASE_NAME,
+    LOCATIONS_BASE_NAME,
+    TRIPS_BASE_NAME,
+    DWELL_CHARGING_BASE_NAME
+)
+
+OPTIONAL_CDM_WORKBOOK_SHEETS = (
+    CHARGER_TYPES_BASE_NAME,
+    MIDROUTE_CHARGING_BASE_NAME
+)
+
 EXPECTED_ICM_WORKBOOK_SHEETS = (
-    "Electric_Vehicle_Types",
-    "Charger_Types",
-    "Station_Configuration",
-    "Dwell_Events",
+    EV_TYPES_BASE_NAME,
+    CHARGER_TYPES_BASE_NAME,
+    STATION_CONFIGURATION_BASE_NAME,
+    DWELL_EVENTS_BASE_NAME,
 )
 
 

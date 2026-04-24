@@ -45,6 +45,16 @@ from app.workflows.load_fleet_route_viability_analysis.user_friendly_files_proce
     process_user_friendly_inputs_from_uf_dataframes
 )
 
+from app.validation import (
+    ALT_EV_TYPES_BASE_NAME,
+    CHARGER_TYPES_BASE_NAME,
+    FLEET_VEHICLES_BASE_NAME,
+    LOCATIONS_BASE_NAME,
+    TRIPS_BASE_NAME,
+    DWELL_CHARGING_BASE_NAME,
+    MIDROUTE_CHARGING_BASE_NAME
+)
+
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
 st.set_page_config(
@@ -868,32 +878,6 @@ def choose_user_friendly_or_orig_format(mode: str):
 
 with st.sidebar:
 
-    # Choose whether to upload SE_*.csv and CE_*.csv file from disk or from User Files List
-    #st.subheader("Do you want to upload User-Friendly input files or Original Format input files?")
-    #col_01, col_02, col_03 = st.columns(3)
-    # with col_01:
-    #     st.button(
-    #         "User-Friendly - Separate Files",
-    #         use_container_width=True,
-    #         on_click=choose_user_friendly_or_orig_format,
-    #         args=("USER_FRIENDLY_SEPARATE_FILES",),
-    #         disabled=False)
-    # with col_02:
-    #     st.button(
-    #         "User-Friendly - One Excel File With Sheets",
-    #         use_container_width=True,
-    #         on_click=choose_user_friendly_or_orig_format,
-    #         args=("USER_FRIENDLY_ONE_EXCEL_FILE",),
-    #         disabled=False)
-    # with col_03:
-    #     st.button(
-    #         "Original Format",
-    #         use_container_width=True,
-    #         on_click=choose_user_friendly_or_orig_format,
-    #         args=("ORIGINAL_FORMAT",),
-    #         disabled=False)
-
-
     st.subheader("Press the button below to begin uploading the input file.")
     col_02, = st.columns(1)
     with col_02:
@@ -903,8 +887,6 @@ with st.sidebar:
             on_click=choose_user_friendly_or_orig_format,
             args=("USER_FRIENDLY_ONE_EXCEL_FILE",),
             disabled=False)
-
-
 
     if( "CDM_user_friendly_or_orig_files_upload" not in st.session_state.pageCDM_session_state ):
         st.stop()  # don't render the rest until they choose
@@ -936,31 +918,14 @@ with st.sidebar:
                                                                                os.path.join( uf_inputs_dir, "cdm_agent_itins_sim_uf_inputs.xlsx" ) )
                 copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir )
 
-            st.session_state.pageCDM_session_state["upfile01"] = "EV_inputs.csv"
-            st.session_state.pageCDM_session_state["upfile02"] = "EVSE_inputs.csv"
-            st.session_state.pageCDM_session_state["upfile03"] = "station.csv"
-            st.session_state.pageCDM_session_state["upfile04"] = "SE.csv"
-            st.session_state.pageCDM_session_state["upfile05"] = "itinerary_move_events_v2.csv"
-            st.session_state.pageCDM_session_state["upfile06"] = "itinerary_initial_socs_v2.csv"
-            st.session_state.pageCDM_session_state["upfile07"] = "itinerary_target_final_socs_v2.csv"
-            st.session_state.pageCDM_session_state["private_stations_file_name"] = "private_stations.csv"
+            st.session_state.pageCDM_session_state["inputs_uploaded_and_processed"] = True
 
     else:
         print("Error. should be 'USER_FRIENDLY_ONE_EXCEL_FILE'.")
         exit()
 
-
-    
-all_files_uploaded = (
-    "upfile01" in st.session_state.pageCDM_session_state and \
-    "upfile02" in st.session_state.pageCDM_session_state and \
-    "upfile03" in st.session_state.pageCDM_session_state and \
-    "upfile04" in st.session_state.pageCDM_session_state and \
-    "upfile05" in st.session_state.pageCDM_session_state and \
-    "upfile06" in st.session_state.pageCDM_session_state and \
-    "upfile07" in st.session_state.pageCDM_session_state
-)
-if( not all_files_uploaded ):
+if( "inputs_uploaded_and_processed" not in st.session_state.pageCDM_session_state or \
+     st.session_state.pageCDM_session_state["inputs_uploaded_and_processed"] == False ):
     st.stop()
 
 ## Load stations and move events dataframes, for use below.
@@ -1099,47 +1064,47 @@ ce_class_names_list, ce_class_to_id_map, ce_class_to_evtype_map = create_CE_clas
 ####
 
 show_optional_dataframe(
-    checkbox_label="Show 'evse_types' Data",
-    subheader="evse_types",
-    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["evse_types"],
+    checkbox_label="Show '"+ALT_EV_TYPES_BASE_NAME+"' Data",
+    subheader=ALT_EV_TYPES_BASE_NAME,
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME],
     checked=True
 )
 show_optional_dataframe(
-    checkbox_label="Show 'vehicle_types' Data",
-    subheader="vehicle_types",
-    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"],
+    checkbox_label="Show '"+CHARGER_TYPES_BASE_NAME+"' Data",
+    subheader=CHARGER_TYPES_BASE_NAME,
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][CHARGER_TYPES_BASE_NAME],
     checked=True
 )
 show_optional_dataframe(
-    checkbox_label="Show 'vehicles' Data",
-    subheader="vehicles",
-    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"],
+    checkbox_label="Show '"+FLEET_VEHICLES_BASE_NAME+"' Data",
+    subheader=FLEET_VEHICLES_BASE_NAME,
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME],
     checked=True
 )
 show_optional_dataframe(
-    checkbox_label="Show 'locations' Data",
-    subheader="locations",
-    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["locations"],
+    checkbox_label="Show '"+LOCATIONS_BASE_NAME+"' Data",
+    subheader=LOCATIONS_BASE_NAME,
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME],
     checked=True
 )
 show_optional_dataframe(
-    checkbox_label="Show 'trips' Data",
-    subheader="trips",
-    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["trips"],
+    checkbox_label="Show '"+TRIPS_BASE_NAME+"' Data",
+    subheader=TRIPS_BASE_NAME,
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][TRIPS_BASE_NAME],
     checked=True
 )
 show_optional_dataframe(
-    checkbox_label="Show 'dwell_charging' Data",
-    subheader="dwell_charging",
-    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"],
+    checkbox_label="Show '"+DWELL_CHARGING_BASE_NAME+"' Data",
+    subheader=DWELL_CHARGING_BASE_NAME,
+    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME],
     checked=True
 )
-if( "midroute_charging" in st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] and \
-    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"] is not None ):
+if( MIDROUTE_CHARGING_BASE_NAME in st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] and \
+    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME] is not None ):
     show_optional_dataframe(
-        checkbox_label="Show 'midroute_charging' Data",
-        subheader="midroute_charging",
-        df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"],
+        checkbox_label="Show '"+MIDROUTE_CHARGING_BASE_NAME+"' Data",
+        subheader=MIDROUTE_CHARGING_BASE_NAME,
+        df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME],
         checked=True
     )
 
@@ -1181,7 +1146,7 @@ st.title("Inputs Adjustment")
 sel0 = "-- Select Value To Modify --"
 sel1 = "Vehicle-Type Battery Size"
 sel2 = "Vehicle Initial State Of Charge (SOC)"
-sel3 = "Vehicle-Type Of Vehicle"
+sel3 = "Vehicle-Type Of Fleet Vehicle"
 sel4 = "Station Charger Types and Port Counts"
 values_types_to_modify_options = [
     sel0,sel1,sel2,sel3,sel4
@@ -1219,8 +1184,8 @@ elif( val_to_modify_selection == sel1 ):
     ###################################
     ## Vehicle-Type Battery Size kWh ##
     ###################################
-    vehicle_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"]["vehicle_type"].to_list()
-    vehtype_to_batsizekWh_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"].set_index("vehicle_type")["battery_size_kWh"].to_dict()
+    vehicle_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME]["vehicle_type"].to_list()
+    vehtype_to_batsizekWh_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME].set_index("vehicle_type")["battery_size_kWh"].to_dict()
     select_value_entry = "-- Select Vehicle Type --"
     vehicle_types_list.insert(0,select_value_entry)
     vehicle_type_selection = st.selectbox(
@@ -1237,10 +1202,10 @@ elif( val_to_modify_selection == sel1 ):
         pass
     else:
         if st.button("Set new battery size"):
-            tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"]
+            tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME]
             vehtypeentry_to_rowindex_map = pd.Series(tmpdf.index, index=tmpdf["vehicle_type"]).to_dict()
             rowindex = vehtypeentry_to_rowindex_map[vehicle_type_selection]
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"].at[rowindex, "battery_size_kWh"] = new_battery_capacity_kWh
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME].at[rowindex, "battery_size_kWh"] = new_battery_capacity_kWh
             reprocess_inputs_after_inputs_adjustment()
             st.session_state.pageCDM_session_state["new_battery_size_button_just_pressed"] = True
             st.rerun()
@@ -1252,8 +1217,8 @@ elif( val_to_modify_selection == sel2 ):
     #####################################
     ## Vehicle Initial State-of-Charge ##
     #####################################
-    vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"]["vehicle_id"].to_list()
-    vehicle_id_to_startSOC_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"].set_index("vehicle_id")["start_SOC_percent"].to_dict()
+    vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]["vehicle_id"].to_list()
+    vehicle_id_to_startSOC_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME].set_index("vehicle_id")["start_SOC_percent"].to_dict()
     select_value_entry = "-- Select Vehicle Id --"
     vehicle_ids_list.insert(0,select_value_entry)
     vehicle_id_selection = st.selectbox(
@@ -1270,10 +1235,10 @@ elif( val_to_modify_selection == sel2 ):
         pass
     else:
         if st.button("Set new start SOC"):
-            tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"]
+            tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]
             vehid_to_rowindex_map = pd.Series(tmpdf.index, index=tmpdf["vehicle_id"]).to_dict()
             rowindex = vehid_to_rowindex_map[vehicle_id_selection]
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"].at[rowindex, "start_SOC_percent"] = new_startSOC
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME].at[rowindex, "start_SOC_percent"] = new_startSOC
             reprocess_inputs_after_inputs_adjustment()
             st.session_state.pageCDM_session_state["new_startSOC_button_just_pressed"] = True
             st.rerun()
@@ -1282,11 +1247,11 @@ elif( val_to_modify_selection == sel2 ):
             del st.session_state.pageCDM_session_state["new_startSOC_button_just_pressed"]
     
 elif( val_to_modify_selection == sel3 ):
-    #############################
-    ## Vehicle-type of Vehicle ##
-    #############################
-    vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"]["vehicle_id"].to_list()
-    vehicle_id_to_EVType_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"].set_index("vehicle_id")["vehicle_type"].to_dict()
+    ###################################
+    ## Vehicle-type of Fleet Vehicle ##
+    ###################################
+    vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]["vehicle_id"].to_list()
+    vehicle_id_to_EVType_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME].set_index("vehicle_id")["vehicle_type"].to_dict()
     select_value_entry = "-- Select Vehicle Id --"
     vehicle_ids_list.insert(0,select_value_entry)
     vehicle_id_selection = st.selectbox(
@@ -1302,7 +1267,7 @@ elif( val_to_modify_selection == sel3 ):
     if( vehicle_id_selection == select_value_entry ):
         pass
     else:
-        EVtypes_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicle_types"]["vehicle_type"].to_list()
+        EVtypes_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME]["vehicle_type"].to_list()
         EVtypes_list.insert(0,evtype_no_selection_entry)
         new_EVtype_selection = st.selectbox(
             "Select Vehicle To Modify:",
@@ -1311,10 +1276,10 @@ elif( val_to_modify_selection == sel3 ):
         )
         if( new_EVtype_selection != evtype_no_selection_entry ):
             if st.button("Set new vehicle type"):
-                tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"]
+                tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]
                 vehid_to_rowindex_map = pd.Series(tmpdf.index, index=tmpdf["vehicle_id"]).to_dict()
                 rowindex = vehid_to_rowindex_map[vehicle_id_selection]
-                st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["vehicles"].at[rowindex, "vehicle_type"] = new_EVtype_selection
+                st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME].at[rowindex, "vehicle_type"] = new_EVtype_selection
                 reprocess_inputs_after_inputs_adjustment()
                 st.session_state.pageCDM_session_state["set_new_evtype_button_just_pressed"] = True
                 st.rerun()
@@ -1337,7 +1302,7 @@ elif( val_to_modify_selection == sel4 ):
     def convert_values_in_list_to_int( oldlist ):
         return [int(x) for x in oldlist]
         
-    tmpdf_locs = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["locations"]
+    tmpdf_locs = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME]
     location_ids_list = convert_values_in_list_to_int( tmpdf_locs["location_id"].to_list() )
     locid_to_shortname_map = convert_keys_in_dict_to_int( tmpdf_locs.set_index("location_id")["short_description"].to_dict() )
     locid_to_longname_map = convert_keys_in_dict_to_int( tmpdf_locs.set_index("location_id")["long_description"].to_dict() )
@@ -1356,13 +1321,13 @@ elif( val_to_modify_selection == sel4 ):
     else:
         location_id_selection = int( location_id_selection_longstring.split(" ")[0] )
         
-        all_evse_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["evse_types"]["EVSE_type"].to_list()
+        all_evse_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][CHARGER_TYPES_BASE_NAME]["EVSE_type"].to_list()
             
         ## Public
         public_evsetype_to_count_map = dict()
         public_evsetype_to_new_count_map = dict()
         for evse_type in all_evse_types_list:
-            tmpdf_public = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"]
+            tmpdf_public = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME]
             tmpdf_public = tmpdf_public[ tmpdf_public["location_id"].astype(str) == str(location_id_selection) ]
             tmpdf_public = tmpdf_public[ tmpdf_public["EVSE_type"] == evse_type ]
             if( len(tmpdf_public) > 0 ):
@@ -1375,7 +1340,7 @@ elif( val_to_modify_selection == sel4 ):
         private_evsetype_to_count_map = dict()
         private_evsetype_to_new_count_map = dict()
         for evse_type in all_evse_types_list:
-            tmpdf_private = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"]
+            tmpdf_private = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME]
             tmpdf_private = tmpdf_private[ tmpdf_private["location_id"].astype(str) == str(location_id_selection) ]
             tmpdf_private = tmpdf_private[ tmpdf_private["EVSE_type"] == evse_type ]
             if( len(tmpdf_private) > 0 ):
@@ -1422,10 +1387,10 @@ elif( val_to_modify_selection == sel4 ):
         
         # --- on button click function ---
         def station_design_on_button_click():
-            tmpdf_public = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"]
+            tmpdf_public = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME]
             public_locid_evse_pair_to_rowindex_map = dict()
             
-            tmpdf_private = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"]
+            tmpdf_private = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME]
             private_locid_evse_pair_to_rowindex_map = dict()
             
             # Public
@@ -1449,12 +1414,12 @@ elif( val_to_modify_selection == sel4 ):
                 public_new_num_ports = public_evsetype_to_new_count_map[evse_type]
                 if( locidevsepair_key in public_locid_evse_pair_to_rowindex_map ):
                     rowindex = public_locid_evse_pair_to_rowindex_map[locidevsepair_key]
-                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].at[rowindex, "number_of_ports"] = public_new_num_ports
+                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME].at[rowindex, "number_of_ports"] = public_new_num_ports
                 else:
                     ## Add a row to the dataframe:
                     if( public_new_num_ports > 0 ):
-                        curr_len = len( st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"] )
-                        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].loc[curr_len] = {
+                        curr_len = len( st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME] )
+                        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME].loc[curr_len] = {
                             "location_id": location_id_selection,
                             "EVSE_type": evse_type,
                             "number_of_ports": public_new_num_ports
@@ -1464,12 +1429,12 @@ elif( val_to_modify_selection == sel4 ):
                 private_new_num_ports = private_evsetype_to_new_count_map[evse_type]
                 if( locidevsepair_key in private_locid_evse_pair_to_rowindex_map ):
                     rowindex = private_locid_evse_pair_to_rowindex_map[locidevsepair_key]
-                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"].at[rowindex, "number_of_ports"] = private_new_num_ports
+                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME].at[rowindex, "number_of_ports"] = private_new_num_ports
                 else:
                     ## Add a row to the dataframe:
                     if( private_new_num_ports > 0 ):
-                        curr_len = len( st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"] )
-                        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"].loc[curr_len] = {
+                        curr_len = len( st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME] )
+                        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME].loc[curr_len] = {
                             "location_id": location_id_selection,
                             "EVSE_type": evse_type,
                             "number_of_ports": private_new_num_ports
@@ -1478,8 +1443,8 @@ elif( val_to_modify_selection == sel4 ):
             ######################################################
             ##  Drop indices of rows with zero ports, and sort. ##
             ######################################################
-            tmpdf_public = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"]
-            tmpdf_private = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"]
+            tmpdf_public = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME]
+            tmpdf_private = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME]
             public_indices_of_rows_to_remove = []
             private_indices_of_rows_to_remove = []
             # Public
@@ -1495,13 +1460,13 @@ elif( val_to_modify_selection == sel4 ):
                 if( n_ports <= 0 ):
                     private_indices_of_rows_to_remove.append(rowindex)
             
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].drop(index=public_indices_of_rows_to_remove, inplace=True)
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].sort_values(by=["location_id","EVSE_type"], inplace=True)
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["midroute_charging"].reset_index(drop=True, inplace=True)  ## <--- This is to make sure the row indices are still in original order 0,1,2,3... etc. 
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME].drop(index=public_indices_of_rows_to_remove, inplace=True)
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME].sort_values(by=["location_id","EVSE_type"], inplace=True)
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME].reset_index(drop=True, inplace=True)  ## <--- This is to make sure the row indices are still in original order 0,1,2,3... etc. 
             
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"].drop(index=private_indices_of_rows_to_remove, inplace=True)
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"].sort_values(by=["location_id","EVSE_type"], inplace=True)
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"]["dwell_charging"].reset_index(drop=True, inplace=True)    ## <--- This is to make sure the row indices are still in original order 0,1,2,3... etc. 
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME].drop(index=private_indices_of_rows_to_remove, inplace=True)
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME].sort_values(by=["location_id","EVSE_type"], inplace=True)
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME].reset_index(drop=True, inplace=True)    ## <--- This is to make sure the row indices are still in original order 0,1,2,3... etc. 
         
             # Process everything and then we're done.
             reprocess_inputs_after_inputs_adjustment()
@@ -1748,7 +1713,7 @@ if( "simulation_completed" not in st.session_state.pageCDM_session_state or \
                       str(st.session_state.maps_dir),
                       maps_osrm_name,
                       simulation_length_days,
-                      st.session_state.pageCDM_session_state["private_stations_file_name"] )
+                      "private_stations.csv" )
 
 # Process output files to prepare for ICM.
 process_CDM_outputs_to_prepare_for_ICM( cdm_inputs_dir, cdm_outputs_dir, foricm_outputs_dir )
@@ -1884,8 +1849,8 @@ _, middlecol, _ = st.columns((1, 2, 1))
 with middlecol:
     xaxis_unit_selection = st.selectbox(
         "Time unit selection:",
-        ["Seconds","Hours","Days"],
-        index=2  # default index
+        ["Seconds","Minutes","Hours","Days"],
+        index=3  # default index
     )
 
 fig = go.Figure()
@@ -1893,14 +1858,19 @@ min_x = 99999999.0
 max_x = -99999999.0
 for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
     xvec_secs = df["time_sec"].to_numpy()
+    xvec_minutes = xvec_secs / 60.0
     xvec_hours = xvec_secs / 3600.0
     xvec_days = xvec_hours / 24.0
-    xtimelabel_secs = "Time (s)"
+    xtimelabel_secs = "Time (sec)"
+    xtimelabel_minutes = "Time (min)"
     xtimelabel_hours = "Time (hrs)"
     xtimelabel_days = "Time (days)"
     if( xaxis_unit_selection == "Seconds" ):
         xvec = xvec_secs
         xtimelabel = xtimelabel_secs
+    elif( xaxis_unit_selection == "Minutes" ):
+        xvec = xvec_minutes
+        xtimelabel = xtimelabel_minutes
     elif( xaxis_unit_selection == "Hours" ):
         xvec = xvec_hours
         xtimelabel = xtimelabel_hours
