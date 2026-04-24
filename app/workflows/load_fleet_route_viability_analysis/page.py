@@ -1070,11 +1070,13 @@ view = pdk.ViewState(
     longitude=newlonlats_df["lon"].mean(),
     zoom=get_zoom(newlonlats_df),
 )
-st.pydeck_chart(pdk.Deck(
-    layers=[scatter_layer],
-    initial_view_state=view,
-    #map_style="mapbox://styles/mapbox/light-v9",   # light mode
-))
+st.pydeck_chart(
+    pdk.Deck(
+        layers=[scatter_layer],
+        initial_view_state=view,
+        map_style="light",   # light mode
+    )
+)
 
 
 #############################################
