@@ -5,6 +5,108 @@ from typing import Iterable
 
 import pandas as pd
 
+
+
+
+########################################
+###  Helper Functions for Validation ###
+########################################
+
+def _to_numeric(series: pd.Series, column: str) -> pd.Series:
+    try:
+        return pd.to_numeric(series, errors="raise")
+    except Exception as exc:
+        raise ValueError(f"{column} must contain numeric values only.") from exc
+
+def _validate_required_and_optional_columns(
+    df: pd.DataFrame,
+    required_columns: tuple[str, ...],
+    optional_columns: tuple[str, ...],
+    label: str,
+) -> pd.DataFrame:
+    
+    # First check if the dataframe is empty.
+    if df.empty:
+        raise ValueError(f"{label} file is empty.")
+    
+    # Then, check that we're not missing any required columns.
+    missing_required_columns = [col for col in required_columns if col not in df.columns]
+    if missing_required_columns:
+        raise ValueError(
+            f"{label} file is missing required columns: {', '.join(missing_required_columns)}"
+        )
+
+    # Make sure there aren't any empty values in the required columns.
+    validated_required = df.loc[:, required_columns].copy()
+    null_counts = validated_required.isnull().sum()
+    missing_values = [f"{col} ({int(count)})" for col, count in null_counts.items() if count > 0]
+    if missing_values:
+        raise ValueError(
+            f"{label} file has missing values in required columns: " + ", ".join(missing_values)
+        )
+    
+    # For each optional column that is present, check that it doesn't have empty values.
+    optional_columns_present = [col for col in optional_columns if col in df.columns]
+    if optional_columns_present:
+        optional_col_df = df.loc[:,optional_columns_present].copy()
+        null_counts = optional_col_df.isnull().sum()
+        missing_values = [f"{col} ({int(count)})" for col, count in null_counts.items() if count > 0]
+        if missing_values:
+            raise ValueError(
+                f"{label} file has missing values in an optional column: " + ", ".join(missing_values)
+            )
+    
+    validated_all = df.loc[:, (list(required_columns) + list(optional_columns_present)) ].copy()
+
+    return validated_all
+
+
+def validate_icm_workbook_sheet_names(sheet_names: Iterable[str]) -> tuple[str, ...]:
+    normalized_sheet_names = tuple(str(name).strip() for name in sheet_names)
+    if normalized_sheet_names != EXPECTED_ICM_WORKBOOK_SHEETS:
+        expected = ", ".join(EXPECTED_ICM_WORKBOOK_SHEETS)
+        received = ", ".join(normalized_sheet_names) if normalized_sheet_names else "none"
+        raise ICMWorkbookValidationError(
+            "Uploaded workbook sheets must appear in this order: "
+            f"{expected}. Received: {received}"
+        )
+    return normalized_sheet_names
+
+
+
+
+
+
+
+##############################################################
+### Error classes that specify which file had the problem. ###
+##############################################################
+
+class StationConfigurationValidationError(ValueError):
+    """Raised when the station configuration input file does not match the expected schema."""
+
+class EVTypesValidationError(ValueError):
+    """Raised when the EV types input file does not match the expected schema."""
+
+class EVTypesV2ValidationError(ValueError):
+    """Raised when the EV types input file does not match the expected schema."""
+
+class ChargerTypesValidationError(ValueError):
+    """Raised when the charger types input file does not match the expected schema."""
+
+class DwellEventsValidationError(ValueError):
+    """Raised when the dwell events input file does not match the expected schema."""
+
+class ICMWorkbookValidationError(ValueError):
+    """Raised when the uploaded ICM workbook does not match the expected sheet layout."""
+
+
+
+
+
+
+
+
 ##############################################################################
 ### Add workflow input validators here as more file checks are introduced. ###
 ##############################################################################
@@ -24,20 +126,59 @@ REQUIRED_EV_TYPES_COLUMNS = (
 )
 OPTIONAL_EV_TYPES_COLUMNS = (
 )
+NUMERIC_EV_TYPES_COLUMNS = (
+    "usable_battery_size_kWh",
+    "range_miles",
+    "efficiency_Wh/Mile",
+    "AC_charge_rate_kW",
+    "max_c_rate",
+    "pack_voltage_at_peak_power_V"
+)
+NONNEGATIVE_EV_TYPES_COLUMNS = (
+    "usable_battery_size_kWh",
+    "range_miles",
+    "efficiency_Wh/Mile",
+    "AC_charge_rate_kW"
+)
 
-# TODO TODO TODO
-## TODO: Merge this with the other 'Electric_Vehicle_Types' file definition so they're the same
-ALT_EV_TYPES_BASE_NAME = "Electric_Vehicle_Types"
-EXPECTED_ALT_EV_TYPES_FILENAME = ALT_EV_TYPES_BASE_NAME+".csv"
-REQUIRED_ALT_EV_TYPES_COLUMNS = (
+###
+###
+###
+
+EV_TYPES_VTWO_BASE_NAME = "Electric_Vehicle_Types"
+EXPECTED_EV_TYPES_VTWO_FILENAME = EV_TYPES_VTWO_BASE_NAME+".csv"
+REQUIRED_EV_TYPES_VTWO_COLUMNS = (
     "vehicle_type",
     "battery_size_kWh",
     "efficiency_miles_per_kWh"
 )
-OPTIONAL_ALT_EV_TYPES_COLUMNS = (
-    ## battery_chemistry
-    ## max_c_rate
+OPTIONAL_EV_TYPES_VTWO_COLUMNS = (
+    "battery_chemistry",
+    "range_miles",       ### <--------- I don't want to include this. We don't need it.
+    "AC_charge_rate_kW", ### <--------- I don't want to include this. We don't think we need it.
+    "DCFC_capable",      ### <--------- I don't want to include this. We don't need it. All EVs of the future will be DCFC capable.
+    "max_c_rate",
+    "pack_voltage_at_peak_power_V"  ### <--------- I don't want to include this. We don't think we need it.
 )
+NUMERIC_EV_TYPES_VTWO_COLUMNS = (
+    "battery_size_kWh",
+    "efficiency_miles_per_kWh",
+    "range_miles",
+    "AC_charge_rate_kW",
+    "max_c_rate",
+    "pack_voltage_at_peak_power_V"
+)
+NONNEGATIVE_EV_TYPES_VTWO_COLUMNS = (
+    "usable_battery_size_kWh",
+    "range_miles",
+    "efficiency_Wh/Mile",
+    "AC_charge_rate_kW",
+    ### "max_c_rate"  ### <--- This should be here, but since '-1' is the default value for PHEVs then I have to leave it off for now.
+)
+
+###
+###
+###
 
 CHARGER_TYPES_BASE_NAME = "Charger_Types"
 EXPECTED_CHARGER_TYPES_FILENAME = CHARGER_TYPES_BASE_NAME+".csv"
@@ -53,6 +194,14 @@ REQUIRED_CHARGER_TYPES_COLUMNS = (
 )
 OPTIONAL_CHARGER_TYPES_COLUMNS = (
 )
+NUMERIC_CHARGER_TYPES_COLUMNS = (
+)
+NONNEGATIVE_CHARGER_TYPES_COLUMNS = (
+)
+
+###
+###
+###
 
 FLEET_VEHICLES_BASE_NAME = "Fleet_Vehicles"
 EXPECTED_FLEET_VEHICLES_FILENAME = FLEET_VEHICLES_BASE_NAME+".csv"
@@ -64,6 +213,14 @@ REQUIRED_FLEET_VEHICLES_COLUMNS = (
 )
 OPTIONAL_FLEET_VEHICLES_COLUMNS = (
 )
+NUMERIC_FLEET_VEHICLES_COLUMNS = (
+)
+NONNEGATIVE_FLEET_VEHICLES_COLUMNS = (
+)
+
+###
+###
+###
 
 LOCATIONS_BASE_NAME = "Locations"
 EXPECTED_LOCATIONS_FILENAME = LOCATIONS_BASE_NAME+".csv"
@@ -74,8 +231,16 @@ REQUIRED_LOCATIONS_COLUMNS = (
     "short_description",
     "long_description"
 )
-OPTIONAL__LOCATIONS_COLUMNS = (
+OPTIONAL_LOCATIONS_COLUMNS = (
 )
+NUMERIC_LOCATIONS_COLUMNS = (
+)
+NONNEGATIVE_LOCATIONS_COLUMNS = (
+)
+
+###
+###
+###
 
 TRIPS_BASE_NAME = "Trips"
 EXPECTED_TRIPS_FILENAME = TRIPS_BASE_NAME+".csv"
@@ -86,8 +251,16 @@ REQUIRED_TRIPS_COLUMNS = (
     "arrival_location_id",
     "arrival_time"
 )
-OPTIONAL__TRIPS_COLUMNS = (
+OPTIONAL_TRIPS_COLUMNS = (
 )
+NUMERIC_TRIPS_COLUMNS = (
+)
+NONNEGATIVE_TRIPS_COLUMNS = (
+)
+
+###
+###
+###
 
 DWELL_CHARGING_BASE_NAME = "Dwell_Charging"
 EXPECTED_DWELL_CHARGING_FILENAME = DWELL_CHARGING_BASE_NAME+".csv"
@@ -96,8 +269,16 @@ REQUIRED_DWELL_CHARGING_COLUMNS = (
     "EVSE_type",
     "number_of_ports"
 )
-OPTIONAL__DWELL_CHARGING_COLUMNS = (
+OPTIONAL_DWELL_CHARGING_COLUMNS = (
 )
+NUMERIC_DWELL_CHARGING_COLUMNS = (
+)
+NONNEGATIVE_DWELL_CHARGING_COLUMNS = (
+)
+
+###
+###
+###
 
 MIDROUTE_CHARGING_BASE_NAME = "Midroute_Charging"
 EXPECTED_MIDROUTE_CHARGING_FILENAME = MIDROUTE_CHARGING_BASE_NAME+".csv"
@@ -106,8 +287,16 @@ REQUIRED_MIDROUTE_CHARGING_COLUMNS = (
     "EVSE_type",
     "number_of_ports"
 )
-OPTIONAL__MIDROUTE_CHARGING_COLUMNS = (
+OPTIONAL_MIDROUTE_CHARGING_COLUMNS = (
 )
+NUMERIC_MIDROUTE_CHARGING_COLUMNS = (
+)
+NONNEGATIVE_MIDROUTE_CHARGING_COLUMNS = (
+)
+
+###
+###
+###
 
 STATION_CONFIGURATION_BASE_NAME = "Station_Configuration"
 EXPECTED_STATION_CONFIGURATION_FILENAME = STATION_CONFIGURATION_BASE_NAME+".csv"
@@ -116,8 +305,16 @@ REQUIRED_STATION_CONFIGURATION_COLUMNS = (
     "charger_type",
     "station_id"
 )
-OPTIONAL__STATION_CONFIGURATION_COLUMNS = (
+OPTIONAL_STATION_CONFIGURATION_COLUMNS = (
 )
+NUMERIC_STATION_CONFIGURATION_COLUMNS = (
+)
+NONNEGATIVE_STATION_CONFIGURATION_COLUMNS = (
+)
+
+###
+###
+###
 
 DWELL_EVENTS_BASE_NAME = "Dwell_Events"
 EXPECTED_DWELL_EVENTS_FILENAME = DWELL_EVENTS_BASE_NAME+".csv"
@@ -133,13 +330,19 @@ REQUIRED_DWELL_EVENTS_COLUMNS = (
 )
 OPTIONAL_DWELL_EVENTS_COLUMNS = (
 )
+NUMERIC_DWELL_EVENTS_COLUMNS = (
+)
+NONNEGATIVE_DWELL_EVENTS_COLUMNS = (
+)
 
-###
-###
-###
+##################
+##################
+##################
+##################
+##################
 
 REQUIRED_CDM_WORKBOOK_SHEETS = (
-    ALT_EV_TYPES_BASE_NAME,
+    EV_TYPES_VTWO_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,
     LOCATIONS_BASE_NAME,
     TRIPS_BASE_NAME,
@@ -158,131 +361,32 @@ EXPECTED_ICM_WORKBOOK_SHEETS = (
     DWELL_EVENTS_BASE_NAME,
 )
 
-
-class StationConfigurationValidationError(ValueError):
-    """Raised when the station configuration input file does not match the expected schema."""
-
-
-class EVTypesValidationError(ValueError):
-    """Raised when the EV types input file does not match the expected schema."""
+###
+###
+###
 
 
-class ChargerTypesValidationError(ValueError):
-    """Raised when the charger types input file does not match the expected schema."""
 
 
-class DwellEventsValidationError(ValueError):
-    """Raised when the dwell events input file does not match the expected schema."""
 
 
-class ICMWorkbookValidationError(ValueError):
-    """Raised when the uploaded ICM workbook does not match the expected sheet layout."""
 
 
-def _validate_required_columns(
-    df: pd.DataFrame,
-    required_columns: tuple[str, ...],
-    label: str,
-) -> pd.DataFrame:
-    missing_columns = [col for col in required_columns if col not in df.columns]
-    if missing_columns:
-        raise ValueError(
-            f"{label} file is missing required columns: {', '.join(missing_columns)}"
-        )
-
-    if df.empty:
-        raise ValueError(f"{label} file is empty.")
-
-    validated = df.loc[:, required_columns].copy()
-
-    null_counts = validated.isnull().sum()
-    missing_values = [f"{col} ({int(count)})" for col, count in null_counts.items() if count > 0]
-    if missing_values:
-        raise ValueError(
-            f"{label} file has missing values in required columns: " + ", ".join(missing_values)
-        )
-
-    return validated
 
 
-def validate_icm_workbook_sheet_names(sheet_names: Iterable[str]) -> tuple[str, ...]:
-    normalized_sheet_names = tuple(str(name).strip() for name in sheet_names)
-    if normalized_sheet_names != EXPECTED_ICM_WORKBOOK_SHEETS:
-        expected = ", ".join(EXPECTED_ICM_WORKBOOK_SHEETS)
-        received = ", ".join(normalized_sheet_names) if normalized_sheet_names else "none"
-        raise ICMWorkbookValidationError(
-            "Uploaded workbook sheets must appear in this order: "
-            f"{expected}. Received: {received}"
-        )
-    return normalized_sheet_names
 
 
-def _to_numeric(series: pd.Series, column: str) -> pd.Series:
-    try:
-        return pd.to_numeric(series, errors="raise")
-    except Exception as exc:
-        raise ValueError(f"{column} must contain numeric values only.") from exc
 
 
-def validate_station_configuration_dataframe(
-    df: pd.DataFrame,
-    csv_path: str | Path,
-    allowed_charger_types: Iterable[str],
-) -> pd.DataFrame:
-    if Path(csv_path).name != EXPECTED_STATION_CONFIGURATION_FILENAME:
-        raise StationConfigurationValidationError(
-            "Station configuration file must be named "
-            f"{EXPECTED_STATION_CONFIGURATION_FILENAME}. "
-            f"Received: {Path(csv_path).name}"
-        )
-
-    try:
-        validated = _validate_required_columns(
-            df,
-            REQUIRED_STATION_CONFIGURATION_COLUMNS,
-            "Station configuration",
-        )
-    except ValueError as exc:
-        raise StationConfigurationValidationError(str(exc)) from exc
-
-    for col in ("charger_id", "station_id"):
-        try:
-            validated[col] = _to_numeric(validated[col], col)
-        except ValueError as exc:
-            raise StationConfigurationValidationError(str(exc)) from exc
-        if not (validated[col] % 1 == 0).all():
-            raise StationConfigurationValidationError(f"{col} must contain whole numbers only.")
-        validated[col] = validated[col].astype(int)
-        if (validated[col] <= 0).any():
-            raise StationConfigurationValidationError(f"{col} must contain positive integers only.")
-
-    validated["charger_type"] = validated["charger_type"].astype(str).str.strip()
-    if (validated["charger_type"] == "").any():
-        raise StationConfigurationValidationError("charger_type cannot be blank.")
-
-    duplicated_ids = (
-        validated.loc[validated["charger_id"].duplicated(), "charger_id"].unique().tolist()
-    )
-    if duplicated_ids:
-        raise StationConfigurationValidationError(
-            f"charger_id values must be unique. Duplicate values: {duplicated_ids}"
-        )
-
-    allowed = {str(value).strip() for value in allowed_charger_types if str(value).strip()}
-    if not allowed:
-        raise StationConfigurationValidationError(
-            "Charger types must provide at least one valid charger type."
-        )
-
-    unknown_types = sorted(set(validated["charger_type"]) - allowed)
-    if unknown_types:
-        raise StationConfigurationValidationError(
-            "charger_type contains values not found in charger types data: "
-            + ", ".join(unknown_types)
-        )
-
-    return validated.sort_values("charger_id").reset_index(drop=True)
-
+#########################
+#########################
+#########################
+#########################
+## EV_TYPES validation ##
+#########################
+#########################
+#########################
+#########################
 
 def validate_ev_types_dataframe(
     df: pd.DataFrame,
@@ -296,7 +400,12 @@ def validate_ev_types_dataframe(
         )
 
     try:
-        validated = _validate_required_columns(df, REQUIRED_EV_TYPES_COLUMNS, "EV types")
+        validated = _validate_required_and_optional_columns(
+            df,
+            REQUIRED_EV_TYPES_COLUMNS,
+            OPTIONAL_EV_TYPES_COLUMNS,
+            "EV types"
+        )
     except ValueError as exc:
         raise EVTypesValidationError(str(exc)) from exc
 
@@ -321,28 +430,14 @@ def validate_ev_types_dataframe(
             + "Received: "
             + ", ".join(unknown_chemistries)
         )
-
-    numeric_columns = (
-        "usable_battery_size_kWh",
-        "range_miles",
-        "efficiency_Wh/Mile",
-        "AC_charge_rate_kW",
-        "max_c_rate",
-        "pack_voltage_at_peak_power_V",
-    )
-    for col in numeric_columns:
+    
+    for col in NUMERIC_EV_TYPES_COLUMNS:
         try:
             validated[col] = _to_numeric(validated[col], col)
         except ValueError as exc:
             raise EVTypesValidationError(str(exc)) from exc
 
-    non_negative_columns = (
-        "usable_battery_size_kWh",
-        "range_miles",
-        "efficiency_Wh/Mile",
-        "AC_charge_rate_kW",
-    )
-    for col in non_negative_columns:
+    for col in NONNEGATIVE_EV_TYPES_COLUMNS:
         if (validated[col] < 0).any():
             raise EVTypesValidationError(f"{col} must contain non-negative values only.")
 
@@ -381,6 +476,148 @@ def validate_ev_types_dataframe(
     return validated.sort_values("EV_type").reset_index(drop=True)
 
 
+
+
+
+
+
+##########################
+###########################
+############################
+#############################
+## EV_TYPES V.2 validation ##
+#############################
+############################
+###########################
+##########################
+
+def validate_ev_types_v2_dataframe(
+    df: pd.DataFrame,
+    csv_path: str | Path,
+) -> pd.DataFrame:
+    csv_name = Path(csv_path).name
+    if csv_name != EXPECTED_EV_TYPES_VTWO_FILENAME:
+        raise EVTypesV2ValidationError(
+            f"Electric vehicle types file must be named {EXPECTED_EV_TYPES_VTWO_FILENAME}. "
+            f"Received: {csv_name}"
+        )
+
+    try:
+        validated = _validate_required_and_optional_columns(
+            df,
+            REQUIRED_EV_TYPES_VTWO_COLUMNS,
+            OPTIONAL_EV_TYPES_VTWO_COLUMNS,
+            "EV types"
+        )
+    except ValueError as exc:
+        raise EVTypesV2ValidationError(str(exc)) from exc
+
+    for col in ["vehicle_type"]:
+        validated[col] = validated[col].astype(str).str.strip()
+        if (validated[col] == "").any():
+            raise EVTypesV2ValidationError(f"{col} cannot be blank.")
+    duplicated_types = (
+        validated.loc[validated["vehicle_type"].duplicated(), "vehicle_type"].unique().tolist()
+    )
+    if duplicated_types:
+        raise EVTypesV2ValidationError(
+            f"EV_type values must be unique. Duplicate values: {duplicated_types}"
+        )
+    
+    # Check battery chemistries if the optional column is present.
+    if( "battery_chemistry" in validated.columns ):
+        allowed_chemistries = {"LTO", "LMO", "NMC"}
+        unknown_chemistries = sorted(set(validated["battery_chemistry"]) - allowed_chemistries)
+        if unknown_chemistries:
+            raise EVTypesV2ValidationError(
+                "battery_chemistry must be one of LTO, LMO, or NMC. "
+                + "Received: "
+                + ", ".join(unknown_chemistries)
+            )
+    
+    for col in NUMERIC_EV_TYPES_VTWO_COLUMNS:
+        if( col in validated.columns ):
+            try:
+                validated[col] = _to_numeric(validated[col], col)
+            except ValueError as exc:
+                raise EVTypesV2ValidationError(str(exc)) from exc
+
+    for col in NONNEGATIVE_EV_TYPES_VTWO_COLUMNS:
+        if( col in validated.columns ):
+            if (validated[col] < 0).any():
+                raise EVTypesV2ValidationError(f"{col} must contain non-negative values only.")
+    
+    if( "range_miles" in validated.columns ):
+        battery_size_kWh = validated["battery_size_kWh"].tolist()
+        efficiency_miles_per_kWh = validated["efficiency_miles_per_kWh"].tolist()
+        range_miles = validated["range_miles"].tolist()
+        for jjj in range(0,len(validated)):
+            if( abs( range_miles[jjj] - (battery_size_kWh[jjj]*efficiency_miles_per_kWh[jjj]) ) > 1e-5 ):
+                raise EVTypesV2ValidationError(
+                    "If 'range_miles' column is included then it must be consistent with columns 'battery_size_kWh' and 'efficiency_miles_per_kWh'."
+                    + "Received: "
+                    + ", ".join([
+                        "range_miles:"+str(range_miles[jjj]),
+                        "battery_size_kWh:"+str(battery_size_kWh[jjj]),
+                        "efficiency_miles_per_kWh:"+str(efficiency_miles_per_kWh[jjj])
+                    ])
+                )
+
+    if( "DCFC_capable" in validated.columns ):
+        dcfc_map = {
+            "TRUE": True,
+            "FALSE": False,
+            "T": True,
+            "F": False,
+        }
+        dcfc_normalized = validated["DCFC_capable"].str.upper()
+        invalid_dcfc = sorted(set(dcfc_normalized) - set(dcfc_map))
+        if invalid_dcfc:
+            raise EVTypesV2ValidationError(
+                "DCFC_capable must be one of TRUE, FALSE, T, or F. "
+                + "Received: "
+                + ", ".join(invalid_dcfc)
+            )
+        validated["DCFC_capable"] = dcfc_normalized.map(dcfc_map)
+
+        if( "pack_voltage_at_peak_power_V" in validated.columns ):
+            dcfc_rows = validated["DCFC_capable"]
+            if (validated.loc[dcfc_rows, "pack_voltage_at_peak_power_V"] < 0).any():
+                raise EVTypesV2ValidationError(
+                    "pack_voltage_at_peak_power_V must be non-negative when DCFC_capable is TRUE."
+                )
+
+            if (
+                ~(
+                    (validated.loc[~dcfc_rows, "pack_voltage_at_peak_power_V"] == -1)
+                    | (validated.loc[~dcfc_rows, "pack_voltage_at_peak_power_V"] >= 0)
+                )
+            ).any():
+                raise EVTypesV2ValidationError(
+                    "pack_voltage_at_peak_power_V must be -1 or non-negative when DCFC_capable is FALSE."
+                )
+
+    return validated.sort_values("vehicle_type").reset_index(drop=True)
+
+
+
+
+
+
+
+
+
+
+##########################
+###########################
+############################
+#############################
+## CHARGER_TYPES validation ##
+#############################
+############################
+###########################
+##########################
+
 def validate_charger_types_dataframe(
     df: pd.DataFrame,
     csv_path: str | Path,
@@ -393,9 +630,10 @@ def validate_charger_types_dataframe(
         )
 
     try:
-        validated = _validate_required_columns(
+        validated = _validate_required_and_optional_columns(
             df,
             REQUIRED_CHARGER_TYPES_COLUMNS,
+            OPTIONAL_CHARGER_TYPES_COLUMNS,
             "Charger types",
         )
     except ValueError as exc:
@@ -488,6 +726,99 @@ def validate_charger_types_dataframe(
     return validated.sort_values("EVSE_type").reset_index(drop=True)
 
 
+
+
+
+
+
+
+####################################
+####################################
+#####################################
+#####################################
+## STATION_CONFIGURATION validation ##
+#####################################
+#####################################
+####################################
+###################################
+
+def validate_station_configuration_dataframe(
+    df: pd.DataFrame,
+    csv_path: str | Path,
+    allowed_charger_types: Iterable[str],
+) -> pd.DataFrame:
+    if Path(csv_path).name != EXPECTED_STATION_CONFIGURATION_FILENAME:
+        raise StationConfigurationValidationError(
+            "Station configuration file must be named "
+            f"{EXPECTED_STATION_CONFIGURATION_FILENAME}. "
+            f"Received: {Path(csv_path).name}"
+        )
+
+    try:
+        validated = _validate_required_and_optional_columns(
+            df,
+            REQUIRED_STATION_CONFIGURATION_COLUMNS,
+            OPTIONAL_STATION_CONFIGURATION_COLUMNS,
+            "Station configuration",
+        )
+    except ValueError as exc:
+        raise StationConfigurationValidationError(str(exc)) from exc
+
+    for col in ("charger_id", "station_id"):
+        try:
+            validated[col] = _to_numeric(validated[col], col)
+        except ValueError as exc:
+            raise StationConfigurationValidationError(str(exc)) from exc
+        if not (validated[col] % 1 == 0).all():
+            raise StationConfigurationValidationError(f"{col} must contain whole numbers only.")
+        validated[col] = validated[col].astype(int)
+        if (validated[col] <= 0).any():
+            raise StationConfigurationValidationError(f"{col} must contain positive integers only.")
+
+    validated["charger_type"] = validated["charger_type"].astype(str).str.strip()
+    if (validated["charger_type"] == "").any():
+        raise StationConfigurationValidationError("charger_type cannot be blank.")
+
+    duplicated_ids = (
+        validated.loc[validated["charger_id"].duplicated(), "charger_id"].unique().tolist()
+    )
+    if duplicated_ids:
+        raise StationConfigurationValidationError(
+            f"charger_id values must be unique. Duplicate values: {duplicated_ids}"
+        )
+
+    allowed = {str(value).strip() for value in allowed_charger_types if str(value).strip()}
+    if not allowed:
+        raise StationConfigurationValidationError(
+            "Charger types must provide at least one valid charger type."
+        )
+
+    unknown_types = sorted(set(validated["charger_type"]) - allowed)
+    if unknown_types:
+        raise StationConfigurationValidationError(
+            "charger_type contains values not found in charger types data: "
+            + ", ".join(unknown_types)
+        )
+
+    return validated.sort_values("charger_id").reset_index(drop=True)
+
+
+
+
+
+
+
+
+##########################
+###########################
+############################
+#############################
+## DWELL_EVENTS validation ##
+#############################
+############################
+###########################
+##########################
+
 def validate_dwell_events_dataframe(
     df: pd.DataFrame,
     csv_path: str | Path,
@@ -502,9 +833,10 @@ def validate_dwell_events_dataframe(
         )
 
     try:
-        validated = _validate_required_columns(
+        validated = _validate_required_and_optional_columns(
             df,
             REQUIRED_DWELL_EVENTS_COLUMNS,
+            OPTIONAL_DWELL_EVENTS_COLUMNS,
             "Dwell events",
         )
     except ValueError as exc:
@@ -586,3 +918,21 @@ def validate_dwell_events_dataframe(
         )
 
     return validated.sort_values("dwell_event_id").reset_index(drop=True)
+
+
+
+
+
+
+
+
+
+## TODO:
+###
+### FLEET_VEHICLES
+### LOCATIONS
+### TRIPS
+### DWELL_CHARGING
+### MIDROUTE_CHARGING
+
+

@@ -12,8 +12,9 @@ from app.ui_helpers import (
 from pathlib import Path
 
 from app.validation import (
+    validate_ev_types_v2_dataframe,
     EV_TYPES_BASE_NAME,
-    ALT_EV_TYPES_BASE_NAME,
+    EV_TYPES_VTWO_BASE_NAME,
     CHARGER_TYPES_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,
     LOCATIONS_BASE_NAME,
@@ -23,7 +24,6 @@ from app.validation import (
     STATION_CONFIGURATION_BASE_NAME,
     DWELL_EVENTS_BASE_NAME
 )
-
 
 # output_dir = "aitin_inputs"
 # path_to_user_friendly_inputs_dir = "uf_inputs"
@@ -497,7 +497,7 @@ def process_user_friendly_inputs_from_uf_dataframes( output_dir,
                                                      dict_with_uf_dataframes ):
     vehicles_df = dict_with_uf_dataframes[FLEET_VEHICLES_BASE_NAME]
     trips_df = dict_with_uf_dataframes[TRIPS_BASE_NAME]
-    vehicle_types_df = dict_with_uf_dataframes[ALT_EV_TYPES_BASE_NAME]
+    vehicle_types_df = dict_with_uf_dataframes[EV_TYPES_VTWO_BASE_NAME]
     print("vehicle_types_df: \n",vehicle_types_df)
     locations_df = dict_with_uf_dataframes[LOCATIONS_BASE_NAME]
     dwell_charging_df = dict_with_uf_dataframes[DWELL_CHARGING_BASE_NAME]
@@ -525,7 +525,7 @@ def process_user_friendly_inputs_excel_file_with_sheets( output_dir,
     sheets = pd.read_excel(path_to_input_xlsx_with_sheets, sheet_name=None, engine="openpyxl")
     vehicles_df = sheets[FLEET_VEHICLES_BASE_NAME]
     trips_df = sheets[TRIPS_BASE_NAME]
-    vehicle_types_df = sheets[ALT_EV_TYPES_BASE_NAME]
+    vehicle_types_df = sheets[EV_TYPES_VTWO_BASE_NAME]
     locations_df = sheets[LOCATIONS_BASE_NAME]
     dwell_charging_df = sheets[DWELL_CHARGING_BASE_NAME]
     if( MIDROUTE_CHARGING_BASE_NAME in sheets ):
@@ -537,10 +537,14 @@ def process_user_friendly_inputs_excel_file_with_sheets( output_dir,
         evse_types_df = sheets[CHARGER_TYPES_BASE_NAME]
     else:
         evse_types_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
+    
+    # Validate dataframes
+    validate_ev_types_v2_dataframe( vehicle_types_df, EV_TYPES_VTWO_BASE_NAME+".csv" )
+    
     dict_with_uf_dataframes = dict({
         FLEET_VEHICLES_BASE_NAME: vehicles_df,
         TRIPS_BASE_NAME: trips_df,
-        ALT_EV_TYPES_BASE_NAME: vehicle_types_df,
+        EV_TYPES_VTWO_BASE_NAME: vehicle_types_df,
         LOCATIONS_BASE_NAME: locations_df,
         DWELL_CHARGING_BASE_NAME: dwell_charging_df,
         MIDROUTE_CHARGING_BASE_NAME: midroute_charging_df,

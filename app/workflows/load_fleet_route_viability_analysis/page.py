@@ -46,7 +46,8 @@ from app.workflows.load_fleet_route_viability_analysis.user_friendly_files_proce
 )
 
 from app.validation import (
-    ALT_EV_TYPES_BASE_NAME,
+    validate_ev_types_v2_dataframe,
+    EV_TYPES_VTWO_BASE_NAME,
     CHARGER_TYPES_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,
     LOCATIONS_BASE_NAME,
@@ -1070,10 +1071,10 @@ def create_temporary_copy_veh_types_dataframe_with_range_added( veh_types_df ):
     return vdfcpy
 
 show_optional_dataframe(
-    checkbox_label="Show '"+ALT_EV_TYPES_BASE_NAME+"' Data",
-    subheader=ALT_EV_TYPES_BASE_NAME,
+    checkbox_label="Show '"+EV_TYPES_VTWO_BASE_NAME+"' Data",
+    subheader=EV_TYPES_VTWO_BASE_NAME,
     df=create_temporary_copy_veh_types_dataframe_with_range_added(
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME]
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME]
         ),
     checked=False
 )
@@ -1192,9 +1193,9 @@ elif( val_to_modify_selection == sel1 ):
     ##################################
     ## Vehicle-Type Characteristics ##
     ##################################
-    vehicle_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME]["vehicle_type"].to_list()
-    vehtype_to_batsizekWh_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME].set_index("vehicle_type")["battery_size_kWh"].to_dict()
-    vehtype_to_efficiencymilesperkwh_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME].set_index("vehicle_type")["efficiency_miles_per_kWh"].to_dict()
+    vehicle_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME]["vehicle_type"].to_list()
+    vehtype_to_batsizekWh_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME].set_index("vehicle_type")["battery_size_kWh"].to_dict()
+    vehtype_to_efficiencymilesperkwh_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME].set_index("vehicle_type")["efficiency_miles_per_kWh"].to_dict()
     select_value_entry = "-- Select Vehicle Type --"
     vehicle_types_list.insert(0,select_value_entry)
     vehicle_type_selection = st.selectbox(
@@ -1221,7 +1222,7 @@ elif( val_to_modify_selection == sel1 ):
         if( vehicle_type_characteristic_selection == select_value_entry ):
             pass
         else:
-            tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME]
+            tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME]
             vehtypeentry_to_rowindex_map = pd.Series(tmpdf.index, index=tmpdf["vehicle_type"]).to_dict()
             rowindex = vehtypeentry_to_rowindex_map[vehicle_type_selection]
             
@@ -1236,7 +1237,7 @@ elif( val_to_modify_selection == sel1 ):
                 )
                 if st.button("Set new battery size (kWh)"):
                     
-                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME].at[rowindex, "battery_size_kWh"] = new_battery_capacity_kWh
+                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME].at[rowindex, "battery_size_kWh"] = new_battery_capacity_kWh
                     reprocess_inputs_after_inputs_adjustment()
                     st.session_state.pageCDM_session_state["new_battery_size_button_just_pressed"] = True
                     st.rerun()
@@ -1254,7 +1255,7 @@ elif( val_to_modify_selection == sel1 ):
                     format="%.3f"
                 )
                 if st.button("Set new efficiency (miles per kWh)"):
-                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME].at[rowindex, "efficiency_miles_per_kWh"] = new_efficiency_miles_per_kWh
+                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME].at[rowindex, "efficiency_miles_per_kWh"] = new_efficiency_miles_per_kWh
                     reprocess_inputs_after_inputs_adjustment()
                     st.session_state.pageCDM_session_state["new_efficiency_milesperkWh_button_just_pressed"] = True
                     st.rerun()
@@ -1319,7 +1320,7 @@ elif( val_to_modify_selection == sel3 ):
     if( vehicle_id_selection == select_value_entry ):
         pass
     else:
-        EVtypes_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ALT_EV_TYPES_BASE_NAME]["vehicle_type"].to_list()
+        EVtypes_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME]["vehicle_type"].to_list()
         EVtypes_list.insert(0,evtype_no_selection_entry)
         new_EVtype_selection = st.selectbox(
             "Select Vehicle to Modify:",
