@@ -72,21 +72,6 @@ if(APPLE)
     endif()
 endif()
 
-############################################
-### FOR OpenStreetMaps Route-Engine OSRM ###
-############################################
-if(USING_OSRM_ON_MAC)
-    add_compile_definitions(COMPILE_OSRM_BACKEND=1)
-    set(CMAKE_CXX_STANDARD 17)
-    set(CMAKE_CXX_STANDARD_REQUIRED ON)
-    set(CMAKE_CXX_EXTENSIONS OFF)
-    list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
-    link_directories(${LibOSRM_LIBRARY_DIRS})
-    find_package(LibOSRM REQUIRED)
-    link_libraries(${LibOSRM_LIBRARIES} ${LibOSRM_DEPENDENT_LIBRARIES})
-    include_directories(SYSTEM ${LibOSRM_INCLUDE_DIRS})
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${LibOSRM_CXXFLAGS}")
-endif()
 
 # Set installation dir
 SET(INSTALL_DIR ${PROJECT_SOURCE_DIR}/libs)

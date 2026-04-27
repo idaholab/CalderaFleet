@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "calderafleet"
+version = "1.0.0"
+description = "Dependency metadata for the CalderaFleet application."
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "numpy",
+  "openpyxl",
+  "pandas",
+  "matplotlib",
+  "plotly",
+  "pybind11[global]",
+  "scipy",
+  "streamlit",
+]
+
+[tool.setuptools]
+py-modules = []
