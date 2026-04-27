@@ -22,6 +22,8 @@ REQUIRED_EV_TYPES_COLUMNS = (
     "max_c_rate",
     "pack_voltage_at_peak_power_V",
 )
+OPTIONAL_EV_TYPES_COLUMNS = (
+)
 
 # TODO TODO TODO
 ## TODO: Merge this with the other 'Electric_Vehicle_Types' file definition so they're the same
@@ -30,7 +32,11 @@ EXPECTED_ALT_EV_TYPES_FILENAME = ALT_EV_TYPES_BASE_NAME+".csv"
 REQUIRED_ALT_EV_TYPES_COLUMNS = (
     "vehicle_type",
     "battery_size_kWh",
-    "efficiency_wh_per_mile"
+    "efficiency_miles_per_kWh"
+)
+OPTIONAL_ALT_EV_TYPES_COLUMNS = (
+    ## battery_chemistry
+    ## max_c_rate
 )
 
 CHARGER_TYPES_BASE_NAME = "Charger_Types"
@@ -45,6 +51,8 @@ REQUIRED_CHARGER_TYPES_COLUMNS = (
     "standby_real_power_kW",
     "standby_reactive_power_kVAR",
 )
+OPTIONAL_CHARGER_TYPES_COLUMNS = (
+)
 
 FLEET_VEHICLES_BASE_NAME = "Fleet_Vehicles"
 EXPECTED_FLEET_VEHICLES_FILENAME = FLEET_VEHICLES_BASE_NAME+".csv"
@@ -53,6 +61,8 @@ REQUIRED_FLEET_VEHICLES_COLUMNS = (
     "vehicle_type",
     "start_SOC_percent",
     "target_end_SOC_percent"
+)
+OPTIONAL_FLEET_VEHICLES_COLUMNS = (
 )
 
 LOCATIONS_BASE_NAME = "Locations"
@@ -64,6 +74,8 @@ REQUIRED_LOCATIONS_COLUMNS = (
     "short_description",
     "long_description"
 )
+OPTIONAL__LOCATIONS_COLUMNS = (
+)
 
 TRIPS_BASE_NAME = "Trips"
 EXPECTED_TRIPS_FILENAME = TRIPS_BASE_NAME+".csv"
@@ -74,6 +86,8 @@ REQUIRED_TRIPS_COLUMNS = (
     "arrival_location_id",
     "arrival_time"
 )
+OPTIONAL__TRIPS_COLUMNS = (
+)
 
 DWELL_CHARGING_BASE_NAME = "Dwell_Charging"
 EXPECTED_DWELL_CHARGING_FILENAME = DWELL_CHARGING_BASE_NAME+".csv"
@@ -81,6 +95,8 @@ REQUIRED_DWELL_CHARGING_COLUMNS = (
     "location_id",
     "EVSE_type",
     "number_of_ports"
+)
+OPTIONAL__DWELL_CHARGING_COLUMNS = (
 )
 
 MIDROUTE_CHARGING_BASE_NAME = "Midroute_Charging"
@@ -90,6 +106,8 @@ REQUIRED_MIDROUTE_CHARGING_COLUMNS = (
     "EVSE_type",
     "number_of_ports"
 )
+OPTIONAL__MIDROUTE_CHARGING_COLUMNS = (
+)
 
 STATION_CONFIGURATION_BASE_NAME = "Station_Configuration"
 EXPECTED_STATION_CONFIGURATION_FILENAME = STATION_CONFIGURATION_BASE_NAME+".csv"
@@ -97,6 +115,8 @@ REQUIRED_STATION_CONFIGURATION_COLUMNS = (
     "charger_id",
     "charger_type",
     "station_id"
+)
+OPTIONAL__STATION_CONFIGURATION_COLUMNS = (
 )
 
 DWELL_EVENTS_BASE_NAME = "Dwell_Events"
@@ -111,6 +131,12 @@ REQUIRED_DWELL_EVENTS_COLUMNS = (
     "arrival_soc_ratio",
     "departure_soc_ratio",
 )
+OPTIONAL_DWELL_EVENTS_COLUMNS = (
+)
+
+###
+###
+###
 
 REQUIRED_CDM_WORKBOOK_SHEETS = (
     ALT_EV_TYPES_BASE_NAME,
