@@ -22,6 +22,8 @@ def _validate_required_and_optional_columns(
     df: pd.DataFrame,
     required_columns: tuple[str, ...],
     optional_columns: tuple[str, ...],
+    numeric_columns: tuple[str, ...],
+    nonnegative_columns: tuple[str, ...],
     label: str,
 ) -> pd.DataFrame:
     
@@ -57,6 +59,17 @@ def _validate_required_and_optional_columns(
             )
     
     validated_all = df.loc[:, (list(required_columns) + list(optional_columns_present)) ].copy()
+    
+    # Check that numeric columns are numeric.
+    for col in numeric_columns:
+        if( col in df.columns ):
+            validated_all[col] = _to_numeric(validated_all[col], col)
+
+    # Check that nonnegative columns are nonnegative.
+    for col in nonnegative_columns:
+        if( col in df.columns ):
+            if (validated_all[col] < 0).any():
+                raise ValueError(f"{col} must contain non-negative values only.")
 
     return validated_all
 
@@ -132,13 +145,13 @@ NUMERIC_EV_TYPES_COLUMNS = (
     "efficiency_Wh/Mile",
     "AC_charge_rate_kW",
     "max_c_rate",
-    "pack_voltage_at_peak_power_V"
+    "pack_voltage_at_peak_power_V",
 )
 NONNEGATIVE_EV_TYPES_COLUMNS = (
     "usable_battery_size_kWh",
     "range_miles",
     "efficiency_Wh/Mile",
-    "AC_charge_rate_kW"
+    "AC_charge_rate_kW",
 )
 
 ###
@@ -150,7 +163,7 @@ EXPECTED_EV_TYPES_VTWO_FILENAME = EV_TYPES_VTWO_BASE_NAME+".csv"
 REQUIRED_EV_TYPES_VTWO_COLUMNS = (
     "vehicle_type",
     "battery_size_kWh",
-    "efficiency_miles_per_kWh"
+    "efficiency_miles_per_kWh",
 )
 OPTIONAL_EV_TYPES_VTWO_COLUMNS = (
     "battery_chemistry",
@@ -166,7 +179,7 @@ NUMERIC_EV_TYPES_VTWO_COLUMNS = (
     "range_miles",
     "AC_charge_rate_kW",
     "max_c_rate",
-    "pack_voltage_at_peak_power_V"
+    "pack_voltage_at_peak_power_V",
 )
 NONNEGATIVE_EV_TYPES_VTWO_COLUMNS = (
     "usable_battery_size_kWh",
@@ -195,6 +208,11 @@ REQUIRED_CHARGER_TYPES_COLUMNS = (
 OPTIONAL_CHARGER_TYPES_COLUMNS = (
 )
 NUMERIC_CHARGER_TYPES_COLUMNS = (
+    "AC/DC_power_limit_kW",
+    "AC/DC_voltage_limits_V",
+    "AC/DC_current_limit_A",
+    "standby_real_power_kW",
+    "standby_reactive_power_kVAR",
 )
 NONNEGATIVE_CHARGER_TYPES_COLUMNS = (
 )
@@ -209,7 +227,7 @@ REQUIRED_FLEET_VEHICLES_COLUMNS = (
     "vehicle_id",
     "vehicle_type",
     "start_SOC_percent",
-    "target_end_SOC_percent"
+    "target_end_SOC_percent",
 )
 OPTIONAL_FLEET_VEHICLES_COLUMNS = (
 )
@@ -229,7 +247,7 @@ REQUIRED_LOCATIONS_COLUMNS = (
     "latitude",
     "longitude",
     "short_description",
-    "long_description"
+    "long_description",
 )
 OPTIONAL_LOCATIONS_COLUMNS = (
 )
@@ -249,7 +267,7 @@ REQUIRED_TRIPS_COLUMNS = (
     "departure_location_id",
     "departure_time",
     "arrival_location_id",
-    "arrival_time"
+    "arrival_time",
 )
 OPTIONAL_TRIPS_COLUMNS = (
 )
@@ -267,7 +285,7 @@ EXPECTED_DWELL_CHARGING_FILENAME = DWELL_CHARGING_BASE_NAME+".csv"
 REQUIRED_DWELL_CHARGING_COLUMNS = (
     "location_id",
     "EVSE_type",
-    "number_of_ports"
+    "number_of_ports",
 )
 OPTIONAL_DWELL_CHARGING_COLUMNS = (
 )
@@ -285,7 +303,7 @@ EXPECTED_MIDROUTE_CHARGING_FILENAME = MIDROUTE_CHARGING_BASE_NAME+".csv"
 REQUIRED_MIDROUTE_CHARGING_COLUMNS = (
     "location_id",
     "EVSE_type",
-    "number_of_ports"
+    "number_of_ports",
 )
 OPTIONAL_MIDROUTE_CHARGING_COLUMNS = (
 )
@@ -303,7 +321,7 @@ EXPECTED_STATION_CONFIGURATION_FILENAME = STATION_CONFIGURATION_BASE_NAME+".csv"
 REQUIRED_STATION_CONFIGURATION_COLUMNS = (
     "charger_id",
     "charger_type",
-    "station_id"
+    "station_id",
 )
 OPTIONAL_STATION_CONFIGURATION_COLUMNS = (
 )
@@ -331,8 +349,13 @@ REQUIRED_DWELL_EVENTS_COLUMNS = (
 OPTIONAL_DWELL_EVENTS_COLUMNS = (
 )
 NUMERIC_DWELL_EVENTS_COLUMNS = (
+    "dwell_start_time_hrs",
+    "dwell_end_time_hrs",
+    "arrival_soc_ratio",
+    "departure_soc_ratio",
 )
 NONNEGATIVE_DWELL_EVENTS_COLUMNS = (
+    "dwell_start_time_hrs",
 )
 
 ##################
@@ -404,6 +427,8 @@ def validate_ev_types_dataframe(
             df,
             REQUIRED_EV_TYPES_COLUMNS,
             OPTIONAL_EV_TYPES_COLUMNS,
+            NUMERIC_EV_TYPES_COLUMNS,
+            NONNEGATIVE_EV_TYPES_COLUMNS,
             "EV types"
         )
     except ValueError as exc:
@@ -431,16 +456,6 @@ def validate_ev_types_dataframe(
             + ", ".join(unknown_chemistries)
         )
     
-    for col in NUMERIC_EV_TYPES_COLUMNS:
-        try:
-            validated[col] = _to_numeric(validated[col], col)
-        except ValueError as exc:
-            raise EVTypesValidationError(str(exc)) from exc
-
-    for col in NONNEGATIVE_EV_TYPES_COLUMNS:
-        if (validated[col] < 0).any():
-            raise EVTypesValidationError(f"{col} must contain non-negative values only.")
-
     dcfc_map = {
         "TRUE": True,
         "FALSE": False,
@@ -507,11 +522,14 @@ def validate_ev_types_v2_dataframe(
             df,
             REQUIRED_EV_TYPES_VTWO_COLUMNS,
             OPTIONAL_EV_TYPES_VTWO_COLUMNS,
+            NUMERIC_EV_TYPES_VTWO_COLUMNS,
+            NONNEGATIVE_EV_TYPES_VTWO_COLUMNS,
             "EV types"
         )
     except ValueError as exc:
         raise EVTypesV2ValidationError(str(exc)) from exc
 
+    # Check for uniqueness (no duplicates) and non-empty-string of 'vehicle_type'
     for col in ["vehicle_type"]:
         validated[col] = validated[col].astype(str).str.strip()
         if (validated[col] == "").any():
@@ -535,18 +553,7 @@ def validate_ev_types_v2_dataframe(
                 + ", ".join(unknown_chemistries)
             )
     
-    for col in NUMERIC_EV_TYPES_VTWO_COLUMNS:
-        if( col in validated.columns ):
-            try:
-                validated[col] = _to_numeric(validated[col], col)
-            except ValueError as exc:
-                raise EVTypesV2ValidationError(str(exc)) from exc
-
-    for col in NONNEGATIVE_EV_TYPES_VTWO_COLUMNS:
-        if( col in validated.columns ):
-            if (validated[col] < 0).any():
-                raise EVTypesV2ValidationError(f"{col} must contain non-negative values only.")
-    
+    # Check the range_miles column if that column is present.
     if( "range_miles" in validated.columns ):
         battery_size_kWh = validated["battery_size_kWh"].tolist()
         efficiency_miles_per_kWh = validated["efficiency_miles_per_kWh"].tolist()
@@ -563,6 +570,7 @@ def validate_ev_types_v2_dataframe(
                     ])
                 )
 
+    # Check DCFC_capable and pack_voltage_at_peak_power_V
     if( "DCFC_capable" in validated.columns ):
         dcfc_map = {
             "TRUE": True,
@@ -634,6 +642,8 @@ def validate_charger_types_dataframe(
             df,
             REQUIRED_CHARGER_TYPES_COLUMNS,
             OPTIONAL_CHARGER_TYPES_COLUMNS,
+            NUMERIC_CHARGER_TYPES_COLUMNS,
+            NONNEGATIVE_CHARGER_TYPES_COLUMNS,
             "Charger types",
         )
     except ValueError as exc:
@@ -670,19 +680,6 @@ def validate_charger_types_dataframe(
             + "Received: "
             + ", ".join(unknown_phase_connections)
         )
-
-    numeric_columns = (
-        "AC/DC_power_limit_kW",
-        "AC/DC_voltage_limits_V",
-        "AC/DC_current_limit_A",
-        "standby_real_power_kW",
-        "standby_reactive_power_kVAR",
-    )
-    for col in numeric_columns:
-        try:
-            validated[col] = _to_numeric(validated[col], col)
-        except ValueError as exc:
-            raise ChargerTypesValidationError(str(exc)) from exc
 
     if (validated["AC/DC_power_limit_kW"] <= 0).any():
         raise ChargerTypesValidationError("AC/DC_power_limit_kW must contain values greater than 0.")
@@ -759,6 +756,8 @@ def validate_station_configuration_dataframe(
             df,
             REQUIRED_STATION_CONFIGURATION_COLUMNS,
             OPTIONAL_STATION_CONFIGURATION_COLUMNS,
+            NUMERIC_STATION_CONFIGURATION_COLUMNS,
+            NONNEGATIVE_STATION_CONFIGURATION_COLUMNS,
             "Station configuration",
         )
     except ValueError as exc:
@@ -837,6 +836,8 @@ def validate_dwell_events_dataframe(
             df,
             REQUIRED_DWELL_EVENTS_COLUMNS,
             OPTIONAL_DWELL_EVENTS_COLUMNS,
+            NUMERIC_DWELL_EVENTS_COLUMNS,
+            NONNEGATIVE_DWELL_EVENTS_COLUMNS,
             "Dwell events",
         )
     except ValueError as exc:
@@ -867,22 +868,6 @@ def validate_dwell_events_dataframe(
     if duplicated_ids:
         raise DwellEventsValidationError(
             f"dwell_event_id values must be unique. Duplicate values: {duplicated_ids}"
-        )
-
-    for col in (
-        "dwell_start_time_hrs",
-        "dwell_end_time_hrs",
-        "arrival_soc_ratio",
-        "departure_soc_ratio",
-    ):
-        try:
-            validated[col] = _to_numeric(validated[col], col)
-        except ValueError as exc:
-            raise DwellEventsValidationError(str(exc)) from exc
-
-    if (validated["dwell_start_time_hrs"] < 0).any():
-        raise DwellEventsValidationError(
-            "dwell_start_time_hrs must contain non-negative values only."
         )
 
     if (validated["dwell_end_time_hrs"] <= validated["dwell_start_time_hrs"]).any():
