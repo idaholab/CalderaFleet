@@ -35,8 +35,11 @@ def get_L2_control_strategy_parameters(strategy, config) -> L2_control_strategy_
         if strategy == "Time of Use Immediate":
             randomization_method_residential = "M1"
         elif strategy == "Time of Use Random":
-            randomization_method_residential = "M2" 
+            randomization_method_residential = "M2"
         
+        # Both TOU-I and and TOU-R use same ES100-A 
+        random_seed = config["random_seed"]
+
         if "TOU_window_inputs" in config:
             peak_wraps_midnight = config["TOU_window_inputs"]["peak_wraps_midnight"]
             win_start = config["TOU_window_inputs"]["win_start"]

@@ -451,7 +451,11 @@ with st.sidebar:
             station_limit_kW = st.number_input("Peak Shave Limit (kW)", min_value=0, max_value=2000, value=15, step=5)
             battery_kWh = st.number_input("Battery Size (kWh)", min_value=50, max_value=1000, value=150, step=50)
 
-        config["battery_inputs"]["init_soc"] = init_soc
+        if init_soc <= 10:
+            init_soc = 10.01
+        if init_soc >= 90:
+            init_soc = 89.99
+        config["battery_inputs"]["init_soc"] = init_soc/100
         config["battery_inputs"]["station_limit_kW"] = station_limit_kW
         config["battery_inputs"]["battery_kWh"] = battery_kWh
 
