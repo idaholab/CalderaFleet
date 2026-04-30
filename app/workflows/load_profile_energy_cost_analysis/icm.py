@@ -200,8 +200,8 @@ def df_to_charge_events(dwell_events_df: pd.DataFrame, strategy) -> List[charge_
             r.dwell_event_id,
             1, # SE_group_id
             r.charger_id,
-            r.electric_vehicle_id,
-            r.electric_vehicle_type,
+            r.vehicle_id,
+            r.vehicle_type,
             r.dwell_start_time_hrs * 3600,
             r.dwell_end_time_hrs * 3600,
             r.arrival_soc_ratio * 100,
@@ -230,7 +230,7 @@ def df_to_SE_groups(df: pd.DataFrame) -> List[SE_group_configuration]:
     return [SE_group_configuration(gid, ses) for gid, ses in groups.items()]
 
 
-def df_to_EV_inventory(electric_vehicle_types_df: pd.DataFrame):
+def df_to_EV_inventory(vehicle_types_df: pd.DataFrame):
 
     chemistry_map = {
         "LTO": battery_chemistry.LTO,
@@ -250,7 +250,7 @@ def df_to_EV_inventory(electric_vehicle_types_df: pd.DataFrame):
             float(r.max_c_rate),
             float(r.pack_voltage_at_peak_power_V),
         )
-        for _, r in electric_vehicle_types_df.iterrows()
+        for _, r in vehicle_types_df.iterrows()
     }
 
 
@@ -285,7 +285,7 @@ def df_to_EVSE_inventory(charger_types_df: pd.DataFrame):
 @st.cache_data
 def run_icm_sim(dwell_events_df,
                 station_configuration_df,
-                electric_vehicle_types_df,
+                vehicle_types_df,
                 charger_types_df,
                 strategy,
                 config,
@@ -294,7 +294,7 @@ def run_icm_sim(dwell_events_df,
 
     charge_events = df_to_charge_events(dwell_events_df, strategy)
     se_groups = df_to_SE_groups(station_configuration_df)
-    ev_inventory = df_to_EV_inventory(electric_vehicle_types_df)
+    ev_inventory = df_to_EV_inventory(vehicle_types_df)
     evse_inventory = df_to_EVSE_inventory(charger_types_df)
 
     if False:

@@ -13,6 +13,12 @@ from pathlib import Path
 
 from app.validation import (
     validate_ev_types_v2_dataframe,
+    validate_charger_types_dataframe,
+    validate_fleet_vehicles_dataframe,
+    validate_locations_dataframe,
+    validate_trips_dataframe,
+    validate_dwell_charging_dataframe,
+    validate_midroute_charging_dataframe,
     EV_TYPES_BASE_NAME,
     EV_TYPES_VTWO_BASE_NAME,
     CHARGER_TYPES_BASE_NAME,
@@ -31,7 +37,7 @@ from app.validation import (
 
 
 
-
+## TODO: Change the name of this function so it's clear that it's for routes_analysis, not power_profile_and_cost_analysis
 def process_user_friendly_inputs_from_pandas_dataframes(
                                   output_dir,
                                   path_to_default_charging_models,
@@ -523,24 +529,31 @@ def process_user_friendly_inputs_excel_file_with_sheets( output_dir,
 
     # Pass sheet_name=None to get a dict of {sheet_name: dataframe}
     sheets = pd.read_excel(path_to_input_xlsx_with_sheets, sheet_name=None, engine="openpyxl")
-    vehicles_df = sheets[FLEET_VEHICLES_BASE_NAME]
-    trips_df = sheets[TRIPS_BASE_NAME]
     vehicle_types_df = sheets[EV_TYPES_VTWO_BASE_NAME]
+    if( CHARGER_TYPES_BASE_NAME in sheets and sheets[CHARGER_TYPES_BASE_NAME] is not None ):
+        evse_types_df = sheets[CHARGER_TYPES_BASE_NAME]
+    else:
+        evse_types_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
+    vehicles_df = sheets[FLEET_VEHICLES_BASE_NAME]
     locations_df = sheets[LOCATIONS_BASE_NAME]
+    trips_df = sheets[TRIPS_BASE_NAME]
     dwell_charging_df = sheets[DWELL_CHARGING_BASE_NAME]
     if( MIDROUTE_CHARGING_BASE_NAME in sheets ):
         midroute_charging_df = sheets[MIDROUTE_CHARGING_BASE_NAME]
     else:
         ## Make an empty dataframe with the same columns as 'dwell_charging_df'.
         midroute_charging_df = pd.DataFrame(columns=dwell_charging_df.columns)
-    if( CHARGER_TYPES_BASE_NAME in sheets and sheets[CHARGER_TYPES_BASE_NAME] is not None ):
-        evse_types_df = sheets[CHARGER_TYPES_BASE_NAME]
-    else:
-        evse_types_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
     
     # Validate dataframes
     validate_ev_types_v2_dataframe( vehicle_types_df, EV_TYPES_VTWO_BASE_NAME+".csv" )
-    
+    validate_charger_types_dataframe( evse_types_df, CHARGER_TYPES_BASE_NAME+".csv" )
+    validate_fleet_vehicles_dataframe( vehicles_df, FLEET_VEHICLES_BASE_NAME+".csv" )
+    validated_locations_df = validate_locations_dataframe( locations_df, LOCATIONS_BASE_NAME+".csv" )
+    valid_location_ids_set = set(validated_locations_df["location_id"].to_list())
+    validate_trips_dataframe( trips_df, valid_location_ids_set, TRIPS_BASE_NAME+".csv" )
+    validate_dwell_charging_dataframe( dwell_charging_df, DWELL_CHARGING_BASE_NAME+".csv" )
+    validate_midroute_charging_dataframe( midroute_charging_df, MIDROUTE_CHARGING_BASE_NAME+".csv" )
+
     dict_with_uf_dataframes = dict({
         FLEET_VEHICLES_BASE_NAME: vehicles_df,
         TRIPS_BASE_NAME: trips_df,
@@ -632,8 +645,8 @@ def process_CDM_outputs_to_prepare_for_ICM( path_to_cdm_inputs,
     old_and_new_cols_names = dict({
         "charge_event_id": "dwell_event_id",
         "SE_id": "charger_id",
-        "pev_id": "electric_vehicle_id",
-        "pev_type": "electric_vehicle_type",
+        "pev_id": "vehicle_id",
+        "pev_type": "vehicle_type",
         "start_time": "dwell_start_time_hrs",
         "end_time_prk": "dwell_end_time_hrs",
         "soc_i": "arrival_soc_ratio",

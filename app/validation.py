@@ -18,7 +18,7 @@ def _to_numeric(series: pd.Series, column: str) -> pd.Series:
     except Exception as exc:
         raise ValueError(f"{column} must contain numeric values only.") from exc
 
-def _validate_required_and_optional_columns(
+def _validate_dataframe_columns_helper(
     df: pd.DataFrame,
     required_columns: tuple[str, ...],
     optional_columns: tuple[str, ...],
@@ -76,8 +76,8 @@ def _validate_required_and_optional_columns(
 
 def validate_icm_workbook_sheet_names(sheet_names: Iterable[str]) -> tuple[str, ...]:
     normalized_sheet_names = tuple(str(name).strip() for name in sheet_names)
-    if normalized_sheet_names != EXPECTED_ICM_WORKBOOK_SHEETS:
-        expected = ", ".join(EXPECTED_ICM_WORKBOOK_SHEETS)
+    if normalized_sheet_names != REQUIRED_ICM_WORKBOOK_SHEETS:
+        expected = ", ".join(REQUIRED_ICM_WORKBOOK_SHEETS)
         received = ", ".join(normalized_sheet_names) if normalized_sheet_names else "none"
         raise ICMWorkbookValidationError(
             "Uploaded workbook sheets must appear in this order: "
@@ -95,9 +95,6 @@ def validate_icm_workbook_sheet_names(sheet_names: Iterable[str]) -> tuple[str, 
 ### Error classes that specify which file had the problem. ###
 ##############################################################
 
-class StationConfigurationValidationError(ValueError):
-    """Raised when the station configuration input file does not match the expected schema."""
-
 class EVTypesValidationError(ValueError):
     """Raised when the EV types input file does not match the expected schema."""
 
@@ -107,15 +104,29 @@ class EVTypesV2ValidationError(ValueError):
 class ChargerTypesValidationError(ValueError):
     """Raised when the charger types input file does not match the expected schema."""
 
+class FleetVehiclesValidationError(ValueError):
+    """Raised when the charger types input file does not match the expected schema."""
+
+class LocationsValidationError(ValueError):
+    """Raised when the charger types input file does not match the expected schema."""
+
+class TripsValidationError(ValueError):
+    """Raised when the charger types input file does not match the expected schema."""
+
+class DwellChargingValidationError(ValueError):
+    """Raised when the charger types input file does not match the expected schema."""
+
+class MidrouteChargingValidationError(ValueError):
+    """Raised when the charger types input file does not match the expected schema."""
+
+class StationConfigurationValidationError(ValueError):
+    """Raised when the station configuration input file does not match the expected schema."""
+
 class DwellEventsValidationError(ValueError):
     """Raised when the dwell events input file does not match the expected schema."""
 
 class ICMWorkbookValidationError(ValueError):
     """Raised when the uploaded ICM workbook does not match the expected sheet layout."""
-
-
-
-
 
 
 
@@ -232,8 +243,14 @@ REQUIRED_FLEET_VEHICLES_COLUMNS = (
 OPTIONAL_FLEET_VEHICLES_COLUMNS = (
 )
 NUMERIC_FLEET_VEHICLES_COLUMNS = (
+    "vehicle_id",
+    "start_SOC_percent",
+    "target_end_SOC_percent",
 )
 NONNEGATIVE_FLEET_VEHICLES_COLUMNS = (
+    "vehicle_id",
+    "start_SOC_percent",
+    "target_end_SOC_percent",
 )
 
 ###
@@ -252,6 +269,9 @@ REQUIRED_LOCATIONS_COLUMNS = (
 OPTIONAL_LOCATIONS_COLUMNS = (
 )
 NUMERIC_LOCATIONS_COLUMNS = (
+    "location_id",
+    "latitude",
+    "longitude",
 )
 NONNEGATIVE_LOCATIONS_COLUMNS = (
 )
@@ -272,8 +292,14 @@ REQUIRED_TRIPS_COLUMNS = (
 OPTIONAL_TRIPS_COLUMNS = (
 )
 NUMERIC_TRIPS_COLUMNS = (
+    "vehicle_id",
+    "departure_location_id",
+    "arrival_location_id",
 )
 NONNEGATIVE_TRIPS_COLUMNS = (
+    "vehicle_id",
+    "departure_location_id",
+    "arrival_location_id",
 )
 
 ###
@@ -290,8 +316,12 @@ REQUIRED_DWELL_CHARGING_COLUMNS = (
 OPTIONAL_DWELL_CHARGING_COLUMNS = (
 )
 NUMERIC_DWELL_CHARGING_COLUMNS = (
+    "location_id",
+    "number_of_ports",
 )
 NONNEGATIVE_DWELL_CHARGING_COLUMNS = (
+    "location_id",
+    "number_of_ports",
 )
 
 ###
@@ -308,8 +338,12 @@ REQUIRED_MIDROUTE_CHARGING_COLUMNS = (
 OPTIONAL_MIDROUTE_CHARGING_COLUMNS = (
 )
 NUMERIC_MIDROUTE_CHARGING_COLUMNS = (
+    "location_id",
+    "number_of_ports",
 )
 NONNEGATIVE_MIDROUTE_CHARGING_COLUMNS = (
+    "location_id",
+    "number_of_ports",
 )
 
 ###
@@ -326,8 +360,12 @@ REQUIRED_STATION_CONFIGURATION_COLUMNS = (
 OPTIONAL_STATION_CONFIGURATION_COLUMNS = (
 )
 NUMERIC_STATION_CONFIGURATION_COLUMNS = (
+    "charger_id",
+    "station_id",
 )
 NONNEGATIVE_STATION_CONFIGURATION_COLUMNS = (
+    "charger_id",
+    "station_id",
 )
 
 ###
@@ -339,8 +377,8 @@ EXPECTED_DWELL_EVENTS_FILENAME = DWELL_EVENTS_BASE_NAME+".csv"
 REQUIRED_DWELL_EVENTS_COLUMNS = (
     "dwell_event_id",
     "charger_id",
-    "electric_vehicle_id",
-    "electric_vehicle_type",
+    "vehicle_id",
+    "vehicle_type",
     "dwell_start_time_hrs",
     "dwell_end_time_hrs",
     "arrival_soc_ratio",
@@ -349,6 +387,9 @@ REQUIRED_DWELL_EVENTS_COLUMNS = (
 OPTIONAL_DWELL_EVENTS_COLUMNS = (
 )
 NUMERIC_DWELL_EVENTS_COLUMNS = (
+    "dwell_event_id",
+    "charger_id",
+    "vehicle_id",
     "dwell_start_time_hrs",
     "dwell_end_time_hrs",
     "arrival_soc_ratio",
@@ -377,11 +418,14 @@ OPTIONAL_CDM_WORKBOOK_SHEETS = (
     MIDROUTE_CHARGING_BASE_NAME
 )
 
-EXPECTED_ICM_WORKBOOK_SHEETS = (
+REQUIRED_ICM_WORKBOOK_SHEETS = (
     EV_TYPES_BASE_NAME,
     CHARGER_TYPES_BASE_NAME,
     STATION_CONFIGURATION_BASE_NAME,
     DWELL_EVENTS_BASE_NAME,
+)
+
+OPTIONAL_ICM_WORKBOOK_SHEETS = (
 )
 
 ###
@@ -418,12 +462,12 @@ def validate_ev_types_dataframe(
     csv_name = Path(csv_path).name
     if csv_name != EXPECTED_EV_TYPES_FILENAME:
         raise EVTypesValidationError(
-            f"Electric vehicle types file must be named {EXPECTED_EV_TYPES_FILENAME}. "
+            f"{EV_TYPES_BASE_NAME} file must be named {EXPECTED_EV_TYPES_FILENAME}. "
             f"Received: {csv_name}"
         )
 
     try:
-        validated = _validate_required_and_optional_columns(
+        validated = _validate_dataframe_columns_helper(
             df,
             REQUIRED_EV_TYPES_COLUMNS,
             OPTIONAL_EV_TYPES_COLUMNS,
@@ -513,12 +557,12 @@ def validate_ev_types_v2_dataframe(
     csv_name = Path(csv_path).name
     if csv_name != EXPECTED_EV_TYPES_VTWO_FILENAME:
         raise EVTypesV2ValidationError(
-            f"Electric vehicle types file must be named {EXPECTED_EV_TYPES_VTWO_FILENAME}. "
+            f"{EV_TYPES_VTWO_BASE_NAME} file must be named {EXPECTED_EV_TYPES_VTWO_FILENAME}. "
             f"Received: {csv_name}"
         )
 
     try:
-        validated = _validate_required_and_optional_columns(
+        validated = _validate_dataframe_columns_helper(
             df,
             REQUIRED_EV_TYPES_VTWO_COLUMNS,
             OPTIONAL_EV_TYPES_VTWO_COLUMNS,
@@ -633,12 +677,12 @@ def validate_charger_types_dataframe(
     csv_name = Path(csv_path).name
     if csv_name != EXPECTED_CHARGER_TYPES_FILENAME:
         raise ChargerTypesValidationError(
-            f"Charger types file must be named {EXPECTED_CHARGER_TYPES_FILENAME}. "
+            f"{CHARGER_TYPES_BASE_NAME} file must be named {EXPECTED_CHARGER_TYPES_FILENAME}. "
             f"Received: {csv_name}"
         )
 
     try:
-        validated = _validate_required_and_optional_columns(
+        validated = _validate_dataframe_columns_helper(
             df,
             REQUIRED_CHARGER_TYPES_COLUMNS,
             OPTIONAL_CHARGER_TYPES_COLUMNS,
@@ -729,6 +773,273 @@ def validate_charger_types_dataframe(
 
 
 
+###########################
+############################
+#############################
+##############################
+## FLEET_VEHICLES validation ##
+##############################
+#############################
+############################
+###########################
+
+def validate_fleet_vehicles_dataframe(
+    df: pd.DataFrame,
+    csv_path: str | Path,
+) -> pd.DataFrame:
+    csv_name = Path(csv_path).name
+    if csv_name != EXPECTED_FLEET_VEHICLES_FILENAME:
+        raise FleetVehiclesValidationError(
+            f"{FLEET_VEHICLES_BASE_NAME} file must be named {EXPECTED_FLEET_VEHICLES_FILENAME}. "
+            f"Received: {csv_name}"
+        )
+
+    try:
+        validated = _validate_dataframe_columns_helper(
+            df,
+            REQUIRED_FLEET_VEHICLES_COLUMNS,
+            OPTIONAL_FLEET_VEHICLES_COLUMNS,
+            NUMERIC_FLEET_VEHICLES_COLUMNS,
+            NONNEGATIVE_FLEET_VEHICLES_COLUMNS,
+            "Station configuration",
+        )
+    except ValueError as exc:
+        raise FleetVehiclesValidationError(str(exc)) from exc
+    
+    return validated
+
+
+
+
+
+
+
+######################
+#######################
+########################
+#########################
+## LOCATIONS validation ##
+#########################
+########################
+#######################
+######################
+
+def validate_locations_dataframe(
+    df: pd.DataFrame,
+    csv_path: str | Path,
+) -> pd.DataFrame:
+    csv_name = Path(csv_path).name
+    if csv_name != EXPECTED_LOCATIONS_FILENAME:
+        raise LocationsValidationError(
+            f"{LOCATIONS_BASE_NAME} file must be named {EXPECTED_LOCATIONS_FILENAME}. "
+            f"Received: {csv_name}"
+        )
+    
+    try:
+        validated = _validate_dataframe_columns_helper(
+            df,
+            REQUIRED_LOCATIONS_COLUMNS,
+            OPTIONAL_LOCATIONS_COLUMNS,
+            NUMERIC_LOCATIONS_COLUMNS,
+            NONNEGATIVE_LOCATIONS_COLUMNS,
+            "Station configuration",
+        )
+    except ValueError as exc:
+        raise LocationsValidationError(str(exc)) from exc
+
+    # Make sure all location ids are unique.
+    for col in ["location_id"]:
+        validated[col] = validated[col].astype(str).str.strip()
+        if (validated[col] == "").any():
+            raise LocationsValidationError(f"{col} cannot be blank.")
+    duplicated_ids = (
+        validated.loc[validated["location_id"].duplicated(), "location_id"].unique().tolist()
+    )
+    if duplicated_ids:
+        raise LocationsValidationError(
+            f"Error: location_id values must be unique. Duplicate ids: {duplicated_ids}"
+        )
+
+    # Make sure all lat and lon values are within the expected range.
+    lons_list = validated["longitude"].to_list()
+    lats_list = validated["latitude"].to_list()
+    found_lon_lat_error = False
+    for lon in lons_list:
+        if( lon <= -180.0-1e-5 or lon >= 180.0+1e-5 ):
+            found_lon_lat_error = True
+    for lat in lats_list:
+        if( lat < -90.0 or lat > 90.0 ):
+            found_lon_lat_error = True
+    if( found_lon_lat_error ):
+        raise LocationsValidationError(
+            "Error: Some longitude and latitude values are invalid. Values must be in ranges: lon: [-180,180], lat: (-90,90)"
+        )
+
+    return validated
+
+
+
+##################
+###################
+####################
+#####################
+## TRIPS validation ##
+#####################
+####################
+###################
+##################
+
+def validate_trips_dataframe(
+    df: pd.DataFrame,
+    valid_location_ids_set: set,
+    csv_path: str | Path,
+) -> pd.DataFrame:
+    csv_name = Path(csv_path).name
+    if csv_name != EXPECTED_TRIPS_FILENAME:
+        raise TripsValidationError(
+            f"{TRIPS_BASE_NAME} file must be named {EXPECTED_TRIPS_FILENAME}. "
+            f"Received: {csv_name}"
+        )
+    
+    try:
+        validated = _validate_dataframe_columns_helper(
+            df,
+            REQUIRED_TRIPS_COLUMNS,
+            OPTIONAL_TRIPS_COLUMNS,
+            NUMERIC_TRIPS_COLUMNS,
+            NONNEGATIVE_TRIPS_COLUMNS,
+            "Station configuration",
+        )
+    except ValueError as exc:
+        raise TripsValidationError(str(exc)) from exc
+
+    ## Verify the datetime columns are datetime columns
+    departure_col = pd.to_datetime(validated["departure_time"], errors="coerce")
+    arrival_col = pd.to_datetime(validated["arrival_time"], errors="coerce")
+    
+    # Check if all values are valid datetimes
+    departure_all_valid = departure_col.notna().all()
+    arrival_all_valid = arrival_col.notna().all()
+    
+    if( departure_all_valid and arrival_all_valid ):
+        # Boolean Series: True where departure < arrival
+        valid_order = departure_col < arrival_col
+        all_good = valid_order.all()
+        if( not all_good ):
+            raise TripsValidationError(
+                "Error: Some departure_time entries are not earlier than the corresponding arrival_time entry."
+            )
+    else:
+        raise TripsValidationError(
+            "Error: Some departure_time or arrival_time entries are not valid datetime entries."
+        )
+    
+    # Loop over all location ids and verify that each is a valid id.
+    invalid_ids = set()
+    loc_id_col_names = ["departure_location_id","arrival_location_id"]
+    valid_location_ids_set_forsureint = set([int(x) for x in valid_location_ids_set])
+    for loc_id_col_name in loc_id_col_names:
+        locslist = validated[loc_id_col_name].to_list()
+        locslist_forsureint = [int(x) for x in locslist]
+        for loc_id in locslist_forsureint:
+            if( loc_id not in valid_location_ids_set_forsureint ):
+                invalid_ids.add( loc_id )
+    if( len(invalid_ids) > 0 ):
+        err_str = "Error: Some listed location ids are not valid location ids. Invalid location ids: "+", ".join( [str(x) for x in invalid_ids] )
+        raise TripsValidationError(err_str)
+    
+    return validated
+
+
+
+
+
+
+###########################
+############################
+#############################
+##############################
+## DWELL_CHARGING validation ##
+##############################
+#############################
+############################
+###########################
+
+def validate_dwell_charging_dataframe(
+    df: pd.DataFrame,
+    csv_path: str | Path,
+) -> pd.DataFrame:
+    csv_name = Path(csv_path).name
+    if csv_name != EXPECTED_DWELL_CHARGING_FILENAME:
+        raise DwellChargingValidationError(
+            f"{DWELL_CHARGING_BASE_NAME} file must be named {EXPECTED_DWELL_CHARGING_FILENAME}. "
+            f"Received: {csv_name}"
+        )
+
+    try:
+        validated = _validate_dataframe_columns_helper(
+            df,
+            REQUIRED_DWELL_CHARGING_COLUMNS,
+            OPTIONAL_DWELL_CHARGING_COLUMNS,
+            NUMERIC_DWELL_CHARGING_COLUMNS,
+            NONNEGATIVE_DWELL_CHARGING_COLUMNS,
+            "Station configuration",
+        )
+    except ValueError as exc:
+        raise DwellChargingValidationError(str(exc)) from exc
+
+    return validated
+
+
+
+
+
+
+##############################
+###############################
+################################
+#################################
+## MIDROUTE_CHARGING validation ##
+#################################
+################################
+###############################
+##############################
+
+def validate_midroute_charging_dataframe(
+    df: pd.DataFrame,
+    csv_path: str | Path,
+) -> pd.DataFrame:
+    csv_name = Path(csv_path).name
+    if csv_name != EXPECTED_MIDROUTE_CHARGING_FILENAME:
+        raise MidrouteChargingValidationError(
+            f"{MIDROUTE_CHARGING_BASE_NAME} file must be named {EXPECTED_MIDROUTE_CHARGING_FILENAME}. "
+            f"Received: {csv_name}"
+        )
+
+    try:
+        validated = _validate_dataframe_columns_helper(
+            df,
+            REQUIRED_MIDROUTE_CHARGING_COLUMNS,
+            OPTIONAL_MIDROUTE_CHARGING_COLUMNS,
+            NUMERIC_MIDROUTE_CHARGING_COLUMNS,
+            NONNEGATIVE_MIDROUTE_CHARGING_COLUMNS,
+            "Station configuration",
+        )
+    except ValueError as exc:
+        raise MidrouteChargingValidationError(str(exc)) from exc
+
+    return validated
+
+
+
+
+
+
+
+
+
+
+
 ####################################
 ####################################
 #####################################
@@ -746,13 +1057,13 @@ def validate_station_configuration_dataframe(
 ) -> pd.DataFrame:
     if Path(csv_path).name != EXPECTED_STATION_CONFIGURATION_FILENAME:
         raise StationConfigurationValidationError(
-            "Station configuration file must be named "
+            f"{STATION_CONFIGURATION_BASE_NAME} file must be named "
             f"{EXPECTED_STATION_CONFIGURATION_FILENAME}. "
             f"Received: {Path(csv_path).name}"
         )
 
     try:
-        validated = _validate_required_and_optional_columns(
+        validated = _validate_dataframe_columns_helper(
             df,
             REQUIRED_STATION_CONFIGURATION_COLUMNS,
             OPTIONAL_STATION_CONFIGURATION_COLUMNS,
@@ -827,12 +1138,12 @@ def validate_dwell_events_dataframe(
     csv_name = Path(csv_path).name
     if csv_name != EXPECTED_DWELL_EVENTS_FILENAME:
         raise DwellEventsValidationError(
-            f"Dwell events file must be named {EXPECTED_DWELL_EVENTS_FILENAME}. "
+            f"{DWELL_EVENTS_BASE_NAME} file must be named {EXPECTED_DWELL_EVENTS_FILENAME}. "
             f"Received: {csv_name}"
         )
 
     try:
-        validated = _validate_required_and_optional_columns(
+        validated = _validate_dataframe_columns_helper(
             df,
             REQUIRED_DWELL_EVENTS_COLUMNS,
             OPTIONAL_DWELL_EVENTS_COLUMNS,
@@ -843,7 +1154,7 @@ def validate_dwell_events_dataframe(
     except ValueError as exc:
         raise DwellEventsValidationError(str(exc)) from exc
 
-    for col in ("dwell_event_id", "charger_id", "electric_vehicle_id"):
+    for col in ("dwell_event_id", "charger_id", "vehicle_id"):
         try:
             validated[col] = _to_numeric(validated[col], col)
         except ValueError as exc:
@@ -854,11 +1165,11 @@ def validate_dwell_events_dataframe(
         if (validated[col] <= 0).any():
             raise DwellEventsValidationError(f"{col} must contain positive integers only.")
 
-    validated["electric_vehicle_type"] = (
-        validated["electric_vehicle_type"].astype(str).str.strip()
+    validated["vehicle_type"] = (
+        validated["vehicle_type"].astype(str).str.strip()
     )
-    if (validated["electric_vehicle_type"] == "").any():
-        raise DwellEventsValidationError("electric_vehicle_type cannot be blank.")
+    if (validated["vehicle_type"] == "").any():
+        raise DwellEventsValidationError("vehicle_type cannot be blank.")
 
     duplicated_ids = (
         validated.loc[validated["dwell_event_id"].duplicated(), "dwell_event_id"]
@@ -895,10 +1206,10 @@ def validate_dwell_events_dataframe(
     allowed_ev_types_set = {
         str(value).strip() for value in allowed_ev_types if str(value).strip()
     }
-    unknown_ev_types = sorted(set(validated["electric_vehicle_type"]) - allowed_ev_types_set)
+    unknown_ev_types = sorted(set(validated["vehicle_type"]) - allowed_ev_types_set)
     if unknown_ev_types:
         raise DwellEventsValidationError(
-            "electric_vehicle_type contains values not found in electric vehicle types data: "
+            "vehicle_type contains values not found in electric vehicle types data: "
             + ", ".join(unknown_ev_types)
         )
 
