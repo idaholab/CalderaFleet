@@ -1070,6 +1070,49 @@ def create_temporary_copy_veh_types_dataframe_with_range_added( veh_types_df ):
     vdfcpy["Estimated range (miles)"] = vdfcpy["battery_size_kWh"] * vdfcpy["efficiency_miles_per_kWh"]
     return vdfcpy
 
+## --- helper functino ---
+def create_temporary_copy_dwell_or_midroute_charging_dataframe_with_location_names_added( chdf, locations_df ):
+    locid_to_shortname_dict = locations_df.set_index("location_id")["short_description"].to_dict()
+    chdfcpy = chdf.copy()
+    loc_ids_list = chdf["location_id"].tolist()
+    short_desc_list = [locid_to_shortname_dict[lid] for lid in loc_ids_list]
+    LOCATION_SHORT_NAME_COL_NAME = "location"
+    chdfcpy[LOCATION_SHORT_NAME_COL_NAME] = short_desc_list
+    # Setting the order of the columns
+    col_titles_order = [
+        "location_id",
+        LOCATION_SHORT_NAME_COL_NAME,
+        "EVSE_type",
+        "number_of_ports"
+    ]
+    chdfcpy = chdfcpy.reindex(columns=col_titles_order)
+    return chdfcpy
+
+## --- helper functino ---
+def create_temporary_copy_trips_dataframe_with_location_names_added( tripsdf, locations_df ):
+    locid_to_shortname_dict = locations_df.set_index("location_id")["short_description"].to_dict()
+    tripsdfcopy = tripsdf.copy()
+    departure_loc_ids_list = tripsdf["departure_location_id"].tolist()
+    arrival_loc_ids_list = tripsdf["arrival_location_id"].tolist()
+    dep_locs_short_names_list = [locid_to_shortname_dict[lid] for lid in departure_loc_ids_list]
+    arr_locs_short_names_list = [locid_to_shortname_dict[lid] for lid in arrival_loc_ids_list]
+    DEP_LOC_NAME_COL_NAME = "departure_location"
+    ARR_LOC_NAME_COL_NAME = "arrival_location"
+    tripsdfcopy[DEP_LOC_NAME_COL_NAME] = dep_locs_short_names_list
+    tripsdfcopy[ARR_LOC_NAME_COL_NAME] = arr_locs_short_names_list
+    # Setting the order of the columns
+    col_titles_order = [
+        "vehicle_id",
+        "departure_location_id",
+        DEP_LOC_NAME_COL_NAME,
+        "departure_time",
+        "arrival_location_id",
+        ARR_LOC_NAME_COL_NAME,
+        "arrival_time"
+    ]
+    tripsdfcopy = tripsdfcopy.reindex(columns=col_titles_order)
+    return tripsdfcopy
+
 show_optional_dataframe(
     checkbox_label="Show '"+EV_TYPES_VTWO_BASE_NAME+"' Data",
     subheader=EV_TYPES_VTWO_BASE_NAME,
@@ -1099,13 +1142,19 @@ show_optional_dataframe(
 show_optional_dataframe(
     checkbox_label="Show '"+TRIPS_BASE_NAME+"' Data",
     subheader=TRIPS_BASE_NAME,
-    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][TRIPS_BASE_NAME],
+    df=create_temporary_copy_trips_dataframe_with_location_names_added(
+        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][TRIPS_BASE_NAME],
+        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME]
+    ),
     checked=False
 )
 show_optional_dataframe(
     checkbox_label="Show '"+DWELL_CHARGING_BASE_NAME+"' Data",
     subheader=DWELL_CHARGING_BASE_NAME,
-    df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME],
+    df=create_temporary_copy_dwell_or_midroute_charging_dataframe_with_location_names_added(
+        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME],
+        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME]
+    ),
     checked=False
 )
 if( MIDROUTE_CHARGING_BASE_NAME in st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] and \
@@ -1113,7 +1162,10 @@ if( MIDROUTE_CHARGING_BASE_NAME in st.session_state.pageCDM_session_state["dict_
     show_optional_dataframe(
         checkbox_label="Show '"+MIDROUTE_CHARGING_BASE_NAME+"' Data",
         subheader=MIDROUTE_CHARGING_BASE_NAME,
-        df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME],
+        df=create_temporary_copy_dwell_or_midroute_charging_dataframe_with_location_names_added(
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME],
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME]
+        ),
         checked=False
     )
 
