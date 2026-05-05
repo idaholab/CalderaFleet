@@ -39,7 +39,7 @@ from app.ui_helpers import (
     file_copy_with_checks,
 )
 
-from app.workflows.load_fleet_route_viability_analysis.user_friendly_files_process import (
+from app.user_friendly_files_process import (
     process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets,
     process_CDM_outputs_to_prepare_for_ICM,
     copy_inputs_files_into_cdm_inputs_dir_folder_structure,

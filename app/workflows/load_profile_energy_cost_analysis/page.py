@@ -38,7 +38,7 @@ from app.ui_helpers import (
     upload_excel_workbook_section,
     file_copy_with_checks,
 )
-from app.workflows.load_fleet_route_viability_analysis.user_friendly_files_process import (
+from app.user_friendly_files_process import (
     convert_electric_vehicle_types_to_ev_inputs_dataframe
 )
 
