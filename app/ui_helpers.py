@@ -8,6 +8,7 @@ import streamlit as st
 import os
 import shutil
 
+DEBUG_MODE = True
 
 def inject_button_styles() -> None:
     st.markdown(

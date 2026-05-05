@@ -135,9 +135,9 @@ class ICMWorkbookValidationError(ValueError):
 ### Add workflow input validators here as more file checks are introduced. ###
 ##############################################################################
 
-EV_TYPES_BASE_NAME = "Electric_Vehicle_Types"
-EXPECTED_EV_TYPES_FILENAME = EV_TYPES_BASE_NAME+".csv"
-REQUIRED_EV_TYPES_COLUMNS = (
+ICM_EV_INPUTS_BASE_NAME = "EV_inputs"
+EXPECTED_ICM_EV_INPUTS_FILENAME = ICM_EV_INPUTS_BASE_NAME+".csv"
+REQUIRED_ICM_EV_INPUTS_COLUMNS = (
     "EV_type",
     "battery_chemistry",
     "usable_battery_size_kWh",
@@ -148,9 +148,9 @@ REQUIRED_EV_TYPES_COLUMNS = (
     "max_c_rate",
     "pack_voltage_at_peak_power_V",
 )
-OPTIONAL_EV_TYPES_COLUMNS = (
+OPTIONAL_ICM_EV_INPUTS_COLUMNS = (
 )
-NUMERIC_EV_TYPES_COLUMNS = (
+NUMERIC_ICM_EV_INPUTS_COLUMNS = (
     "usable_battery_size_kWh",
     "range_miles",
     "efficiency_Wh/Mile",
@@ -158,7 +158,7 @@ NUMERIC_EV_TYPES_COLUMNS = (
     "max_c_rate",
     "pack_voltage_at_peak_power_V",
 )
-NONNEGATIVE_EV_TYPES_COLUMNS = (
+NONNEGATIVE_ICM_EV_INPUTS_COLUMNS = (
     "usable_battery_size_kWh",
     "range_miles",
     "efficiency_Wh/Mile",
@@ -169,14 +169,14 @@ NONNEGATIVE_EV_TYPES_COLUMNS = (
 ###
 ###
 
-EV_TYPES_VTWO_BASE_NAME = "Electric_Vehicle_Types"
-EXPECTED_EV_TYPES_VTWO_FILENAME = EV_TYPES_VTWO_BASE_NAME+".csv"
-REQUIRED_EV_TYPES_VTWO_COLUMNS = (
+ELECTRIC_VEHICLE_TYPES_BASE_NAME = "Electric_Vehicle_Types"
+EXPECTED_ELECTRIC_VEHICLE_TYPES_FILENAME = ELECTRIC_VEHICLE_TYPES_BASE_NAME+".csv"
+REQUIRED_ELECTRIC_VEHICLE_TYPES_COLUMNS = (
     "vehicle_type",
     "battery_size_kWh",
     "efficiency_miles_per_kWh",
 )
-OPTIONAL_EV_TYPES_VTWO_COLUMNS = (
+OPTIONAL_ELECTRIC_VEHICLE_TYPES_COLUMNS = (
     "battery_chemistry",
     "range_miles",       ### <--------- I don't want to include this. We don't need it.
     "AC_charge_rate_kW", ### <--------- I don't want to include this. We don't think we need it.
@@ -184,7 +184,7 @@ OPTIONAL_EV_TYPES_VTWO_COLUMNS = (
     "max_c_rate",
     "pack_voltage_at_peak_power_V"  ### <--------- I don't want to include this. We don't think we need it.
 )
-NUMERIC_EV_TYPES_VTWO_COLUMNS = (
+NUMERIC_ELECTRIC_VEHICLE_TYPES_COLUMNS = (
     "battery_size_kWh",
     "efficiency_miles_per_kWh",
     "range_miles",
@@ -192,7 +192,7 @@ NUMERIC_EV_TYPES_VTWO_COLUMNS = (
     "max_c_rate",
     "pack_voltage_at_peak_power_V",
 )
-NONNEGATIVE_EV_TYPES_VTWO_COLUMNS = (
+NONNEGATIVE_ELECTRIC_VEHICLE_TYPES_COLUMNS = (
     "usable_battery_size_kWh",
     "range_miles",
     "efficiency_Wh/Mile",
@@ -406,7 +406,7 @@ NONNEGATIVE_DWELL_EVENTS_COLUMNS = (
 ##################
 
 REQUIRED_CDM_WORKBOOK_SHEETS = (
-    EV_TYPES_VTWO_BASE_NAME,
+    ELECTRIC_VEHICLE_TYPES_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,
     LOCATIONS_BASE_NAME,
     TRIPS_BASE_NAME,
@@ -418,8 +418,11 @@ OPTIONAL_CDM_WORKBOOK_SHEETS = (
     MIDROUTE_CHARGING_BASE_NAME
 )
 
+###
+###
+
 REQUIRED_ICM_WORKBOOK_SHEETS = (
-    EV_TYPES_BASE_NAME,
+    ELECTRIC_VEHICLE_TYPES_BASE_NAME,
     CHARGER_TYPES_BASE_NAME,
     STATION_CONFIGURATION_BASE_NAME,
     DWELL_EVENTS_BASE_NAME,
@@ -446,33 +449,33 @@ OPTIONAL_ICM_WORKBOOK_SHEETS = (
 
 
 #########################
-#########################
-#########################
-#########################
-## EV_TYPES validation ##
-#########################
-#########################
-#########################
+##########################
+###########################
+############################
+## ICM_EV_TYPES validation ##
+############################
+###########################
+##########################
 #########################
 
-def validate_ev_types_dataframe(
+def validate_icm_ev_inputs_dataframe(
     df: pd.DataFrame,
     csv_path: str | Path,
 ) -> pd.DataFrame:
     csv_name = Path(csv_path).name
-    if csv_name != EXPECTED_EV_TYPES_FILENAME:
+    if csv_name != EXPECTED_ICM_EV_INPUTS_FILENAME:
         raise EVTypesValidationError(
-            f"{EV_TYPES_BASE_NAME} file must be named {EXPECTED_EV_TYPES_FILENAME}. "
+            f"{ICM_EV_INPUTS_BASE_NAME} file must be named {EXPECTED_ICM_EV_INPUTS_FILENAME}. "
             f"Received: {csv_name}"
         )
 
     try:
         validated = _validate_dataframe_columns_helper(
             df,
-            REQUIRED_EV_TYPES_COLUMNS,
-            OPTIONAL_EV_TYPES_COLUMNS,
-            NUMERIC_EV_TYPES_COLUMNS,
-            NONNEGATIVE_EV_TYPES_COLUMNS,
+            REQUIRED_ICM_EV_INPUTS_COLUMNS,
+            OPTIONAL_ICM_EV_INPUTS_COLUMNS,
+            NUMERIC_ICM_EV_INPUTS_COLUMNS,
+            NONNEGATIVE_ICM_EV_INPUTS_COLUMNS,
             "EV types"
         )
     except ValueError as exc:
@@ -540,34 +543,34 @@ def validate_ev_types_dataframe(
 
 
 
-##########################
-###########################
-############################
-#############################
-## EV_TYPES V.2 validation ##
-#############################
-############################
-###########################
-##########################
+################################
+##################################
+####################################
+######################################
+## ELECTRIC_VEHICLE_TYPES validation ##
+######################################
+####################################
+##################################
+################################
 
-def validate_ev_types_v2_dataframe(
+def validate_electric_vehicle_types_dataframe(
     df: pd.DataFrame,
     csv_path: str | Path,
 ) -> pd.DataFrame:
     csv_name = Path(csv_path).name
-    if csv_name != EXPECTED_EV_TYPES_VTWO_FILENAME:
+    if csv_name != EXPECTED_ELECTRIC_VEHICLE_TYPES_FILENAME:
         raise EVTypesV2ValidationError(
-            f"{EV_TYPES_VTWO_BASE_NAME} file must be named {EXPECTED_EV_TYPES_VTWO_FILENAME}. "
+            f"{ELECTRIC_VEHICLE_TYPES_BASE_NAME} file must be named {EXPECTED_ELECTRIC_VEHICLE_TYPES_FILENAME}. "
             f"Received: {csv_name}"
         )
 
     try:
         validated = _validate_dataframe_columns_helper(
             df,
-            REQUIRED_EV_TYPES_VTWO_COLUMNS,
-            OPTIONAL_EV_TYPES_VTWO_COLUMNS,
-            NUMERIC_EV_TYPES_VTWO_COLUMNS,
-            NONNEGATIVE_EV_TYPES_VTWO_COLUMNS,
+            REQUIRED_ELECTRIC_VEHICLE_TYPES_COLUMNS,
+            OPTIONAL_ELECTRIC_VEHICLE_TYPES_COLUMNS,
+            NUMERIC_ELECTRIC_VEHICLE_TYPES_COLUMNS,
+            NONNEGATIVE_ELECTRIC_VEHICLE_TYPES_COLUMNS,
             "EV types"
         )
     except ValueError as exc:

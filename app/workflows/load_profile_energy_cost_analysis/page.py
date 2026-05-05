@@ -23,11 +23,12 @@ from app.workflows.load_profile_energy_cost_analysis.icm import (
 from app.validation import (
     validate_charger_types_dataframe,
     validate_dwell_events_dataframe,
-    validate_ev_types_dataframe,
+    validate_electric_vehicle_types_dataframe,
     validate_icm_workbook_sheet_names,
     validate_station_configuration_dataframe,
 )
 from app.ui_helpers import (
+    DEBUG_MODE,
     set_initial_global_variables_in_session_state,
     inject_button_styles,
     load_csv,
@@ -37,6 +38,9 @@ from app.ui_helpers import (
     upload_excel_workbook_section,
     file_copy_with_checks,
 )
+from app.workflows.load_fleet_route_viability_analysis.user_friendly_files_process import (
+    convert_electric_vehicle_types_to_ev_inputs_dataframe
+)
 
 from app.workflows.load_profile_energy_cost_analysis.bess import run_bess_sim
 from app.workflows.load_profile_energy_cost_analysis.cost_functions import (
@@ -44,7 +48,6 @@ from app.workflows.load_profile_energy_cost_analysis.cost_functions import (
 )
 
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
-DEBUG_MODE = False
 
 st.set_page_config(
     page_title="CalderaFleet",
@@ -100,7 +103,7 @@ with st.sidebar:
     
     if DEBUG_MODE:
         st.divider()
-        st.text("Temp dir:   " + str(st.session_state.workspace_temp_dir))
+        st.text("Temp dir:   "+str(st.session_state.workspace_temp_dir))
         st.divider()
     
     st.header("Input Source")
@@ -215,7 +218,7 @@ with st.sidebar:
         workbook_sheets = workbook_data["sheets"]
         validate_icm_workbook_sheet_names(workbook_sheet_names)
 
-        ev_types_data = workbook_sheets["Electric_Vehicle_Types"]
+        electric_vehicle_types_data = workbook_sheets["Electric_Vehicle_Types"]
         charger_types_data = workbook_sheets["Charger_Types"]
         station_configuration_data = workbook_sheets["Station_Configuration"]
         dwell_events_data = workbook_sheets["Dwell_Events"]
@@ -225,10 +228,11 @@ with st.sidebar:
         station_configuration_uploaded_path = Path("Station_Configuration.csv")
         dwell_events_uploaded_path = Path("Dwell_Events.csv")
         
-        ev_types_data = validate_ev_types_dataframe(
-            ev_types_data,
+        electric_vehicle_types_data = validate_electric_vehicle_types_dataframe(
+            electric_vehicle_types_data,
             csv_path=electric_vehicle_types_uploaded_path,
         )
+        icm_ev_inputs_data = convert_electric_vehicle_types_to_ev_inputs_dataframe( electric_vehicle_types_data )
         charger_types_data = validate_charger_types_dataframe(
             charger_types_data,
             csv_path=charger_types_uploaded_path,
@@ -243,13 +247,8 @@ with st.sidebar:
             dwell_events_data,
             csv_path=dwell_events_uploaded_path,
             allowed_charger_ids=station_configuration_data["charger_id"],
-            allowed_ev_types=ev_types_data["EV_type"],
+            allowed_ev_types=electric_vehicle_types_data["vehicle_type"],
         )
-        #if st.session_state.pageICM_session_state["ICM_input_files_source_mode"] == "UPLOAD":
-        #    station_configuration_data.to_csv(icm_inputs_dir / "SE_ICM.csv", index=False)
-        #    dwell_events_data.to_csv(icm_inputs_dir / "Dwell_Events.csv", index=False)
-        #    ev_types_data.to_csv(icm_inputs_dir / "EV_inputs.csv", index=False)
-        #    charger_types_data.to_csv(icm_inputs_dir / "EVSE_inputs.csv", index=False)
 
     except Exception as exc:
         main_status_placeholder.error(f"Validation failed: {exc}")
@@ -544,7 +543,7 @@ if run_simulation_clicked:
                 df = run_icm_sim(
                     dwell_events_data,
                     station_configuration_data,
-                    ev_types_data,
+                    icm_ev_inputs_data,
                     charger_types_data,
                     strategy,
                     config,
@@ -561,7 +560,7 @@ if run_simulation_clicked:
                 df = run_icm_sim(
                     dwell_events_data,
                     station_configuration_data,
-                    ev_types_data,
+                    electric_vehicle_types_data,
                     charger_types_data,
                     uncontrolled_str,
                     config,

@@ -27,6 +27,7 @@ from app.workflows.load_fleet_route_viability_analysis.cdm_helper import (
 )
 
 from app.ui_helpers import (
+    DEBUG_MODE,
     set_initial_global_variables_in_session_state,
     inject_button_styles,
     load_csv,
@@ -39,10 +40,10 @@ from app.ui_helpers import (
 )
 
 from app.workflows.load_fleet_route_viability_analysis.user_friendly_files_process import (
-    process_user_friendly_inputs_excel_file_with_sheets,
+    process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets,
     process_CDM_outputs_to_prepare_for_ICM,
     copy_inputs_files_into_cdm_inputs_dir_folder_structure,
-    process_user_friendly_inputs_from_uf_dataframes
+    process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict
 )
 
 from app.workflows.load_fleet_route_viability_analysis.cdm_input_files_process import (
@@ -55,8 +56,8 @@ from app.workflows.load_fleet_route_viability_analysis.cdm_input_files_process i
 )
 
 from app.validation import (
-    validate_ev_types_v2_dataframe,
-    EV_TYPES_VTWO_BASE_NAME,
+    validate_electric_vehicle_types_dataframe,
+    ELECTRIC_VEHICLE_TYPES_BASE_NAME,
     CHARGER_TYPES_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,
     LOCATIONS_BASE_NAME,
@@ -323,11 +324,10 @@ st.text("Running an agent-based simulation with Caldera CDM to track individual 
 st.divider()
 with st.sidebar:
     
-    ### FOR DEBUGGING vvvvv
-    st.divider()
-    st.text("Temp dir:   "+str(st.session_state.workspace_temp_dir))
-    st.divider()
-    ### FOR DEBUGGING ^^^^^
+    if DEBUG_MODE:
+        st.divider()
+        st.text("Temp dir:   "+str(st.session_state.workspace_temp_dir))
+        st.divider()
     
     st.header("Input Upload and Parameter Set")
     st.caption("Upload required files and set parameters before running the simulation.")
@@ -380,7 +380,7 @@ with st.sidebar:
             
             if( "dict_with_uf_dataframes" not in st.session_state.pageCDM_session_state ):
                 st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] = \
-                            process_user_friendly_inputs_excel_file_with_sheets( simplecsv_inputs_dir,
+                            process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( simplecsv_inputs_dir,
                                                                                PATH_TO_DEFAULT_CHARGING_MODELS,
                                                                                os.path.join( uf_inputs_dir, "cdm_agent_itins_sim_uf_inputs.xlsx" ) )
                 copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir )
@@ -580,10 +580,10 @@ def create_temporary_copy_trips_dataframe_with_location_names_added( tripsdf, lo
     return tripsdfcopy
 
 show_optional_dataframe(
-    checkbox_label="Show '"+EV_TYPES_VTWO_BASE_NAME+"' Data",
-    subheader=EV_TYPES_VTWO_BASE_NAME,
+    checkbox_label="Show '"+ELECTRIC_VEHICLE_TYPES_BASE_NAME+"' Data",
+    subheader=ELECTRIC_VEHICLE_TYPES_BASE_NAME,
     df=create_temporary_copy_veh_types_dataframe_with_range_added(
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME]
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ELECTRIC_VEHICLE_TYPES_BASE_NAME]
         ),
     checked=False
 )
@@ -692,7 +692,7 @@ val_to_modify_selection = st.selectbox(
 def reprocess_inputs_after_inputs_adjustment():
     #########################
     #########################
-    process_user_friendly_inputs_from_uf_dataframes( simplecsv_inputs_dir,
+    process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( simplecsv_inputs_dir,
                                                          PATH_TO_DEFAULT_CHARGING_MODELS,
                                                          st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] )
     copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir )
@@ -711,9 +711,9 @@ elif( val_to_modify_selection == sel1 ):
     ##################################
     ## Vehicle-Type Characteristics ##
     ##################################
-    vehicle_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME]["vehicle_type"].to_list()
-    vehtype_to_batsizekWh_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME].set_index("vehicle_type")["battery_size_kWh"].to_dict()
-    vehtype_to_efficiencymilesperkwh_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME].set_index("vehicle_type")["efficiency_miles_per_kWh"].to_dict()
+    vehicle_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ELECTRIC_VEHICLE_TYPES_BASE_NAME]["vehicle_type"].to_list()
+    vehtype_to_batsizekWh_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ELECTRIC_VEHICLE_TYPES_BASE_NAME].set_index("vehicle_type")["battery_size_kWh"].to_dict()
+    vehtype_to_efficiencymilesperkwh_map = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ELECTRIC_VEHICLE_TYPES_BASE_NAME].set_index("vehicle_type")["efficiency_miles_per_kWh"].to_dict()
     select_value_entry = "-- Select Vehicle Type --"
     vehicle_types_list.insert(0,select_value_entry)
     vehicle_type_selection = st.selectbox(
@@ -740,7 +740,7 @@ elif( val_to_modify_selection == sel1 ):
         if( vehicle_type_characteristic_selection == select_value_entry ):
             pass
         else:
-            tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME]
+            tmpdf = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ELECTRIC_VEHICLE_TYPES_BASE_NAME]
             vehtypeentry_to_rowindex_map = pd.Series(tmpdf.index, index=tmpdf["vehicle_type"]).to_dict()
             rowindex = vehtypeentry_to_rowindex_map[vehicle_type_selection]
             
@@ -755,7 +755,7 @@ elif( val_to_modify_selection == sel1 ):
                 )
                 if st.button("Set new battery size (kWh)"):
                     
-                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME].at[rowindex, "battery_size_kWh"] = new_battery_capacity_kWh
+                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ELECTRIC_VEHICLE_TYPES_BASE_NAME].at[rowindex, "battery_size_kWh"] = new_battery_capacity_kWh
                     reprocess_inputs_after_inputs_adjustment()
                     st.session_state.pageCDM_session_state["new_battery_size_button_just_pressed"] = True
                     st.rerun()
@@ -773,7 +773,7 @@ elif( val_to_modify_selection == sel1 ):
                     format="%.3f"
                 )
                 if st.button("Set new efficiency (miles per kWh)"):
-                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME].at[rowindex, "efficiency_miles_per_kWh"] = new_efficiency_miles_per_kWh
+                    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ELECTRIC_VEHICLE_TYPES_BASE_NAME].at[rowindex, "efficiency_miles_per_kWh"] = new_efficiency_miles_per_kWh
                     reprocess_inputs_after_inputs_adjustment()
                     st.session_state.pageCDM_session_state["new_efficiency_milesperkWh_button_just_pressed"] = True
                     st.rerun()
@@ -838,7 +838,7 @@ elif( val_to_modify_selection == sel3 ):
     if( vehicle_id_selection == select_value_entry ):
         pass
     else:
-        EVtypes_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][EV_TYPES_VTWO_BASE_NAME]["vehicle_type"].to_list()
+        EVtypes_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][ELECTRIC_VEHICLE_TYPES_BASE_NAME]["vehicle_type"].to_list()
         EVtypes_list.insert(0,evtype_no_selection_entry)
         new_EVtype_selection = st.selectbox(
             "Select Vehicle to Modify:",
@@ -1287,7 +1287,9 @@ if( "simulation_completed" not in st.session_state.pageCDM_session_state or \
                       "private_stations.csv" )
 
 # Process output files to prepare for ICM.
-process_CDM_outputs_to_prepare_for_ICM( cdm_inputs_dir, cdm_outputs_dir, foricm_outputs_dir )
+process_CDM_outputs_to_prepare_for_ICM( st.session_state.pageCDM_session_state["dict_with_uf_dataframes"],
+                                        cdm_outputs_dir,
+                                        foricm_outputs_dir )
 
 # Loop over the new files in the outputs dir to add them to 
 # st.session_state.pageCDM_session_state["user_working_files_set"]

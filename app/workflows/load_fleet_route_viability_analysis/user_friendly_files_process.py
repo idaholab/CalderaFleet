@@ -12,15 +12,15 @@ from app.ui_helpers import (
 from pathlib import Path
 
 from app.validation import (
-    validate_ev_types_v2_dataframe,
+    validate_electric_vehicle_types_dataframe,
     validate_charger_types_dataframe,
     validate_fleet_vehicles_dataframe,
     validate_locations_dataframe,
     validate_trips_dataframe,
     validate_dwell_charging_dataframe,
     validate_midroute_charging_dataframe,
-    EV_TYPES_BASE_NAME,
-    EV_TYPES_VTWO_BASE_NAME,
+    ICM_EV_INPUTS_BASE_NAME,
+    ELECTRIC_VEHICLE_TYPES_BASE_NAME,
     CHARGER_TYPES_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,
     LOCATIONS_BASE_NAME,
@@ -36,18 +36,62 @@ from app.validation import (
 # path_to_default_charging_models = "default_charging_models"
 
 
+##
+## Convert the vehicle_types sheet dataframe to an EV_inputs dataframe.
+##
+def convert_electric_vehicle_types_to_ev_inputs_dataframe( vtdf, write_to_disk_bool=False, write_to_disk_full_filepath="" ):
+    evinputs_col_titles = [
+        "EV_type",
+        "battery_chemistry",
+        "usable_battery_size_kWh",
+        "range_miles",
+        "efficiency_Wh/Mile",
+        "AC_charge_rate_kW",
+        "DCFC_capable",
+        "max_c_rate",
+        "pack_voltage_at_peak_power_V"
+    ]
+    evinputs_data = dict()
+    for coltitle in evinputs_col_titles:
+        evinputs_data[coltitle] = []
+    for i in range(0,len(vtdf)):
+        row = vtdf.iloc[[i]]
+        EV_type = row["vehicle_type"].item()
+        battery_size_kWh = row["battery_size_kWh"].item()
+        efficiency_miles_per_kWh = row["efficiency_miles_per_kWh"].item()
+        evinputs_data["EV_type"].append( EV_type )
+        evinputs_data["battery_chemistry"].append( "NMC" )
+        evinputs_data["usable_battery_size_kWh"].append( battery_size_kWh )
+        evinputs_data["range_miles"].append( (battery_size_kWh * efficiency_miles_per_kWh) )
+        evinputs_data["efficiency_Wh/Mile"].append( (1000.0 / efficiency_miles_per_kWh) )
+        evinputs_data["AC_charge_rate_kW"].append( 19.2 )
+        evinputs_data["DCFC_capable"].append( "TRUE" )
+        evinputs_data["max_c_rate"].append( 3.3 )
+        evinputs_data["pack_voltage_at_peak_power_V"].append( 900 )
+    # Create the dataframe.
+    evinputs_df = pd.DataFrame.from_dict(evinputs_data) 
+    evinputs_df = evinputs_df.reindex(columns=evinputs_col_titles)
+    # Writing a dataframe to CSV
+    if( write_to_disk_bool and write_to_disk_full_filepath != "" ):
+        evinputs_df.to_csv(
+            write_to_disk_full_filepath,
+            index=False
+        )
+    return evinputs_df
 
-## TODO: Change the name of this function so it's clear that it's for routes_analysis, not power_profile_and_cost_analysis
-def process_user_friendly_inputs_from_pandas_dataframes(
-                                  output_dir,
-                                  path_to_default_charging_models,
-                                  vehicles_df,
-                                  trips_df,
-                                  vehicle_types_df,
-                                  locations_df,
-                                  dwell_charging_df,
-                                  midroute_charging_df = None,
-                                  evse_types_df = None ):
+
+
+
+def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
+                                                          output_dir,
+                                                          path_to_default_charging_models,
+                                                          vehicles_df,
+                                                          trips_df,
+                                                          vehicle_types_df,
+                                                          locations_df,
+                                                          dwell_charging_df,
+                                                          midroute_charging_df = None,
+                                                          evse_types_df = None ):
 
     ##### Output the following files:
     #  
@@ -126,54 +170,17 @@ def process_user_friendly_inputs_from_pandas_dataframes(
 
 
 
+
     ###################
     ## EV_inputs.csv ##
     ###################
-    # EV_type,
-    # battery_chemistry,
-    # usable_battery_size_kWh,
-    # range_miles,
-    # efficiency_Wh/Mile,
-    # AC_charge_rate_kW,
-    # DCFC_capable,
-    # max_c_rate,
-    # pack_voltage_at_peak_power_V
-    evinputs_col_titles = [
-        "EV_type",
-        "battery_chemistry",
-        "usable_battery_size_kWh",
-        "range_miles",
-        "efficiency_Wh/Mile",
-        "AC_charge_rate_kW",
-        "DCFC_capable",
-        "max_c_rate",
-        "pack_voltage_at_peak_power_V"
-    ]
-    evinputs_data = dict()
-    for coltitle in evinputs_col_titles:
-        evinputs_data[coltitle] = []
-    for i in range(0,len(vehicle_types_df)):
-        row = vehicle_types_df.iloc[[i]]
-        EV_type = row["vehicle_type"].item()
-        battery_size_kWh = row["battery_size_kWh"].item()
-        efficiency_miles_per_kWh = row["efficiency_miles_per_kWh"].item()
-        evinputs_data["EV_type"].append( EV_type )
-        evinputs_data["battery_chemistry"].append( "NMC" )
-        evinputs_data["usable_battery_size_kWh"].append( battery_size_kWh )
-        evinputs_data["range_miles"].append( (battery_size_kWh * efficiency_miles_per_kWh) )
-        evinputs_data["efficiency_Wh/Mile"].append( (1000.0 / efficiency_miles_per_kWh) )
-        evinputs_data["AC_charge_rate_kW"].append( 19.2 )
-        evinputs_data["DCFC_capable"].append( "TRUE" )
-        evinputs_data["max_c_rate"].append( 3.3 )
-        evinputs_data["pack_voltage_at_peak_power_V"].append( 900 )
-    # Create the dataframe.
-    evinputs_df = pd.DataFrame.from_dict(evinputs_data) 
-    evinputs_df = evinputs_df.reindex(columns=evinputs_col_titles)
-    # Writing a dataframe to CSV
-    evinputs_df.to_csv(
-        os.path.join( output_dir, "EV_inputs.csv" ),
-        index=False
-    )
+    
+    # Convert the 'vehicle_types_df' to a 'EV_inputs' dataframe and write it to a 'EV_inputs.csv' file.
+    convert_electric_vehicle_types_to_ev_inputs_dataframe( vehicle_types_df,
+                                                           write_to_disk_bool = True,
+                                                           write_to_disk_full_filepath = os.path.join( output_dir, "EV_inputs.csv" ) )
+
+
 
 
     #################
@@ -498,12 +505,12 @@ def process_user_friendly_inputs_from_pandas_dataframes(
 
 
 
-def process_user_friendly_inputs_from_uf_dataframes( output_dir,
-                                                     path_to_default_charging_models,
-                                                     dict_with_uf_dataframes ):
+def process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( output_dir,
+                                                                          path_to_default_charging_models,
+                                                                          dict_with_uf_dataframes ):
     vehicles_df = dict_with_uf_dataframes[FLEET_VEHICLES_BASE_NAME]
     trips_df = dict_with_uf_dataframes[TRIPS_BASE_NAME]
-    vehicle_types_df = dict_with_uf_dataframes[EV_TYPES_VTWO_BASE_NAME]
+    vehicle_types_df = dict_with_uf_dataframes[ELECTRIC_VEHICLE_TYPES_BASE_NAME]
     print("vehicle_types_df: \n",vehicle_types_df)
     locations_df = dict_with_uf_dataframes[LOCATIONS_BASE_NAME]
     dwell_charging_df = dict_with_uf_dataframes[DWELL_CHARGING_BASE_NAME]
@@ -512,24 +519,24 @@ def process_user_friendly_inputs_from_uf_dataframes( output_dir,
         evse_types_df = dict_with_uf_dataframes[CHARGER_TYPES_BASE_NAME]
     else:
         evse_types_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
-    process_user_friendly_inputs_from_pandas_dataframes( output_dir,
-                                                         path_to_default_charging_models,
-                                                         vehicles_df,
-                                                         trips_df,
-                                                         vehicle_types_df,
-                                                         locations_df,
-                                                         dwell_charging_df,
-                                                         midroute_charging_df,
-                                                         evse_types_df )
+    process_user_friendly_routes_analysis_inputs_from_pandas_dataframes( output_dir,
+                                                                         path_to_default_charging_models,
+                                                                         vehicles_df,
+                                                                         trips_df,
+                                                                         vehicle_types_df,
+                                                                         locations_df,
+                                                                         dwell_charging_df,
+                                                                         midroute_charging_df,
+                                                                         evse_types_df )
 
 
-def process_user_friendly_inputs_excel_file_with_sheets( output_dir,
-                                                         path_to_default_charging_models,
-                                                         path_to_input_xlsx_with_sheets ):
+def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( output_dir,
+                                                                              path_to_default_charging_models,
+                                                                              path_to_input_xlsx_with_sheets ):
 
     # Pass sheet_name=None to get a dict of {sheet_name: dataframe}
     sheets = pd.read_excel(path_to_input_xlsx_with_sheets, sheet_name=None, engine="openpyxl")
-    vehicle_types_df = sheets[EV_TYPES_VTWO_BASE_NAME]
+    vehicle_types_df = sheets[ELECTRIC_VEHICLE_TYPES_BASE_NAME]
     if( CHARGER_TYPES_BASE_NAME in sheets and sheets[CHARGER_TYPES_BASE_NAME] is not None ):
         evse_types_df = sheets[CHARGER_TYPES_BASE_NAME]
     else:
@@ -545,7 +552,7 @@ def process_user_friendly_inputs_excel_file_with_sheets( output_dir,
         midroute_charging_df = pd.DataFrame(columns=dwell_charging_df.columns)
     
     # Validate dataframes
-    validate_ev_types_v2_dataframe( vehicle_types_df, EV_TYPES_VTWO_BASE_NAME+".csv" )
+    validate_electric_vehicle_types_dataframe( vehicle_types_df, ELECTRIC_VEHICLE_TYPES_BASE_NAME+".csv" )
     validate_charger_types_dataframe( evse_types_df, CHARGER_TYPES_BASE_NAME+".csv" )
     validate_fleet_vehicles_dataframe( vehicles_df, FLEET_VEHICLES_BASE_NAME+".csv" )
     validated_locations_df = validate_locations_dataframe( locations_df, LOCATIONS_BASE_NAME+".csv" )
@@ -557,17 +564,24 @@ def process_user_friendly_inputs_excel_file_with_sheets( output_dir,
     dict_with_uf_dataframes = dict({
         FLEET_VEHICLES_BASE_NAME: vehicles_df,
         TRIPS_BASE_NAME: trips_df,
-        EV_TYPES_VTWO_BASE_NAME: vehicle_types_df,
+        ELECTRIC_VEHICLE_TYPES_BASE_NAME: vehicle_types_df,
         LOCATIONS_BASE_NAME: locations_df,
         DWELL_CHARGING_BASE_NAME: dwell_charging_df,
         MIDROUTE_CHARGING_BASE_NAME: midroute_charging_df,
         CHARGER_TYPES_BASE_NAME: evse_types_df
     })
     # Returns the original user-friendly dataframes.
-    process_user_friendly_inputs_from_uf_dataframes( output_dir,
+    process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( output_dir,
                                                      path_to_default_charging_models,
                                                      dict_with_uf_dataframes )
     return dict_with_uf_dataframes
+
+
+
+
+
+
+
 
 
 ## After processing the user-friendly inputs files, all the Caldera_CDM-required files
@@ -601,37 +615,17 @@ def copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir
 
 
 
-def process_CDM_outputs_to_prepare_for_ICM( path_to_cdm_inputs,
+
+
+### Process and prepare the outputs of Caldera_CDM (routes analysis)
+### for input into Caldera_ICM (power profile and costs analysis)
+def process_CDM_outputs_to_prepare_for_ICM( dict_with_uf_dataframes,
                                             path_to_cdm_outputs,
                                             path_to_foricm_outputs ):
-    
-    ev_inputs_path = path_to_cdm_inputs / "charging_models" / "EV_inputs.csv"
-    evse_inputs_path = path_to_cdm_inputs / "charging_models" / "EVSE_inputs.csv"
+
     CE_ICM_path = path_to_cdm_outputs / "CE_ICM.csv"
     SE_ICM_path = path_to_cdm_outputs / "SE_ICM.csv"
-    
-    #####################################################################
-    ## Load 'EV_inputs.csv' to convert to 'Electric_Vehicle_Types.csv' ##
-    #####################################################################
-    evdf = pd.read_csv(
-        ev_inputs_path,
-        header=0,             # row number to use as column names
-        index_col = False,    # column to use as index
-        sep=",",             # delimiter ("," is default)
-        keep_default_na = False
-    )
-
-    ##############################################################
-    ## Load 'EVSE_inputs.csv' to convert to 'Charger_Types.csv' ##
-    ##############################################################
-    evsedf = pd.read_csv(
-        evse_inputs_path,
-        header=0,             # row number to use as column names
-        index_col = False,    # column to use as index
-        sep=",",             # delimiter ("," is default)
-        keep_default_na = False
-    )
-    
+        
     #################################################################
     ## Load 'CE_ICM.csv' to convert to 'Dwell_Events.csv' ##
     #################################################################
@@ -681,13 +675,13 @@ def process_CDM_outputs_to_prepare_for_ICM( path_to_cdm_inputs,
     XLSX_OUTPUTS_FOR_ICM = "icm_input_workbook.xlsx"
     updated_XLSX_path = path_to_foricm_outputs / XLSX_OUTPUTS_FOR_ICM
     dfs = {
-        EV_TYPES_BASE_NAME: evdf,
-        CHARGER_TYPES_BASE_NAME: evsedf,
+        ELECTRIC_VEHICLE_TYPES_BASE_NAME: dict_with_uf_dataframes[ELECTRIC_VEHICLE_TYPES_BASE_NAME],
+        CHARGER_TYPES_BASE_NAME: dict_with_uf_dataframes[CHARGER_TYPES_BASE_NAME],
         STATION_CONFIGURATION_BASE_NAME: sedf,
         DWELL_EVENTS_BASE_NAME: cedf
     }
     dfs_keys_ordered = [
-        EV_TYPES_BASE_NAME,
+        ELECTRIC_VEHICLE_TYPES_BASE_NAME,
         CHARGER_TYPES_BASE_NAME,
         STATION_CONFIGURATION_BASE_NAME,
         DWELL_EVENTS_BASE_NAME
