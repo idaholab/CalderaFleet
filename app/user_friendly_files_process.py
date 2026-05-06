@@ -28,7 +28,10 @@ from app.validation import (
     DWELL_CHARGING_BASE_NAME,
     MIDROUTE_CHARGING_BASE_NAME,
     STATION_CONFIGURATION_BASE_NAME,
-    DWELL_EVENTS_BASE_NAME
+    DWELL_EVENTS_BASE_NAME,
+    REQUIRED_CHARGER_TYPES_COLUMNS,
+    REQUIRED_MIDROUTE_CHARGING_COLUMNS,
+    REQUIRED_DWELL_CHARGING_COLUMNS
 )
 
 # output_dir = "aitin_inputs"
@@ -80,6 +83,78 @@ def convert_electric_vehicle_types_to_ev_inputs_dataframe( vtdf, write_to_disk_b
     return evinputs_df
 
 
+##
+## Convert the charger_types sheet dataframe to an EVSE_inputs dataframe.
+##
+def convert_charger_types_to_EVSE_inputs_dataframe( ctdf, write_to_disk_bool=False, write_to_disk_full_filepath="" ):
+    evseinputs_col_titles = [
+        "EVSE_type",
+        "EVSE_level",
+        "EVSE_phase_connection",
+        "AC/DC_power_limit_kW",
+        "AC/DC_voltage_limits_V",
+        "AC/DC_current_limit_A",
+        "standby_real_power_kW",
+        "standby_reactive_power_kVAR"
+    ]
+    evseinputs_data = dict()
+    for coltitle in evseinputs_col_titles:
+        evseinputs_data[coltitle] = []
+    for i in range(0,len(ctdf)):
+        row = ctdf.iloc[[i]]
+        EVSE_type = row["charger_type"].item()
+        EVSE_level = row["charger_level"].item()
+        EVSE_phase_connection = row["charger_phase_connection"].item()
+        evseinputs_data["EVSE_type"].append( EVSE_type )
+        evseinputs_data["EVSE_level"].append( EVSE_level )
+        evseinputs_data["EVSE_phase_connection"].append( EVSE_phase_connection )
+        evseinputs_data["AC/DC_power_limit_kW"].append( row["AC/DC_power_limit_kW"].item() )
+        evseinputs_data["AC/DC_voltage_limits_V"].append( row["AC/DC_voltage_limits_V"].item() )
+        evseinputs_data["AC/DC_current_limit_A"].append( row["AC/DC_current_limit_A"].item() )
+        evseinputs_data["standby_real_power_kW"].append( row["standby_real_power_kW"].item() )
+        evseinputs_data["standby_reactive_power_kVAR"].append( row["standby_reactive_power_kVAR"].item() )
+    # Create the dataframe.
+    evseinputs_df = pd.DataFrame.from_dict(evseinputs_data) 
+    evseinputs_df = evseinputs_df.reindex(columns=evseinputs_col_titles)
+    # Writing a dataframe to CSV
+    if( write_to_disk_bool and write_to_disk_full_filepath != "" ):
+        evseinputs_df.to_csv(
+            write_to_disk_full_filepath,
+            index=False
+        )
+    return evseinputs_df
+
+##
+## Convert the EVSE_inputs dataframe to a charger_types dataframe.
+##
+def convert_EVSE_inputs_to_charger_types_dataframe( evse_inputs_df, write_to_disk_bool=False, write_to_disk_full_filepath="" ):
+    charger_types_col_titles = REQUIRED_CHARGER_TYPES_COLUMNS
+    charger_types_data = dict()
+    for coltitle in charger_types_col_titles:
+        charger_types_data[coltitle] = []
+    for i in range(0,len(evse_inputs_df)):
+        row = evse_inputs_df.iloc[[i]]
+        charger_type = row["EVSE_type"].item()
+        charger_level = row["EVSE_level"].item()
+        charger_phase_connection = row["EVSE_phase_connection"].item()
+        charger_types_data["charger_type"].append( charger_type )
+        charger_types_data["charger_level"].append( charger_level )
+        charger_types_data["charger_phase_connection"].append( charger_phase_connection )
+        charger_types_data["AC/DC_power_limit_kW"].append( row["AC/DC_power_limit_kW"].item() )
+        charger_types_data["AC/DC_voltage_limits_V"].append( row["AC/DC_voltage_limits_V"].item() )
+        charger_types_data["AC/DC_current_limit_A"].append( row["AC/DC_current_limit_A"].item() )
+        charger_types_data["standby_real_power_kW"].append( row["standby_real_power_kW"].item() )
+        charger_types_data["standby_reactive_power_kVAR"].append( row["standby_reactive_power_kVAR"].item() )
+    # Create the dataframe.
+    charger_type_df = pd.DataFrame.from_dict(charger_types_data) 
+    charger_type_df = charger_type_df.reindex(columns=charger_types_col_titles)
+    # Writing a dataframe to CSV
+    if( write_to_disk_bool and write_to_disk_full_filepath != "" ):
+        charger_type_df.to_csv(
+            write_to_disk_full_filepath,
+            index=False
+        )
+    return charger_type_df
 
 
 def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
@@ -91,7 +166,7 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
                                                           locations_df,
                                                           dwell_charging_df,
                                                           midroute_charging_df = None,
-                                                          evse_types_df = None ):
+                                                          charger_types_df = None ):
 
     ##### Output the following files:
     #  
@@ -156,15 +231,14 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
     #####################
     ## EVSE_inputs.csv ##
     #####################
-    if( evse_types_df is not None ):
-        # Writing a dataframe to CSV
-        evse_types_df.to_csv(
-            os.path.join( output_dir, "EVSE_inputs.csv" ),
-            index=False
-        )
+    if( charger_types_df is not None ):
+        convert_charger_types_to_EVSE_inputs_dataframe( charger_types_df,
+                                                        write_to_disk_bool = True,
+                                                        write_to_disk_full_filepath = os.path.join( output_dir, "EVSE_inputs.csv" ) )
     else:
+        path_to_default_EVSE_inputs = os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" )
         shutil.copy(
-            os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ),
+            path_to_default_EVSE_inputs,
             os.path.join( output_dir, "EVSE_inputs.csv" )
         )
 
@@ -236,7 +310,7 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
         number_of_ports = row["number_of_ports"].item()
         # Only create the station if there are more than zero ports.
         if( number_of_ports > 0 ):
-            EVSE_type = row["EVSE_type"].item()
+            EVSE_type = row["charger_type"].item()
             location_id = row["location_id"].item()
             if( location_id in location_id_to_station_id_map and location_id_to_station_id_map[location_id] != None ):
                 station_id = location_id_to_station_id_map[location_id]
@@ -278,7 +352,7 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
             number_of_ports = int(row["number_of_ports"].item())
             # Only create the station if there are more than zero ports.
             if( number_of_ports > 0 ):
-                EVSE_type = row["EVSE_type"].item()
+                EVSE_type = row["charger_type"].item()
                 location_id = row["location_id"].item()
                 if( location_id in location_id_to_station_id_map and location_id_to_station_id_map[location_id] != None ):
                     pre_existing_station_id = location_id_to_station_id_map[location_id]
@@ -538,22 +612,27 @@ def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( ou
     sheets = pd.read_excel(path_to_input_xlsx_with_sheets, sheet_name=None, engine="openpyxl")
     vehicle_types_df = sheets[ELECTRIC_VEHICLE_TYPES_BASE_NAME]
     if( CHARGER_TYPES_BASE_NAME in sheets and sheets[CHARGER_TYPES_BASE_NAME] is not None ):
-        evse_types_df = sheets[CHARGER_TYPES_BASE_NAME]
+        charger_types_df = sheets[CHARGER_TYPES_BASE_NAME]
     else:
-        evse_types_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
+        evse_inputs_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
+        charger_types_df = convert_EVSE_inputs_to_charger_types_dataframe( evse_inputs_df )
     vehicles_df = sheets[FLEET_VEHICLES_BASE_NAME]
     locations_df = sheets[LOCATIONS_BASE_NAME]
     trips_df = sheets[TRIPS_BASE_NAME]
-    dwell_charging_df = sheets[DWELL_CHARGING_BASE_NAME]
+    if( DWELL_CHARGING_BASE_NAME in sheets ):
+        dwell_charging_df = sheets[DWELL_CHARGING_BASE_NAME]
+    else:
+        ## Make an empty dataframe with the required columns
+        dwell_charging_df = pd.DataFrame(columns=REQUIRED_DWELL_CHARGING_COLUMNS)
     if( MIDROUTE_CHARGING_BASE_NAME in sheets ):
         midroute_charging_df = sheets[MIDROUTE_CHARGING_BASE_NAME]
     else:
-        ## Make an empty dataframe with the same columns as 'dwell_charging_df'.
-        midroute_charging_df = pd.DataFrame(columns=dwell_charging_df.columns)
+        ## Make an empty dataframe with the required columns
+        midroute_charging_df = pd.DataFrame(columns=REQUIRED_MIDROUTE_CHARGING_COLUMNS)
     
     # Validate dataframes
     validate_electric_vehicle_types_dataframe( vehicle_types_df, ELECTRIC_VEHICLE_TYPES_BASE_NAME+".csv" )
-    validate_charger_types_dataframe( evse_types_df, CHARGER_TYPES_BASE_NAME+".csv" )
+    validate_charger_types_dataframe( charger_types_df, CHARGER_TYPES_BASE_NAME+".csv" )
     validate_fleet_vehicles_dataframe( vehicles_df, FLEET_VEHICLES_BASE_NAME+".csv" )
     validated_locations_df = validate_locations_dataframe( locations_df, LOCATIONS_BASE_NAME+".csv" )
     valid_location_ids_set = set(validated_locations_df["location_id"].to_list())
@@ -568,7 +647,7 @@ def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( ou
         LOCATIONS_BASE_NAME: locations_df,
         DWELL_CHARGING_BASE_NAME: dwell_charging_df,
         MIDROUTE_CHARGING_BASE_NAME: midroute_charging_df,
-        CHARGER_TYPES_BASE_NAME: evse_types_df
+        CHARGER_TYPES_BASE_NAME: charger_types_df
     })
     # Returns the original user-friendly dataframes.
     process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( output_dir,

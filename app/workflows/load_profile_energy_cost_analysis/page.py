@@ -39,7 +39,8 @@ from app.ui_helpers import (
     file_copy_with_checks,
 )
 from app.user_friendly_files_process import (
-    convert_electric_vehicle_types_to_ev_inputs_dataframe
+    convert_electric_vehicle_types_to_ev_inputs_dataframe,
+    convert_charger_types_to_EVSE_inputs_dataframe
 )
 
 from app.workflows.load_profile_energy_cost_analysis.bess import run_bess_sim
@@ -237,7 +238,8 @@ with st.sidebar:
             charger_types_data,
             csv_path=charger_types_uploaded_path,
         )
-        allowed_charger_types = charger_types_data["EVSE_type"]
+        allowed_charger_types = charger_types_data["charger_type"]
+        evse_inputs_data = convert_charger_types_to_EVSE_inputs_dataframe( charger_types_data )
         station_configuration_data = validate_station_configuration_dataframe(
             station_configuration_data,
             csv_path=station_configuration_uploaded_path,
@@ -546,7 +548,7 @@ if run_simulation_clicked:
                     dwell_events_data,
                     station_configuration_data,
                     icm_ev_inputs_data,
-                    charger_types_data,
+                    evse_inputs_data,
                     strategy,
                     config,
                     icm_inputs_dir,
@@ -563,7 +565,7 @@ if run_simulation_clicked:
                     dwell_events_data,
                     station_configuration_data,
                     electric_vehicle_types_data,
-                    charger_types_data,
+                    evse_inputs_data,
                     uncontrolled_str,
                     config,
                     icm_inputs_dir,

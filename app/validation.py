@@ -24,19 +24,26 @@ def _validate_dataframe_columns_helper(
     optional_columns: tuple[str, ...],
     numeric_columns: tuple[str, ...],
     nonnegative_columns: tuple[str, ...],
+    ok_to_be_empty: boolean,
     label: str,
 ) -> pd.DataFrame:
     
     # First check if the dataframe is empty.
     if df.empty:
-        raise ValueError(f"{label} file is empty.")
-    
-    # Then, check that we're not missing any required columns.
+        if( not ok_to_be_empty ):
+            raise ValueError(f"{label} file is empty.")
+
+    # First, check that we're not missing any required columns.
     missing_required_columns = [col for col in required_columns if col not in df.columns]
     if missing_required_columns:
         raise ValueError(
             f"{label} file is missing required columns: {', '.join(missing_required_columns)}"
         )
+    
+    # If we're empty and it's okay to be empty
+    # then we return after checking the column names.
+    if df.empty and ok_to_be_empty:
+        return df.copy()
 
     # Make sure there aren't any empty values in the required columns.
     validated_required = df.loc[:, required_columns].copy()
@@ -207,9 +214,9 @@ NONNEGATIVE_ELECTRIC_VEHICLE_TYPES_COLUMNS = (
 CHARGER_TYPES_BASE_NAME = "Charger_Types"
 EXPECTED_CHARGER_TYPES_FILENAME = CHARGER_TYPES_BASE_NAME+".csv"
 REQUIRED_CHARGER_TYPES_COLUMNS = (
-    "EVSE_type",
-    "EVSE_level",
-    "EVSE_phase_connection",
+    "charger_type",
+    "charger_level",
+    "charger_phase_connection",
     "AC/DC_power_limit_kW",
     "AC/DC_voltage_limits_V",
     "AC/DC_current_limit_A",
@@ -310,7 +317,7 @@ DWELL_CHARGING_BASE_NAME = "Dwell_Charging"
 EXPECTED_DWELL_CHARGING_FILENAME = DWELL_CHARGING_BASE_NAME+".csv"
 REQUIRED_DWELL_CHARGING_COLUMNS = (
     "location_id",
-    "EVSE_type",
+    "charger_type",
     "number_of_ports",
 )
 OPTIONAL_DWELL_CHARGING_COLUMNS = (
@@ -332,7 +339,7 @@ MIDROUTE_CHARGING_BASE_NAME = "Midroute_Charging"
 EXPECTED_MIDROUTE_CHARGING_FILENAME = MIDROUTE_CHARGING_BASE_NAME+".csv"
 REQUIRED_MIDROUTE_CHARGING_COLUMNS = (
     "location_id",
-    "EVSE_type",
+    "charger_type",
     "number_of_ports",
 )
 OPTIONAL_MIDROUTE_CHARGING_COLUMNS = (
@@ -409,12 +416,12 @@ REQUIRED_CDM_WORKBOOK_SHEETS = (
     ELECTRIC_VEHICLE_TYPES_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,
     LOCATIONS_BASE_NAME,
-    TRIPS_BASE_NAME,
-    DWELL_CHARGING_BASE_NAME
+    TRIPS_BASE_NAME
 )
 
 OPTIONAL_CDM_WORKBOOK_SHEETS = (
     CHARGER_TYPES_BASE_NAME,
+    DWELL_CHARGING_BASE_NAME,
     MIDROUTE_CHARGING_BASE_NAME
 )
 
@@ -476,7 +483,8 @@ def validate_icm_ev_inputs_dataframe(
             OPTIONAL_ICM_EV_INPUTS_COLUMNS,
             NUMERIC_ICM_EV_INPUTS_COLUMNS,
             NONNEGATIVE_ICM_EV_INPUTS_COLUMNS,
-            "EV types"
+            False, # <-- boolean value 'ok_to_be_empty' 
+            "ICM EV inputs"
         )
     except ValueError as exc:
         raise EVTypesValidationError(str(exc)) from exc
@@ -571,7 +579,8 @@ def validate_electric_vehicle_types_dataframe(
             OPTIONAL_ELECTRIC_VEHICLE_TYPES_COLUMNS,
             NUMERIC_ELECTRIC_VEHICLE_TYPES_COLUMNS,
             NONNEGATIVE_ELECTRIC_VEHICLE_TYPES_COLUMNS,
-            "EV types"
+            False, # <-- boolean value 'ok_to_be_empty' 
+            "Electric vehicle types"
         )
     except ValueError as exc:
         raise EVTypesV2ValidationError(str(exc)) from exc
@@ -691,39 +700,40 @@ def validate_charger_types_dataframe(
             OPTIONAL_CHARGER_TYPES_COLUMNS,
             NUMERIC_CHARGER_TYPES_COLUMNS,
             NONNEGATIVE_CHARGER_TYPES_COLUMNS,
+            False, # <-- boolean value 'ok_to_be_empty' 
             "Charger types",
         )
     except ValueError as exc:
         raise ChargerTypesValidationError(str(exc)) from exc
 
-    for col in ("EVSE_type", "EVSE_level", "EVSE_phase_connection"):
+    for col in ("charger_type", "charger_level", "charger_phase_connection"):
         validated[col] = validated[col].astype(str).str.strip()
         if (validated[col] == "").any():
             raise ChargerTypesValidationError(f"{col} cannot be blank.")
 
     duplicated_types = (
-        validated.loc[validated["EVSE_type"].duplicated(), "EVSE_type"].unique().tolist()
+        validated.loc[validated["charger_type"].duplicated(), "charger_type"].unique().tolist()
     )
     if duplicated_types:
         raise ChargerTypesValidationError(
-            f"EVSE_type values must be unique. Duplicate values: {duplicated_types}"
+            f"charger_type values must be unique. Duplicate values: {duplicated_types}"
         )
 
     allowed_levels = {"L1", "L2", "DCFC"}
-    unknown_levels = sorted(set(validated["EVSE_level"]) - allowed_levels)
+    unknown_levels = sorted(set(validated["charger_level"]) - allowed_levels)
     if unknown_levels:
         raise ChargerTypesValidationError(
-            "EVSE_level must be one of L1, L2, or DCFC. "
+            "charger_level must be one of L1, L2, or DCFC. "
             + "Received: "
             + ", ".join(unknown_levels)
         )
 
-    phase_normalized = validated["EVSE_phase_connection"].str.lower()
+    phase_normalized = validated["charger_phase_connection"].str.lower()
     allowed_phase_connections = {"1", "3", "one", "three"}
     unknown_phase_connections = sorted(set(phase_normalized) - allowed_phase_connections)
     if unknown_phase_connections:
         raise ChargerTypesValidationError(
-            "EVSE_phase_connection must be one of 1, 3, one, or three. "
+            "charger_phase_connection must be one of 1, 3, one, or three. "
             + "Received: "
             + ", ".join(unknown_phase_connections)
         )
@@ -731,10 +741,10 @@ def validate_charger_types_dataframe(
     if (validated["AC/DC_power_limit_kW"] <= 0).any():
         raise ChargerTypesValidationError("AC/DC_power_limit_kW must contain values greater than 0.")
 
-    dcfc_rows = validated["EVSE_level"] == "DCFC"
+    dcfc_rows = validated["charger_level"] == "DCFC"
     if (validated.loc[dcfc_rows, "AC/DC_voltage_limits_V"] <= 0).any():
         raise ChargerTypesValidationError(
-            "AC/DC_voltage_limits_V must be greater than 0 when EVSE_level is DCFC."
+            "AC/DC_voltage_limits_V must be greater than 0 when charger_level is DCFC."
         )
 
     if (
@@ -744,12 +754,12 @@ def validate_charger_types_dataframe(
         )
     ).any():
         raise ChargerTypesValidationError(
-            "AC/DC_voltage_limits_V must be greater than 0 or -1 when EVSE_level is L1 or L2."
+            "AC/DC_voltage_limits_V must be greater than 0 or -1 when charger_level is L1 or L2."
         )
 
     if (validated.loc[dcfc_rows, "AC/DC_current_limit_A"] <= 0).any():
         raise ChargerTypesValidationError(
-            "AC/DC_current_limit_A must be greater than 0 when EVSE_level is DCFC."
+            "AC/DC_current_limit_A must be greater than 0 when charger_level is DCFC."
         )
 
     if (
@@ -759,7 +769,7 @@ def validate_charger_types_dataframe(
         )
     ).any():
         raise ChargerTypesValidationError(
-            "AC/DC_current_limit_A must be greater than 0 or -1 when EVSE_level is L1 or L2."
+            "AC/DC_current_limit_A must be greater than 0 or -1 when charger_level is L1 or L2."
         )
 
     if (validated["standby_real_power_kW"] < 0).any():
@@ -767,7 +777,7 @@ def validate_charger_types_dataframe(
             "standby_real_power_kW must contain non-negative values only."
         )
 
-    return validated.sort_values("EVSE_type").reset_index(drop=True)
+    return validated.sort_values("charger_type").reset_index(drop=True)
 
 
 
@@ -804,7 +814,8 @@ def validate_fleet_vehicles_dataframe(
             OPTIONAL_FLEET_VEHICLES_COLUMNS,
             NUMERIC_FLEET_VEHICLES_COLUMNS,
             NONNEGATIVE_FLEET_VEHICLES_COLUMNS,
-            "Station configuration",
+            False, # <-- boolean value 'ok_to_be_empty' 
+            "Fleet vehicles",
         )
     except ValueError as exc:
         raise FleetVehiclesValidationError(str(exc)) from exc
@@ -845,7 +856,8 @@ def validate_locations_dataframe(
             OPTIONAL_LOCATIONS_COLUMNS,
             NUMERIC_LOCATIONS_COLUMNS,
             NONNEGATIVE_LOCATIONS_COLUMNS,
-            "Station configuration",
+            False, # <-- boolean value 'ok_to_be_empty' 
+            "Locations",
         )
     except ValueError as exc:
         raise LocationsValidationError(str(exc)) from exc
@@ -911,7 +923,8 @@ def validate_trips_dataframe(
             OPTIONAL_TRIPS_COLUMNS,
             NUMERIC_TRIPS_COLUMNS,
             NONNEGATIVE_TRIPS_COLUMNS,
-            "Station configuration",
+            False, # <-- boolean value 'ok_to_be_empty' 
+            "Trips",
         )
     except ValueError as exc:
         raise TripsValidationError(str(exc)) from exc
@@ -986,7 +999,8 @@ def validate_dwell_charging_dataframe(
             OPTIONAL_DWELL_CHARGING_COLUMNS,
             NUMERIC_DWELL_CHARGING_COLUMNS,
             NONNEGATIVE_DWELL_CHARGING_COLUMNS,
-            "Station configuration",
+            True, # <-- boolean value 'ok_to_be_empty' 
+            "Dwell charging",
         )
     except ValueError as exc:
         raise DwellChargingValidationError(str(exc)) from exc
@@ -1026,7 +1040,8 @@ def validate_midroute_charging_dataframe(
             OPTIONAL_MIDROUTE_CHARGING_COLUMNS,
             NUMERIC_MIDROUTE_CHARGING_COLUMNS,
             NONNEGATIVE_MIDROUTE_CHARGING_COLUMNS,
-            "Station configuration",
+            True, # <-- boolean value 'ok_to_be_empty' 
+            "Midroute charging",
         )
     except ValueError as exc:
         raise MidrouteChargingValidationError(str(exc)) from exc
@@ -1072,6 +1087,7 @@ def validate_station_configuration_dataframe(
             OPTIONAL_STATION_CONFIGURATION_COLUMNS,
             NUMERIC_STATION_CONFIGURATION_COLUMNS,
             NONNEGATIVE_STATION_CONFIGURATION_COLUMNS,
+            False, # <-- boolean value 'ok_to_be_empty' 
             "Station configuration",
         )
     except ValueError as exc:
@@ -1152,6 +1168,7 @@ def validate_dwell_events_dataframe(
             OPTIONAL_DWELL_EVENTS_COLUMNS,
             NUMERIC_DWELL_EVENTS_COLUMNS,
             NONNEGATIVE_DWELL_EVENTS_COLUMNS,
+            False, # <-- boolean value 'ok_to_be_empty' 
             "Dwell events",
         )
     except ValueError as exc:
