@@ -483,6 +483,8 @@ if "last_run_price_result" not in st.session_state.pageICM_session_state:
     st.session_state.pageICM_session_state["last_run_price_result"] = None
 if "last_run_signature" not in st.session_state.pageICM_session_state:
     st.session_state.pageICM_session_state["last_run_signature"] = None
+if "last_run_selected_station_id" not in st.session_state.pageICM_session_state:
+    st.session_state.pageICM_session_state["last_run_selected_station_id"] = None
 
 time_col = "sim_time_hours"
 selected_station_grid_node_id = station_id_to_grid_node_id(selected_station_id)
@@ -590,6 +592,7 @@ if run_simulation_clicked:
     st.session_state.pageICM_session_state["last_run_plot_df"] = plot_df
     st.session_state.pageICM_session_state["last_run_price_result"] = price_result
     st.session_state.pageICM_session_state["last_run_signature"] = current_run_signature
+    st.session_state.pageICM_session_state["last_run_selected_station_id"] = selected_station_id
 
 if st.session_state.pageICM_session_state["last_run_plot_df"] is None or st.session_state.pageICM_session_state["last_run_price_result"] is None:
     st.info("Set your inputs in the sidebar, then click Run Simulation.")
@@ -602,7 +605,7 @@ plot_df = st.session_state.pageICM_session_state["last_run_plot_df"]
 price_result = st.session_state.pageICM_session_state["last_run_price_result"]
 
 # Streamlit chart: multiple y columns on same plot
-st.subheader("Power Profile")
+st.subheader("Power Profile (for Station "+str(st.session_state.pageICM_session_state["last_run_selected_station_id"])+")")
 time_cols_list = [c for c in plot_df.columns if c.startswith("sim_time_hours")]
 y_cols = [c for c in plot_df.columns if (c not in time_cols_list) ]
 if y_cols:
@@ -635,7 +638,7 @@ show_optional_dataframe(
 )
 
 
-st.subheader("Total Electricity Cost by Control Strategy")
+st.subheader("Total Electricity Cost by Control Strategy (for Station "+str(st.session_state.pageICM_session_state["last_run_selected_station_id"])+")")
 
 # Create 4 columns
 cols = st.columns(4)
