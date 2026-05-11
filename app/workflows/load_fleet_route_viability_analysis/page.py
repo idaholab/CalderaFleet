@@ -1402,7 +1402,7 @@ st.plotly_chart(fig, width='stretch', height=fig_height)
 ############################################
 
 # Reading in a csv file to a dataframe.
-## CE_class_id,CE_class_name,itinerary_name,cdm_waypoint_id,cdm_location_id,latitude,longitude,time_sec,distance_so_far_miles,
+## CE_class_id,CE_class_name,itinerary_name,cdm_waypoint_id,cdm_location_id,waypoint_type,latitude,longitude,time_sec,distance_so_far_miles,
 ##      distance_just_traveled_miles,soc,charge_event_occured,battery_energy_change_kWh,EVSE_type,itinerary_status
 sochdf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
 ## Collect each itinerary_name into it's own dataframe and make a list.
