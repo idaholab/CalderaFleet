@@ -1402,7 +1402,8 @@ st.plotly_chart(fig, width='stretch', height=fig_height)
 ############################################
 
 # Reading in a csv file to a dataframe.
-## CE_class_id,CE_class_name,itinerary_name,time_sec,distance_miles,soc
+## CE_class_id,CE_class_name,itinerary_name,cdm_waypoint_id,cdm_location_id,latitude,longitude,time_sec,distance_so_far_miles,
+##      distance_just_traveled_miles,soc,charge_event_occured,battery_energy_change_kWh,EVSE_type,itinerary_status
 sochdf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
 ## Collect each itinerary_name into it's own dataframe and make a list.
 each_itinerary_df_list = []
@@ -1500,7 +1501,7 @@ fig = go.Figure()
 min_x = 99999999.0
 max_x = -99999999.0
 for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
-    xvec = df["distance_miles"].to_numpy()
+    xvec = df["distance_so_far_miles"].to_numpy()
     yvec = 100.0*df["soc"].to_numpy()
     fig.add_trace(go.Scatter(
         x=xvec,
@@ -1513,7 +1514,7 @@ for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
     if( xvec.max() > max_x ):
         max_x = xvec.max()
 fig.update_layout(
-    title="SOC vs Distance (miles)",
+    title="SOC vs. Distance (miles)",
     xaxis=dict(
         title="Distance (miles)",
         range=[min_x, max_x], 
@@ -1541,6 +1542,64 @@ st.plotly_chart(fig)
 
 
 
+
+
+
+
+
+
+
+
+
+
+################################################
+## Select a vehicle to show Route details ##
+################################################
+
+st.subheader("Vehicle Trips Route Details")
+st.text("Select a vehicle to see the details of the vehicle route.")
+
+vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]["vehicle_id"].to_list()
+vehicle_id_selection_for_full_trips_display = st.selectbox(
+    "Vehicle Id Selection:",
+    vehicle_ids_list,
+    index=0  # default index
+)
+key_for_trips_results_details_dataframe = "loaded_route_details_for_vehicle_id_"+str(vehicle_id_selection_for_full_trips_display)
+if( key_for_trips_results_details_dataframe in st.session_state.pageCDM_session_state ):
+    sochdf_filtered = st.session_state.pageCDM_session_state[key_for_trips_results_details_dataframe]
+else:
+    sochdf_filtered = sochdf[ sochdf["itinerary_name"] == vehicle_id_selection_for_full_trips_display ]
+    st.session_state.pageCDM_session_state[key_for_trips_results_details_dataframe] = sochdf_filtered
+
+show_optional_dataframe(
+    checkbox_label="Show Route Details for Vehicle "+str(vehicle_id_selection_for_full_trips_display),
+    subheader="Route Details for Vehicle "+str(vehicle_id_selection_for_full_trips_display),
+    df=sochdf_filtered,
+    checked=False,
+    widgetkey="show_route_details_for_specific_vehicle"
+)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#################
+## End buttons ##
+#################
+
+st.divider()
+st.divider()
+st.divider()
 endbuttons_col_01, endbuttons_col_02, endbuttons_col_03 = st.columns((1,1,1))
 
 with endbuttons_col_01:

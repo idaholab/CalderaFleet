@@ -209,11 +209,17 @@ def show_optional_dataframe(
     checkbox_label: str,
     subheader: str,
     df: pd.DataFrame,
-    checked=False
+    checked=False,
+    widgetkey=""
 ) -> None:
-    if st.checkbox(checkbox_label,value=checked):
-        st.subheader(subheader)
-        st.write(df)
+    if( widgetkey == "" ):
+        if st.checkbox(checkbox_label,value=checked):
+            st.subheader(subheader)
+            st.write(df)
+    else:
+        if st.checkbox(checkbox_label,value=checked,key=widgetkey):
+            st.subheader(subheader)
+            st.write(df)
 
 
 def render_station_selector(
