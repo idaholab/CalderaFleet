@@ -43,7 +43,8 @@ from app.user_friendly_files_process import (
     process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets,
     process_CDM_outputs_to_prepare_for_ICM,
     copy_inputs_files_into_cdm_inputs_dir_folder_structure,
-    process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict
+    process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict,
+    convert_fleet_route_details_dataframe_to_user_facing_version
 )
 
 from app.workflows.load_fleet_route_viability_analysis.cdm_input_files_process import (
@@ -1556,7 +1557,7 @@ st.plotly_chart(fig)
 ## Select a vehicle to show Route details ##
 ################################################
 
-st.subheader("Vehicle Trips Route Details")
+st.subheader("Route Details")
 st.text("Select a vehicle to see the details of the vehicle route.")
 
 vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]["vehicle_id"].to_list()
@@ -1567,15 +1568,18 @@ vehicle_id_selection_for_full_trips_display = st.selectbox(
 )
 key_for_trips_results_details_dataframe = "loaded_route_details_for_vehicle_id_"+str(vehicle_id_selection_for_full_trips_display)
 if( key_for_trips_results_details_dataframe in st.session_state.pageCDM_session_state ):
-    sochdf_filtered = st.session_state.pageCDM_session_state[key_for_trips_results_details_dataframe]
+    sochdf_converted = st.session_state.pageCDM_session_state[key_for_trips_results_details_dataframe]
 else:
     sochdf_filtered = sochdf[ sochdf["itinerary_name"] == vehicle_id_selection_for_full_trips_display ]
-    st.session_state.pageCDM_session_state[key_for_trips_results_details_dataframe] = sochdf_filtered
+    tmp_fleet_vehicles_df =  st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]
+    tmp_locations_df = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME]
+    sochdf_converted = convert_fleet_route_details_dataframe_to_user_facing_version( sochdf_filtered, tmp_fleet_vehicles_df, tmp_locations_df )
+    st.session_state.pageCDM_session_state[key_for_trips_results_details_dataframe] = sochdf_converted
 
 show_optional_dataframe(
     checkbox_label="Show Route Details for Vehicle "+str(vehicle_id_selection_for_full_trips_display),
     subheader="Route Details for Vehicle "+str(vehicle_id_selection_for_full_trips_display),
-    df=sochdf_filtered,
+    df=sochdf_converted,
     checked=False,
     widgetkey="show_route_details_for_specific_vehicle"
 )

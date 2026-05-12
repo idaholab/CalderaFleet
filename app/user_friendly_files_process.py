@@ -10,6 +10,7 @@ from app.ui_helpers import (
     file_copy_with_checks,
 )
 from pathlib import Path
+import numpy
 
 from app.validation import (
     validate_electric_vehicle_types_dataframe,
@@ -771,5 +772,195 @@ def process_CDM_outputs_to_prepare_for_ICM( dict_with_uf_dataframes,
 
 
     
+# Calculate distance using the Haversine Formula
+# Special thanks to https://community.esri.com/t5/coordinate-reference-systems-blog/distance-on-a-sphere-the-haversine-formula/ba-p/902128
+# Returns value in miles.
+def arcDistanceOnEarthSphere( lon1, lat1, lon2, lat2 ):
+    # NOTE: lon1, lat1, lon2, lat2 coordinates in decimal degrees (e.g. 2.89078, 12.79797)
+    R = 6371000  # radius of Earth in meters
+    phi_1 = numpy.deg2rad(lat1)
+    phi_2 = numpy.deg2rad(lat2)
+    delta_phi = numpy.deg2rad(lat2 - lat1)
+    delta_lambda = numpy.deg2rad(lon2 - lon1)
+    a = numpy.sin(delta_phi / 2.0)**2 + numpy.cos(phi_1) * numpy.cos(phi_2) * numpy.sin(delta_lambda / 2.0)**2
+    c = 2 * numpy.arctan2( numpy.sqrt(a), numpy.sqrt(1 - a) )
+    meters = R * c  # output distance in meters
+    miles = meters*100/2.54/12/5280
+    return miles
+
+def find_location_closest_to_latlon( locations_dict, lat, lon ):
+    locslength = len( locations_dict["location_id"] )
+    min_so_far_dist_miles = 99999999999.0
+    min_index_so_far = -1
+    for i in range(0,locslength):
+        lon1 = locations_dict["longitude"][i]
+        lat1 = locations_dict["latitude"][i]
+        lon2 = lon
+        lat2 = lat
+        this_dist_miles = arcDistanceOnEarthSphere( lon1, lat1, lon2, lat2 )
+        if( this_dist_miles < min_so_far_dist_miles ):
+            min_so_far_dist_miles = this_dist_miles
+            min_index_so_far = i
+    if( min_index_so_far < 0 or min_index_so_far >= locslength ):
+        return (
+            0,
+            0,
+            "ErrorShortName",
+            "ErrorLongName"
+        )
+    else:
+        return (
+            min_index_so_far,
+            locations_dict["location_id"][min_index_so_far],
+            locations_dict["short_description"][min_index_so_far],
+            locations_dict["long_description"][min_index_so_far]
+        )
+
+def convert_seconds_to_DDHHMMSS( total_seconds ):
+    days    = int( total_seconds // 86400 )
+    hours   = int( (total_seconds % 86400) // 3600 )
+    minutes = int( (total_seconds % 3600) // 60 )
+    seconds = int( total_seconds % 60 )
+    formatted = f"{days:02}:{hours:02}:{minutes:02}:{seconds:02}"
+    return formatted
+
+def convert_fleet_route_details_dataframe_to_user_facing_version( orig_filtered_df, fleet_vehicles_df, locations_df ):
+    
+    ##### assumed columns of input:
+    # CE_class_id,
+    # CE_class_name,
+    # itinerary_name,
+    # cdm_waypoint_id,
+    # cdm_location_id,
+    # waypoint_type,
+    # latitude,
+    # longitude,
+    # time_sec,
+    # distance_so_far_miles,
+    # distance_just_traveled_miles,
+    # soc,
+    # charge_event_occured,
+    # battery_energy_change_kWh,
+    # EVSE_type,
+    # itinerary_status
+    
+    ##### columns of output
+    # vehicle_id
+    # vehicle_type
+    # time
+    # arrival_or_departure
+    # location_id
+    # location_short_description
+    # distance_so_far_miles
+    # distance_just_traveled_miles
+    # soc_percent
+    # battery_energy_change_kWh
+    # charge_event_occured
+    # charger_type
+    # route_status
+    
+    orig_filtered_dict = orig_filtered_df.to_dict(orient="list")
+    fleet_vehicles_dict = fleet_vehicles_df.to_dict(orient="list")
+    locations_dict = locations_df.to_dict(orient="list")
+    vehicle_id_to_vehicle_type_map = fleet_vehicles_df.set_index("vehicle_id")["vehicle_type"].to_dict()
+    
+    new_dict = dict()
+    TIME_DDHHMMSS_COL_NAME = "time (DD:HH:MM:SS)"
+    new_colunns = [
+        "vehicle_id",
+        "vehicle_type",
+        TIME_DDHHMMSS_COL_NAME,
+        "arrival_or_departure",
+        "location_id",
+        "location_short_description",
+        "distance_so_far_miles",
+        "distance_just_traveled_miles",
+        "soc_percent",
+        "battery_energy_change_kWh",
+        "charge_event_occured",
+        "charger_type",
+        "route_status"
+    ]
+    
+    cdm_loc_id_to_locdata_map = dict()
+    for j in range(0,len(orig_filtered_df)):
+        cdm_location_id = orig_filtered_dict["cdm_location_id"][j]
+        lat = orig_filtered_dict["latitude"][j]
+        lon = orig_filtered_dict["longitude"][j]
+        cdm_loc_id_to_locdata_map[cdm_location_id] = find_location_closest_to_latlon(locations_dict,lat,lon)
+    
+    new_dict["vehicle_id"] = orig_filtered_dict["itinerary_name"]
+    new_dict["vehicle_type"] = [ vehicle_id_to_vehicle_type_map[vehid] for vehid in orig_filtered_dict["itinerary_name"] ]
+    new_dict[TIME_DDHHMMSS_COL_NAME] = [ convert_seconds_to_DDHHMMSS(x) for x in orig_filtered_dict["time_sec"] ]
+    new_dict["arrival_or_departure"] = [ x[14:] for x in orig_filtered_dict["waypoint_type"] ]
+    new_dict["location_id"] = [ cdm_loc_id_to_locdata_map[x][1] for x in orig_filtered_dict["cdm_location_id"] ]
+    new_dict["location_short_description"] = [ cdm_loc_id_to_locdata_map[x][2] for x in orig_filtered_dict["cdm_location_id"] ]
+    new_dict["distance_so_far_miles"] = orig_filtered_dict["distance_so_far_miles"]
+    new_dict["distance_just_traveled_miles"] = orig_filtered_dict["distance_just_traveled_miles"]
+    new_dict["soc_percent"] = [ 100.0*x for x in orig_filtered_dict["soc"] ]
+    new_dict["battery_energy_change_kWh"] = orig_filtered_dict["battery_energy_change_kWh"]
+    new_dict["charge_event_occured"] = orig_filtered_dict["charge_event_occured"]
+    new_dict["charger_type"] = orig_filtered_dict["EVSE_type"]
+    new_dict["route_status"] = [ x[12:] for x in orig_filtered_dict["itinerary_status"] ]
+
+    newdf = pd.DataFrame.from_dict(new_dict)
+    newdf = newdf.reindex(columns=new_colunns)
+    
+    return newdf
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+##    
