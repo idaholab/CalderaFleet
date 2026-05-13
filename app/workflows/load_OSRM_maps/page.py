@@ -124,16 +124,76 @@ with st.container(height=pix_height):  # height in pixels
 
 
 
-
-
+###
+#######
+###############
 
 st.title("Preparing Maps")
-st.write(
-    "Please download an Open Street Maps '.osm.pbf' file from http://download.geofabrik.de/ " + \
+st.subheader("Please download an Open Street Maps '.osm.pbf' file for your region in the United States by pressing one of the buttons below.")
+st.write("The '.osm.pbf' file will be downloaded into the mounted maps directory.")
+
+# wget https://download.geofabrik.de/north-america/us-midwest-latest.osm.pbf
+# wget https://download.geofabrik.de/north-america/us-northeast-latest.osm.pbf
+# wget https://download.geofabrik.de/north-america/us-pacific-latest.osm.pbf
+# wget https://download.geofabrik.de/north-america/us-south-latest.osm.pbf
+# wget https://download.geofabrik.de/north-america/us-west-latest.osm.pbf
+# 
+# US Midwest            [.osm.pbf]	(2.3 GB)
+# US Northeast	      [.osm.pbf]	(1.6 GB)
+# US Pacific	          [.osm.pbf]	(161 MB)
+# US South	          [.osm.pbf]	(3.8 GB)
+# US West	              [.osm.pbf]	(3.1 GB)
+
+# Example:
+# wget -P ~/bobs_files/for_yesterday/ https://example.com/file.zip
+
+path_to_maps_folder = st.session_state.maps_dir
+command_us_midwest =   ["wget", "-P", str(path_to_maps_folder), "https://download.geofabrik.de/north-america/us-midwest-latest.osm.pbf"]
+command_us_northeast = ["wget", "-P", str(path_to_maps_folder), "https://download.geofabrik.de/north-america/us-northeast-latest.osm.pbf"]
+command_us_pacific =   ["wget", "-P", str(path_to_maps_folder), "https://download.geofabrik.de/north-america/us-pacific-latest.osm.pbf"]
+command_us_south =     ["wget", "-P", str(path_to_maps_folder), "https://download.geofabrik.de/north-america/us-south-latest.osm.pbf"]
+command_us_west =      ["wget", "-P", str(path_to_maps_folder), "https://download.geofabrik.de/north-america/us-west-latest.osm.pbf"]
+
+if st.button("Download map for US Midwest (2.3 GB)"):
+    print( " ".join(command_us_midwest) )
+    result_us_midwest = subprocess.run(command_us_midwest)
+    print("Done. Result: "+str(result_us_midwest))
+    
+if st.button("Download map for US Northeast (1.6 GB)"):
+    print( " ".join(command_us_northeast) )
+    result_us_midwest = subprocess.run(command_us_northeast)
+    print("Done. Result: "+str(result_us_midwest))
+
+if st.button("Download map for US Pacific (161 MB)"):
+    print( " ".join(command_us_pacific) )
+    result_us_pacific = subprocess.run(command_us_pacific)
+    print("Done. Result: "+str(result_us_pacific))
+
+if st.button("Download map for US South (3.8 GB)"):
+    print( " ".join(command_us_south) )
+    result_us_south = subprocess.run(command_us_south)
+    print("Done. Result: "+str(command_us_south))
+
+if st.button("Download map for US West (3.1 GB)"):
+    print( " ".join(command_us_west) )
+    result_us_west = subprocess.run(command_us_west)
+    print("Done. Result: "+str(result_us_west))
+
+###############
+#######
+###
+
+
+
+st.subheader(
+    "Or, for a more specific or localized map, download the corresponding Open Street Maps '.osm.pbf' file from http://download.geofabrik.de/ " + \
     "and then place in the mounted maps directory."
 )
-st.write(
-    "Then, push the 'refresh dropdown' button and " \
+
+st.divider()
+
+st.subheader(
+    "Once the file is downloaded and placed into the mounted maps directory, push the 'refresh dropdown' button and " \
     "then select your '.osm.pbf' file you wish to process from the dropdown."
 )
 
@@ -161,7 +221,7 @@ if( osmpbf_file_name != no_selection_str ):
     ### Move forward from here.
     st.write("File selected: ",osmpbf_file_name)
 
-    if st.button("Select File"):
+    if st.button("Select File For Processing"):
         st.session_state.pageMAPS_session_state["osmpbf_file_name"] = osmpbf_file_name
 
     if "osmpbf_file_name" in st.session_state.pageMAPS_session_state:
