@@ -1312,6 +1312,13 @@ st.session_state.pageCDM_session_state["simulation_completed"] = True
 
 
 
+
+
+
+
+
+
+
 ##############################
 ##############################
 ##############################
@@ -1324,8 +1331,35 @@ st.session_state.pageCDM_session_state["simulation_completed"] = True
 
 st.title("Results")
 
+
+
+
+st.divider()
+
+st.subheader("Filter which vehicles to display. (No selection will show all vehicles)")
+
+vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]["vehicle_id"].to_list()
+
+selected_vehicles_ids_list = st.multiselect(
+    "Select vehicles to display",
+    options=vehicle_ids_list,
+    default=[],
+)
+if( selected_vehicles_ids_list == [] ):
+    selected_vehicles_ids_list = vehicle_ids_list
+
+st.divider()
+
+
+
+
+
 # Reading in a csv file to a dataframe.
 aedf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
+
+# Filterning to just the vehicles we want to plot.
+if( len(selected_vehicles_ids_list) < len(vehicle_ids_list) ):
+    aedf = aedf[ aedf["itinerary_name"].isin(set(selected_vehicles_ids_list))]
 
 # Select a maximum number of items to plot.
 max_index = len(aedf)
@@ -1406,6 +1440,11 @@ st.plotly_chart(fig, width='stretch', height=fig_height)
 ## CE_class_id,CE_class_name,itinerary_name,cdm_waypoint_id,cdm_location_id,waypoint_type,latitude,longitude,time_sec,distance_so_far_miles,
 ##      distance_just_traveled_miles,soc,charge_event_occured,battery_energy_change_kWh,EVSE_type,itinerary_status
 sochdf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
+
+# Filterning to just the vehicles we want to plot.
+if( len(selected_vehicles_ids_list) < len(vehicle_ids_list) ):
+    sochdf = sochdf[ sochdf["itinerary_name"].isin(set(selected_vehicles_ids_list))]
+
 ## Collect each itinerary_name into it's own dataframe and make a list.
 each_itinerary_df_list = []
 set_of_all_CE_class_ids = set(sochdf["CE_class_id"].unique())
@@ -1560,7 +1599,6 @@ st.plotly_chart(fig)
 st.subheader("Route Details")
 st.text("Select a vehicle to see the details of the vehicle route.")
 
-vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]["vehicle_id"].to_list()
 vehicle_id_selection_for_full_trips_display = st.selectbox(
     "Vehicle Id Selection:",
     vehicle_ids_list,
