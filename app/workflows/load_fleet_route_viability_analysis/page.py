@@ -1336,17 +1336,24 @@ st.title("Results")
 
 st.divider()
 
-st.subheader("Filter which vehicles to display. (No selection will show all vehicles)")
-
 vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]["vehicle_id"].to_list()
+MAX_N_VEHICLES_TO_PLOT = 1000
+
+if( len(vehicle_ids_list) > MAX_N_VEHICLES_TO_PLOT ):
+    st.subheader("Filter which vehicles to display. (No selection will show the first "+str(MAX_N_VEHICLES_TO_PLOT)+" vehicles)")
+else:
+    st.subheader("Filter which vehicles to display. (No selection will show all vehicles)")
 
 selected_vehicles_ids_list = st.multiselect(
     "Select vehicles to display",
     options=vehicle_ids_list,
     default=[],
 )
-if( selected_vehicles_ids_list == [] ):
-    selected_vehicles_ids_list = vehicle_ids_list
+if( len(selected_vehicles_ids_list) == 0 ):
+    if( len(vehicle_ids_list) > MAX_N_VEHICLES_TO_PLOT ):
+        selected_vehicles_ids_list = vehicle_ids_list[0:MAX_N_VEHICLES_TO_PLOT]
+    else:
+        selected_vehicles_ids_list = vehicle_ids_list
 
 st.divider()
 
