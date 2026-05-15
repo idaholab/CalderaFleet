@@ -549,7 +549,7 @@ def create_temporary_copy_dwell_or_midroute_charging_dataframe_with_location_nam
     col_titles_order = [
         "location_id",
         LOCATION_SHORT_NAME_COL_NAME,
-        "EVSE_type",
+        "charger_type",
         "number_of_ports"
     ]
     chdfcpy = chdfcpy.reindex(columns=col_titles_order)
@@ -893,7 +893,7 @@ elif( val_to_modify_selection == sel4 ):
     else:
         location_id_selection = int( location_id_selection_longstring.split(" ")[0] )
         
-        all_evse_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][CHARGER_TYPES_BASE_NAME]["EVSE_type"].to_list()
+        all_evse_types_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][CHARGER_TYPES_BASE_NAME]["charger_type"].to_list()
             
         ## Public
         public_evsetype_to_count_map = dict()
@@ -901,9 +901,9 @@ elif( val_to_modify_selection == sel4 ):
         for evse_type in all_evse_types_list:
             tmpdf_public = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME]
             tmpdf_public = tmpdf_public[ tmpdf_public["location_id"].astype(str) == str(location_id_selection) ]
-            tmpdf_public = tmpdf_public[ tmpdf_public["EVSE_type"] == evse_type ]
+            tmpdf_public = tmpdf_public[ tmpdf_public["charger_type"] == evse_type ]
             if( len(tmpdf_public) > 0 ):
-                public_evsetype_to_count_map[evse_type] = int(tmpdf_public.set_index("EVSE_type")["number_of_ports"].to_dict()[evse_type])
+                public_evsetype_to_count_map[evse_type] = int(tmpdf_public.set_index("charger_type")["number_of_ports"].to_dict()[evse_type])
             else:
                 public_evsetype_to_count_map[evse_type] = 0
             public_evsetype_to_new_count_map[evse_type] = public_evsetype_to_count_map[evse_type]
@@ -914,9 +914,9 @@ elif( val_to_modify_selection == sel4 ):
         for evse_type in all_evse_types_list:
             tmpdf_private = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME]
             tmpdf_private = tmpdf_private[ tmpdf_private["location_id"].astype(str) == str(location_id_selection) ]
-            tmpdf_private = tmpdf_private[ tmpdf_private["EVSE_type"] == evse_type ]
+            tmpdf_private = tmpdf_private[ tmpdf_private["charger_type"] == evse_type ]
             if( len(tmpdf_private) > 0 ):
-                private_evsetype_to_count_map[evse_type] = int(tmpdf_private.set_index("EVSE_type")["number_of_ports"].to_dict()[evse_type])
+                private_evsetype_to_count_map[evse_type] = int(tmpdf_private.set_index("charger_type")["number_of_ports"].to_dict()[evse_type])
             else:
                 private_evsetype_to_count_map[evse_type] = 0
             private_evsetype_to_new_count_map[evse_type] = private_evsetype_to_count_map[evse_type]
@@ -933,7 +933,7 @@ elif( val_to_modify_selection == sel4 ):
             st.markdown("**Public Mid-Route Charging:**")
             st.text("Select the desired number of ports for each charger type.")
             for evse_type in all_evse_types_list:
-                #st.text("EVSE_type: "+str(evse_type)+"   port count: "+str(public_evsetype_to_count_map[evse_type]))
+                #st.text("charger_type: "+str(evse_type)+"   port count: "+str(public_evsetype_to_count_map[evse_type]))
                 public_evsetype_to_new_count_map[evse_type] = st.number_input(
                     label=evse_type,
                     min_value=0,
@@ -947,7 +947,7 @@ elif( val_to_modify_selection == sel4 ):
             st.markdown("**Private Dwell Charging:**")
             st.text("Select the desired number of ports for each charger type.")
             for evse_type in all_evse_types_list:
-                #st.text("EVSE_type: "+str(evse_type)+"   port count: "+str(private_evsetype_to_count_map[evse_type]))
+                #st.text("charger_type: "+str(evse_type)+"   port count: "+str(private_evsetype_to_count_map[evse_type]))
                 private_evsetype_to_new_count_map[evse_type] = st.number_input(
                     label=evse_type,
                     min_value=0,
@@ -969,14 +969,14 @@ elif( val_to_modify_selection == sel4 ):
             for rowindex in range(0,len(tmpdf_public)):
                 row = tmpdf_public.iloc[[rowindex]]
                 loc_id = int(row["location_id"].item())
-                evse_type = str(row["EVSE_type"].item())
+                evse_type = str(row["charger_type"].item())
                 public_locid_evse_pair_to_rowindex_map[ (loc_id,evse_type) ] = rowindex
             
             # Private
             for rowindex in range(0,len(tmpdf_private)):
                 row = tmpdf_private.iloc[[rowindex]]
                 loc_id = int(row["location_id"].item())
-                evse_type = str(row["EVSE_type"].item())
+                evse_type = str(row["charger_type"].item())
                 private_locid_evse_pair_to_rowindex_map[ (loc_id,evse_type) ] = rowindex
             
             for evse_type in all_evse_types_list:
@@ -993,7 +993,7 @@ elif( val_to_modify_selection == sel4 ):
                         curr_len = len( st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME] )
                         st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME].loc[curr_len] = {
                             "location_id": location_id_selection,
-                            "EVSE_type": evse_type,
+                            "charger_type": evse_type,
                             "number_of_ports": public_new_num_ports
                         }
                 
@@ -1008,7 +1008,7 @@ elif( val_to_modify_selection == sel4 ):
                         curr_len = len( st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME] )
                         st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME].loc[curr_len] = {
                             "location_id": location_id_selection,
-                            "EVSE_type": evse_type,
+                            "charger_type": evse_type,
                             "number_of_ports": private_new_num_ports
                         }
             
@@ -1033,11 +1033,11 @@ elif( val_to_modify_selection == sel4 ):
                     private_indices_of_rows_to_remove.append(rowindex)
             
             st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME].drop(index=public_indices_of_rows_to_remove, inplace=True)
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME].sort_values(by=["location_id","EVSE_type"], inplace=True)
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME].sort_values(by=["location_id","charger_type"], inplace=True)
             st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME].reset_index(drop=True, inplace=True)  ## <--- This is to make sure the row indices are still in original order 0,1,2,3... etc. 
             
             st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME].drop(index=private_indices_of_rows_to_remove, inplace=True)
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME].sort_values(by=["location_id","EVSE_type"], inplace=True)
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME].sort_values(by=["location_id","charger_type"], inplace=True)
             st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME].reset_index(drop=True, inplace=True)    ## <--- This is to make sure the row indices are still in original order 0,1,2,3... etc. 
         
             # Process everything and then we're done.
@@ -1361,30 +1361,27 @@ aedf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_end_of_sim_data.csv" 
 if( len(selected_vehicles_ids_list) < len(vehicle_ids_list) ):
     aedf = aedf[ aedf["itinerary_name"].isin(set(selected_vehicles_ids_list))]
 
-# Select a maximum number of items to plot.
-max_index = len(aedf)
-# if( max_index > 50 ):
-#     max_index = 50
-
 ## Get the data
-vehicles = aedf["itinerary_name"].tolist()[0:max_index]
-soc_values = (aedf["SOC"].to_numpy()*100.0)[0:max_index]
-status = aedf["status"].tolist()[0:max_index]
-truncated_status = []
-for s in status:
-    truncated_status.append( s[12:] )
+soc_values_dict = aedf.set_index("itinerary_name")["SOC"].to_dict()
+soc_values = [soc_values_dict[x]*100.0 for x in selected_vehicles_ids_list]
+
+status_dict = aedf.set_index("itinerary_name")["status"].to_dict()
+label_string_list = []
+for svid in selected_vehicles_ids_list:
+    #label_string_list.append( str(svid)+": "+status_dict[svid][12:] )
+    label_string_list.append( "   "+status_dict[svid][12:] )
 
 # --- Build the chart ---
 fig = go.Figure()
 
 BAR_HEIGHT = 10   # pixels per vehicle — increase for chunkier bars
 MIN_HEIGHT = 600  # floor so the chart never looks empty
-fig_height = max(MIN_HEIGHT, BAR_HEIGHT * len(vehicles))
-actual_approx_bar_height = fig_height / len(vehicles)
+fig_height = max(MIN_HEIGHT, BAR_HEIGHT * len(selected_vehicles_ids_list))
+actual_approx_bar_height = fig_height / len(selected_vehicles_ids_list)
 
 fig.add_trace(go.Bar(
     x=soc_values,
-    y=vehicles,
+    y=[float(ind_j+1.0) for (ind_j,vid) in enumerate(selected_vehicles_ids_list)],
     orientation="h",
     marker=dict(
         color=soc_values,
@@ -1403,12 +1400,12 @@ fig.add_trace(go.Bar(
     textposition="outside",
 ))
 
-# Add vehicle name labels at the left edge of each bar
+# Add bar labels at the left edge of each bar
 fig.add_trace(go.Scatter(
-    x=[0] * len(vehicles),   # pin to x=0 (left edge)
-    y=vehicles,
+    x=[0] * len(selected_vehicles_ids_list),   # pin to x=0 (left edge)
+    y=[float(ind_j+1.0) for (ind_j,vid) in enumerate(selected_vehicles_ids_list)],
     mode="text",
-    text=truncated_status,
+    text=label_string_list,
     textposition="middle right",  # just inside the left edge
     textfont=dict(color="black", size=min(20,actual_approx_bar_height) ),
     showlegend=False,
@@ -1427,6 +1424,14 @@ fig.update_layout(
     bargap=0.3,
 )
 
+fig.update_yaxes(
+    tickmode="array",
+    tickvals=[float(ind_j+1.0) for (ind_j,vid) in enumerate(selected_vehicles_ids_list)],
+    ticktext=[str(vid) for vid in selected_vehicles_ids_list],
+    showgrid=False,
+    zeroline=False
+)
+
 st.plotly_chart(fig, width='stretch', height=fig_height)
 
 
@@ -1443,13 +1448,15 @@ sochdf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_SOC_history_data.cs
 
 # Filterning to just the vehicles we want to plot.
 if( len(selected_vehicles_ids_list) < len(vehicle_ids_list) ):
-    sochdf = sochdf[ sochdf["itinerary_name"].isin(set(selected_vehicles_ids_list))]
+    sochdf_filtered_0 = sochdf[ sochdf["itinerary_name"].isin(set(selected_vehicles_ids_list))]
+else:
+    sochdf_filtered_0 = sochdf
 
 ## Collect each itinerary_name into it's own dataframe and make a list.
 each_itinerary_df_list = []
-set_of_all_CE_class_ids = set(sochdf["CE_class_id"].unique())
+set_of_all_CE_class_ids = set(sochdf_filtered_0["CE_class_id"].unique())
 for seclassid in set_of_all_CE_class_ids:
-    filtered_1_sochdf = sochdf[sochdf["CE_class_id"] == seclassid]
+    filtered_1_sochdf = sochdf_filtered_0[sochdf_filtered_0["CE_class_id"] == seclassid]
     set_of_all_itinerary_names = set(filtered_1_sochdf["itinerary_name"].unique())
     for itinerary_name in set_of_all_itinerary_names:
         filtered_2_sochdf = filtered_1_sochdf[filtered_1_sochdf["itinerary_name"] == itinerary_name]

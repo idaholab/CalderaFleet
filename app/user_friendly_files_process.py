@@ -507,8 +507,8 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
     earliest_datetime = datetime(9999, 1, 1)
     for i in range(0,len(trips_df)):
         row = trips_df.iloc[[i]]
-        departure_time = row["departure_time"].item().to_pydatetime()
-        arrival_time = row["arrival_time"].item().to_pydatetime()    
+        departure_time = pd.to_datetime(row["departure_time"].item())
+        arrival_time = pd.to_datetime(row["arrival_time"].item()) 
         if( departure_time < earliest_datetime ):
             earliest_datetime = departure_time
         if( arrival_time < earliest_datetime ):
@@ -520,9 +520,10 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
         row = trips_df.iloc[[i]]
         vehicle_id = row["vehicle_id"].item()
         departure_location_id = row["departure_location_id"].item()
-        departure_time = row["departure_time"].item().to_pydatetime()
+        departure_time = pd.to_datetime(row["departure_time"].item())
+        
         arrival_location_id = row["arrival_location_id"].item()
-        arrival_time = row["arrival_time"].item().to_pydatetime()    
+        arrival_time = pd.to_datetime(row["arrival_time"].item()) 
         
         departure_time_sec = int((departure_time - first_monday_morning_before_earliest_datetime).total_seconds())
         arrival_time_sec = int((departure_time - first_monday_morning_before_earliest_datetime).total_seconds())
