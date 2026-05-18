@@ -1331,18 +1331,17 @@ st.session_state.pageCDM_session_state["simulation_completed"] = True
 
 st.title("Results")
 
-
-
+# Reading in the end-of-sim-data csv file to a dataframe.
+aedf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
+vehicle_id_to_completed_map = aedf.set_index("itinerary_name")["status"].to_dict()
+# Getting the list of all vehicle ids.
+vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]["vehicle_id"].to_list()
+# The max number before we can't plot all of them anymore.
+MAX_N_VEHICLES_TO_PLOT = 500
 
 st.divider()
 
-vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]["vehicle_id"].to_list()
-MAX_N_VEHICLES_TO_PLOT = 1000
-
-if( len(vehicle_ids_list) > MAX_N_VEHICLES_TO_PLOT ):
-    st.subheader("Filter which vehicles to display. (No selection will show the first "+str(MAX_N_VEHICLES_TO_PLOT)+" vehicles)")
-else:
-    st.subheader("Filter which vehicles to display. (No selection will show all vehicles)")
+st.subheader("Select which vehicles to display. (No selection will select all vehicles)")
 
 selected_vehicles_ids_list = st.multiselect(
     "Select vehicles to display",
@@ -1350,249 +1349,309 @@ selected_vehicles_ids_list = st.multiselect(
     default=[],
 )
 if( len(selected_vehicles_ids_list) == 0 ):
-    if( len(vehicle_ids_list) > MAX_N_VEHICLES_TO_PLOT ):
-        selected_vehicles_ids_list = vehicle_ids_list[0:MAX_N_VEHICLES_TO_PLOT]
-    else:
-        selected_vehicles_ids_list = vehicle_ids_list
+    selected_vehicles_ids_list = vehicle_ids_list
+
+ALL_ROUTES = "All Routes"
+COMPLETED_ROUTE_OPTION = "Select Routes that Successfully Completed"
+FAILED_TO_COMPLETE_ROUTE_OPTION = "Select Routes that Failed to Complete"
+filter_based_on_completion_option = st.selectbox(
+    "Filter based on route completion:",
+    [ALL_ROUTES, COMPLETED_ROUTE_OPTION, FAILED_TO_COMPLETE_ROUTE_OPTION],
+    index=0
+)
+
+to_remove = set()
+if( filter_based_on_completion_option == COMPLETED_ROUTE_OPTION ):
+    for vid in selected_vehicles_ids_list:
+        if( vehicle_id_to_completed_map[vid] != "StatusType::Complete" ):
+            to_remove.add(vid)
+elif( filter_based_on_completion_option == FAILED_TO_COMPLETE_ROUTE_OPTION ):
+    for vid in selected_vehicles_ids_list:
+        if( vehicle_id_to_completed_map[vid] == "StatusType::Complete" ):
+            to_remove.add(vid)
+else:
+    pass # Don't remove any
+if( len(to_remove) > 0 ):
+    selected_vehicles_ids_list = [x for x in selected_vehicles_ids_list if x not in to_remove]
 
 st.divider()
 
 
 
 
+#############################################
+#############################################
+######### RESULTS PLOTS AND CHARTS  #########
+#############################################
+#############################################
 
-# Reading in a csv file to a dataframe.
-aedf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
-
-# Filterning to just the vehicles we want to plot.
-if( len(selected_vehicles_ids_list) < len(vehicle_ids_list) ):
-    aedf = aedf[ aedf["itinerary_name"].isin(set(selected_vehicles_ids_list))]
-
-## Get the data
-soc_values_dict = aedf.set_index("itinerary_name")["SOC"].to_dict()
-soc_values = [soc_values_dict[x]*100.0 for x in selected_vehicles_ids_list]
-
-status_dict = aedf.set_index("itinerary_name")["status"].to_dict()
-label_string_list = []
-for svid in selected_vehicles_ids_list:
-    #label_string_list.append( str(svid)+": "+status_dict[svid][12:] )
-    label_string_list.append( "   "+status_dict[svid][12:] )
-
-# --- Build the chart ---
-fig = go.Figure()
-
-BAR_HEIGHT = 10   # pixels per vehicle — increase for chunkier bars
-MIN_HEIGHT = 600  # floor so the chart never looks empty
-fig_height = max(MIN_HEIGHT, BAR_HEIGHT * len(selected_vehicles_ids_list))
-actual_approx_bar_height = fig_height / len(selected_vehicles_ids_list)
-
-fig.add_trace(go.Bar(
-    x=soc_values,
-    y=[float(ind_j+1.0) for (ind_j,vid) in enumerate(selected_vehicles_ids_list)],
-    orientation="h",
-    marker=dict(
-        color=soc_values,
-        colorscale="RdYlGn",   # Red → Yellow → Green by SOC level
-        cmin=0,
-        cmax=100,
-        colorbar=dict(
-            title="SOC (%)",
-            lenmode="pixels",
-            len=0.8*fig_height,
-            yanchor="middle",
-            y=0.5,
-        )
-    ),
-    text=[f"{v:.1f}%" for v in soc_values],
-    textposition="outside",
-))
-
-# Add bar labels at the left edge of each bar
-fig.add_trace(go.Scatter(
-    x=[0] * len(selected_vehicles_ids_list),   # pin to x=0 (left edge)
-    y=[float(ind_j+1.0) for (ind_j,vid) in enumerate(selected_vehicles_ids_list)],
-    mode="text",
-    text=label_string_list,
-    textposition="middle right",  # just inside the left edge
-    textfont=dict(color="black", size=min(20,actual_approx_bar_height) ),
-    showlegend=False,
-    hoverinfo="skip",
-))
-
-fig.update_layout(
-    title="EV Fleet – State of Charge At End Of Simulation",
-    yaxis_title="Vehicle",
-    xaxis=dict(
-        title="SOC (%)",
-        range=[0, 110],  # extra headroom for outside labels
-        ticksuffix="%",
-    ),
-    plot_bgcolor="white",
-    bargap=0.3,
-)
-
-fig.update_yaxes(
-    tickmode="array",
-    tickvals=[float(ind_j+1.0) for (ind_j,vid) in enumerate(selected_vehicles_ids_list)],
-    ticktext=[str(vid) for vid in selected_vehicles_ids_list],
-    showgrid=False,
-    zeroline=False
-)
-
-st.plotly_chart(fig, width='stretch', height=fig_height)
-
-
-
-
-############################################
-## Load data from SOC-history output file ##
-############################################
-
-# Reading in a csv file to a dataframe.
-## CE_class_id,CE_class_name,itinerary_name,cdm_waypoint_id,cdm_location_id,waypoint_type,latitude,longitude,time_sec,distance_so_far_miles,
-##      distance_just_traveled_miles,soc,charge_event_occured,battery_energy_change_kWh,EVSE_type,itinerary_status
-sochdf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
-
-# Filterning to just the vehicles we want to plot.
-if( len(selected_vehicles_ids_list) < len(vehicle_ids_list) ):
-    sochdf_filtered_0 = sochdf[ sochdf["itinerary_name"].isin(set(selected_vehicles_ids_list))]
+if( len(selected_vehicles_ids_list) == 0 ):
+    st.warning("No routes are selected.")
 else:
-    sochdf_filtered_0 = sochdf
 
-## Collect each itinerary_name into it's own dataframe and make a list.
-each_itinerary_df_list = []
-set_of_all_CE_class_ids = set(sochdf_filtered_0["CE_class_id"].unique())
-for seclassid in set_of_all_CE_class_ids:
-    filtered_1_sochdf = sochdf_filtered_0[sochdf_filtered_0["CE_class_id"] == seclassid]
-    set_of_all_itinerary_names = set(filtered_1_sochdf["itinerary_name"].unique())
-    for itinerary_name in set_of_all_itinerary_names:
-        filtered_2_sochdf = filtered_1_sochdf[filtered_1_sochdf["itinerary_name"] == itinerary_name]
-        each_itinerary_df_list.append( (str(itinerary_name),filtered_2_sochdf) )
+    # Filterning to just the vehicles we want to plot.
+    if( len(selected_vehicles_ids_list) < len(vehicle_ids_list) ):
+        aedf = aedf[ aedf["itinerary_name"].isin(set(selected_vehicles_ids_list))]
 
-################################
-## Build a plotly SOC-vs-time ##
-################################
 
-_, middlecol, _ = st.columns((1, 2, 1))
-with middlecol:
-    xaxis_unit_selection = st.selectbox(
-        "Time unit selection:",
-        ["Seconds","Minutes","Hours","Days"],
-        index=3  # default index
-    )
+    ###############################################################
+    ## Bar-chart or tables showing end-of-sim SOC and completion ##
+    ###############################################################
 
-fig = go.Figure()
-min_x = 99999999.0
-max_x = -99999999.0
-for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
-    xvec_secs = df["time_sec"].to_numpy()
-    xvec_minutes = xvec_secs / 60.0
-    xvec_hours = xvec_secs / 3600.0
-    xvec_days = xvec_hours / 24.0
-    xtimelabel_secs = "Time (sec)"
-    xtimelabel_minutes = "Time (min)"
-    xtimelabel_hours = "Time (hrs)"
-    xtimelabel_days = "Time (days)"
-    if( xaxis_unit_selection == "Seconds" ):
-        xvec = xvec_secs
-        xtimelabel = xtimelabel_secs
-    elif( xaxis_unit_selection == "Minutes" ):
-        xvec = xvec_minutes
-        xtimelabel = xtimelabel_minutes
-    elif( xaxis_unit_selection == "Hours" ):
-        xvec = xvec_hours
-        xtimelabel = xtimelabel_hours
-    elif( xaxis_unit_selection == "Days" ):
-        xvec = xvec_days
-        xtimelabel = xtimelabel_days
+    if( len(selected_vehicles_ids_list) <= MAX_N_VEHICLES_TO_PLOT ):
+        st.info("Showing results for "+str(len(selected_vehicles_ids_list))+" routes.")
+
+        ## Get the data
+        soc_values_dict = aedf.set_index("itinerary_name")["SOC"].to_dict()
+        soc_values = [soc_values_dict[x]*100.0 for x in selected_vehicles_ids_list]
+
+        status_dict = aedf.set_index("itinerary_name")["status"].to_dict()
+        label_string_list = []
+        for svid in selected_vehicles_ids_list:
+            #label_string_list.append( str(svid)+": "+status_dict[svid][12:] )
+            label_string_list.append( "   "+status_dict[svid][12:] )
+
+        # --- Build the chart ---
+        fig = go.Figure()
+
+        BAR_HEIGHT = 10   # pixels per vehicle — increase for chunkier bars
+        MIN_HEIGHT = 600  # floor so the chart never looks empty
+        fig_height = max(MIN_HEIGHT, BAR_HEIGHT * len(selected_vehicles_ids_list))
+        actual_approx_bar_height = fig_height / len(selected_vehicles_ids_list)
+
+        fig.add_trace(go.Bar(
+            x=soc_values,
+            y=[float(ind_j+1.0) for (ind_j,vid) in enumerate(selected_vehicles_ids_list)],
+            orientation="h",
+            marker=dict(
+                color=soc_values,
+                colorscale="RdYlGn",   # Red → Yellow → Green by SOC level
+                cmin=0,
+                cmax=100,
+                colorbar=dict(
+                    title="SOC (%)",
+                    lenmode="pixels",
+                    len=0.8*fig_height,
+                    yanchor="middle",
+                    y=0.5,
+                )
+            ),
+            text=[f"{v:.1f}%" for v in soc_values],
+            textposition="outside",
+        ))
+
+        # Add bar labels at the left edge of each bar
+        fig.add_trace(go.Scatter(
+            x=[0] * len(selected_vehicles_ids_list),   # pin to x=0 (left edge)
+            y=[float(ind_j+1.0) for (ind_j,vid) in enumerate(selected_vehicles_ids_list)],
+            mode="text",
+            text=label_string_list,
+            textposition="middle right",  # just inside the left edge
+            textfont=dict(color="black", size=min(20,actual_approx_bar_height) ),
+            showlegend=False,
+            hoverinfo="skip",
+        ))
+
+        fig.update_layout(
+            title="EV Fleet – State of Charge At End Of Simulation",
+            yaxis_title="vehicle_id",
+            xaxis=dict(
+                title="SOC (%)",
+                range=[0, 110],  # extra headroom for outside labels
+                ticksuffix="%",
+            ),
+            plot_bgcolor="white",
+            bargap=0.3,
+        )
+
+        fig.update_yaxes(
+            tickmode="array",
+            tickvals=[float(ind_j+1.0) for (ind_j,vid) in enumerate(selected_vehicles_ids_list)],
+            ticktext=[str(vid) for vid in selected_vehicles_ids_list],
+            showgrid=False,
+            zeroline=False
+        )
+
+        st.plotly_chart(fig, width='stretch', height=fig_height)
+
     else:
-        xvec = xvec_secs
-        xtimelabel = xtimelabel_secs
-    yvec = 100.0*df["soc"].to_numpy()
-    fig.add_trace(go.Scatter(
-        x=xvec,
-        y=yvec,
-        mode="lines",
-        name="Vehicle: "+str(itinerary_name)
-    ))
-    if( xvec.min() < min_x ):
-        min_x = xvec.min()
-    if( xvec.max() > max_x ):
-        max_x = xvec.max()
-fig.update_layout(
-    title="SOC vs Time",
-    xaxis=dict(
-        title=xtimelabel,
-        range=[min_x, max_x], 
-        ticksuffix="",
-    ),
-    yaxis=dict(
-        title="SOC (%)",
-        range=[0, 100],
-        tickmode="linear",
-        tick0=0,
-        dtick=10,
-        ticksuffix="%",
-    ),
-    showlegend=True,
-    legend=dict(
-        y=1,
-        yanchor="top",
-        x=1.02,
-        xanchor="left",
-        traceorder="normal",
-        itemsizing="constant"
+        st.warning("NOTICE: Too many routes to show in a bar-chart. (Must have "+str(MAX_N_VEHICLES_TO_PLOT)+" or fewer routes to show in a bar-chart).  Displaying results in a table instead.")
+        justneededcols_aedf = aedf[["itinerary_name", "SOC", "status"]]
+        justneededcols_aedf = justneededcols_aedf.rename(columns={'itinerary_name': 'vehicle_id',"SOC": "SOC (%)"})
+        show_optional_dataframe(
+            checkbox_label="Show Table: EV Fleet – State of Charge At End Of Simulation",
+            subheader="",
+            df=justneededcols_aedf,
+            checked=True
+        )
+
+
+
+
+
+
+    ############################################
+    ## Load data from SOC-history output file ##
+    ############################################
+
+    # Reading in a csv file to a dataframe.
+    ## CE_class_id,CE_class_name,itinerary_name,cdm_waypoint_id,cdm_location_id,waypoint_type,latitude,longitude,time_sec,distance_so_far_miles,
+    ##      distance_just_traveled_miles,soc,charge_event_occured,battery_energy_change_kWh,EVSE_type,itinerary_status
+    sochdf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
+
+    # Filterning to just the vehicles we want to plot.
+    if( len(selected_vehicles_ids_list) < len(vehicle_ids_list) ):
+        sochdf_filtered_0 = sochdf[ sochdf["itinerary_name"].isin(set(selected_vehicles_ids_list))]
+    else:
+        sochdf_filtered_0 = sochdf
+    
+    ## Collect each itinerary_name into it's own dataframe and make a list.
+    each_itinerary_df_list = []
+    set_of_all_CE_class_ids = set(sochdf_filtered_0["CE_class_id"].unique())
+    for seclassid in set_of_all_CE_class_ids:
+        filtered_1_sochdf = sochdf_filtered_0[sochdf_filtered_0["CE_class_id"] == seclassid]
+        set_of_all_itinerary_names = set(filtered_1_sochdf["itinerary_name"].unique())
+        for itinerary_name in set_of_all_itinerary_names:
+            filtered_2_sochdf = filtered_1_sochdf[filtered_1_sochdf["itinerary_name"] == itinerary_name]
+            each_itinerary_df_list.append( (str(itinerary_name),filtered_2_sochdf) )
+            
+            #### BREAK OUT IF WE SURPASS MAX.
+            if( len(each_itinerary_df_list) >= MAX_N_VEHICLES_TO_PLOT ):
+                break
+        #### BREAK OUT IF WE SURPASS MAX.
+        if( len(each_itinerary_df_list) >= MAX_N_VEHICLES_TO_PLOT ):
+            break
+
+    if( len(selected_vehicles_ids_list) <= MAX_N_VEHICLES_TO_PLOT ):
+        st.info("Showing results for "+str(len(each_itinerary_df_list))+" routes.")
+    else:
+        st.warning("NOTICE: Too many routes to show in a plot. Displaying data for only the first "+str(MAX_N_VEHICLES_TO_PLOT)+" vehicles. Try filtering to specific routes to see plots for those.")
+        
+
+    ################################
+    ## Build a plotly SOC-vs-time ##
+    ################################
+
+    _, middlecol, _ = st.columns((1, 2, 1))
+    with middlecol:
+        xaxis_unit_selection = st.selectbox(
+            "Time unit selection:",
+            ["Seconds","Minutes","Hours","Days"],
+            index=3  # default index
+        )
+
+    fig = go.Figure()
+    min_x = 99999999.0
+    max_x = -99999999.0
+    for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
+        xvec_secs = df["time_sec"].to_numpy()
+        xvec_minutes = xvec_secs / 60.0
+        xvec_hours = xvec_secs / 3600.0
+        xvec_days = xvec_hours / 24.0
+        xtimelabel_secs = "Time (sec)"
+        xtimelabel_minutes = "Time (min)"
+        xtimelabel_hours = "Time (hrs)"
+        xtimelabel_days = "Time (days)"
+        if( xaxis_unit_selection == "Seconds" ):
+            xvec = xvec_secs
+            xtimelabel = xtimelabel_secs
+        elif( xaxis_unit_selection == "Minutes" ):
+            xvec = xvec_minutes
+            xtimelabel = xtimelabel_minutes
+        elif( xaxis_unit_selection == "Hours" ):
+            xvec = xvec_hours
+            xtimelabel = xtimelabel_hours
+        elif( xaxis_unit_selection == "Days" ):
+            xvec = xvec_days
+            xtimelabel = xtimelabel_days
+        else:
+            xvec = xvec_secs
+            xtimelabel = xtimelabel_secs
+        yvec = 100.0*df["soc"].to_numpy()
+        fig.add_trace(go.Scatter(
+            x=xvec,
+            y=yvec,
+            mode="lines",
+            name="Vehicle: "+str(itinerary_name)
+        ))
+        if( xvec.min() < min_x ):
+            min_x = xvec.min()
+        if( xvec.max() > max_x ):
+            max_x = xvec.max()
+    fig.update_layout(
+        title="SOC vs Time",
+        xaxis=dict(
+            title=xtimelabel,
+            range=[min_x, max_x], 
+            ticksuffix="",
+        ),
+        yaxis=dict(
+            title="SOC (%)",
+            range=[0, 100],
+            tickmode="linear",
+            tick0=0,
+            dtick=10,
+            ticksuffix="%",
+        ),
+        showlegend=True,
+        legend=dict(
+            y=1,
+            yanchor="top",
+            x=1.02,
+            xanchor="left",
+            traceorder="normal",
+            itemsizing="constant"
+        )
     )
-)
-st.plotly_chart(fig)
+    st.plotly_chart(fig)
 
-####################################
-## Build a plotly SOC-vs-distance ##
-####################################
+    ####################################
+    ## Build a plotly SOC-vs-distance ##
+    ####################################
 
-fig = go.Figure()
+    fig = go.Figure()
 
-min_x = 99999999.0
-max_x = -99999999.0
-for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
-    xvec = df["distance_so_far_miles"].to_numpy()
-    yvec = 100.0*df["soc"].to_numpy()
-    fig.add_trace(go.Scatter(
-        x=xvec,
-        y=yvec,
-        mode="lines",
-        name="Vehicle: "+str(itinerary_name)
-    ))
-    if( xvec.min() < min_x ):
-        min_x = xvec.min()
-    if( xvec.max() > max_x ):
-        max_x = xvec.max()
-fig.update_layout(
-    title="SOC vs. Distance (miles)",
-    xaxis=dict(
-        title="Distance (miles)",
-        range=[min_x, max_x], 
-        ticksuffix="",
-    ),
-    yaxis=dict(
-        title="SOC (%)",
-        range=[0, 100],
-        tickmode="linear",
-        tick0=0,
-        dtick=10,
-        ticksuffix="%",
-    ),
-    showlegend=True,
-    legend=dict(
-        y=1,
-        yanchor="top",
-        x=1.02,
-        xanchor="left",
-        traceorder="normal",
-        itemsizing="constant"
+    min_x = 99999999.0
+    max_x = -99999999.0
+    for i, (itinerary_name,df) in enumerate(each_itinerary_df_list):
+        xvec = df["distance_so_far_miles"].to_numpy()
+        yvec = 100.0*df["soc"].to_numpy()
+        fig.add_trace(go.Scatter(
+            x=xvec,
+            y=yvec,
+            mode="lines",
+            name="Vehicle: "+str(itinerary_name)
+        ))
+        if( xvec.min() < min_x ):
+            min_x = xvec.min()
+        if( xvec.max() > max_x ):
+            max_x = xvec.max()
+    fig.update_layout(
+        title="SOC vs. Distance (miles)",
+        xaxis=dict(
+            title="Distance (miles)",
+            range=[min_x, max_x], 
+            ticksuffix="",
+        ),
+        yaxis=dict(
+            title="SOC (%)",
+            range=[0, 100],
+            tickmode="linear",
+            tick0=0,
+            dtick=10,
+            ticksuffix="%",
+        ),
+        showlegend=True,
+        legend=dict(
+            y=1,
+            yanchor="top",
+            x=1.02,
+            xanchor="left",
+            traceorder="normal",
+            itemsizing="constant"
+        )
     )
-)
-st.plotly_chart(fig)
+    st.plotly_chart(fig)
 
 
 
