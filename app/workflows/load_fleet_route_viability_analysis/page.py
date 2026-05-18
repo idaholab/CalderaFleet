@@ -1477,6 +1477,7 @@ else:
     else:
         st.warning("NOTICE: Too many routes to show in a bar-chart. (Must have "+str(MAX_N_VEHICLES_TO_PLOT)+" or fewer routes to show in a bar-chart).  Displaying results in a table instead.")
         justneededcols_aedf = aedf[["itinerary_name", "SOC", "status"]]
+        justneededcols_aedf["SOC"] = justneededcols_aedf["SOC"] * 100.0  ### <--- Updating the column to be in percent format.
         justneededcols_aedf = justneededcols_aedf.rename(columns={'itinerary_name': 'vehicle_id',"SOC": "SOC (%)"})
         show_optional_dataframe(
             checkbox_label="Show Table: EV Fleet – State of Charge At End Of Simulation",
