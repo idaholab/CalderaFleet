@@ -564,7 +564,7 @@ if run_simulation_clicked:
                 df = run_icm_sim(
                     dwell_events_data,
                     station_configuration_data,
-                    electric_vehicle_types_data,
+                    icm_ev_inputs_data,
                     evse_inputs_data,
                     uncontrolled_str,
                     config,
