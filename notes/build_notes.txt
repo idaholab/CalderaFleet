@@ -8,6 +8,8 @@ Building Docker container
 From the CalderaFleet directory:
 
 docker build -t calderafleet-image-cdm-osrm -f docker/Dockerfile .
+    OR:
+docker build -t calderafleet-image-cdm-osrm -f docker/Dockerfile_v4 .
 
 *** IF YOU JUST WANT TO RUN THE DOCKER CONTAINER FROM THE OUTSIDE **
 docker run --mount type=bind,source=/Users/user_name/Documents/locdev/agent_itins_shared_read_only_data/map_data/vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -p 8501:8501 calderafleet-image-cdm-osrm
