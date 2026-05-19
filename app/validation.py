@@ -1208,6 +1208,9 @@ def validate_dwell_events_dataframe(
 
     for col in ("arrival_soc_ratio", "departure_soc_ratio"):
         if ((validated[col] < 0) | (validated[col] > 1)).any():
+            for kk,x in enumerate(validated[col]):
+                if( x < 0 or x > 1 ):
+                    print( "Column '"+str(col)+"' value on row index "+str(kk)+" not between 0 and 1: ", x )
             raise DwellEventsValidationError(f"{col} must contain values between 0 and 1.")
 
     if (validated["departure_soc_ratio"] < validated["arrival_soc_ratio"]).any():

@@ -393,14 +393,21 @@ def run_icm_sim(dwell_events_df,
         for grid_node_id in grid_node_ids:
             power_profile_kW[grid_node_id].append(PQ_vals[grid_node_id][0])
         sim_time_hours.append((now_unix_time_sec - timestep_sec) / 3600.0)
+        if( i % 100 == 0 ):
+            print("ICM progress:  now_unix_time_sec: "+str(now_unix_time_sec)+"  end_unix_time_sec: "+str(end_unix_time_sec)+"  loop: "+str(i) )
         prev_unix_time_sec = now_unix_time_sec
         now_unix_time_sec += timestep_sec
         i += 1
     print("ICM completed")
     
-    return_df = pd.DataFrame()
-    return_df["sim_time_hours"] = sim_time_hours
+    return_df_data = dict()
+    return_df_column_order = []
+    return_df_data["sim_time_hours"] = sim_time_hours
+    return_df_column_order.append("sim_time_hours")
     for grid_node_id, data in power_profile_kW.items():
-        return_df[grid_node_id] = data
-
+        return_df_data[grid_node_id] = list(data)
+        return_df_column_order.append(grid_node_id)
+    return_df = pd.DataFrame(return_df_data)
+    return_df = return_df.reindex(columns=return_df_column_order)
+    
     return return_df

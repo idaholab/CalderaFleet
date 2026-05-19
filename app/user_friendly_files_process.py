@@ -717,6 +717,12 @@ def process_CDM_outputs_to_prepare_for_ICM( dict_with_uf_dataframes,
         sep=",",             # delimiter ("," is default)
         keep_default_na = False
     )
+    ## Correct any initial or final soc values to account for small numerical issues.
+    cedf.loc[cedf["soc_i"] < 0.00, "soc_i"] = 0.00
+    cedf.loc[cedf["soc_i"] > 1.00, "soc_i"] = 1.00
+    cedf.loc[cedf["soc_f"] < 0.00, "soc_f"] = 0.00
+    cedf.loc[cedf["soc_f"] > 1.00, "soc_f"] = 1.00
+    ## Old and new col names, and change the names.
     old_and_new_cols_names = dict({
         "charge_event_id": "dwell_event_id",
         "SE_id": "charger_id",

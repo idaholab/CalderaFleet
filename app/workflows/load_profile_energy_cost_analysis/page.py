@@ -629,7 +629,7 @@ if y_cols:
         hovermode="x unified",
         showlegend=True,
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 else:
     st.info("No power profile lines available to plot.")
 
