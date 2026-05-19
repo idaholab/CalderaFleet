@@ -690,6 +690,17 @@ val_to_modify_selection = st.selectbox(
 #####################################################
 
 # -- helper function --
+def reset_sim_completed_flags( additional_flags_to_remove=[] ):
+    if( "ready_for_simulation" in st.session_state.pageCDM_session_state ):
+        del st.session_state.pageCDM_session_state["ready_for_simulation"]
+    if( "simulation_completed" in st.session_state.pageCDM_session_state ):
+        del st.session_state.pageCDM_session_state["simulation_completed"]
+    if( len(additional_flags_to_remove) > 0 ):
+        for flag in additional_flags_to_remove:
+            if flag in st.session_state.pageCDM_session_state:
+                del st.session_state.pageCDM_session_state[flag]
+
+# -- helper function --
 def reprocess_inputs_after_inputs_adjustment():
     #########################
     #########################
@@ -697,10 +708,7 @@ def reprocess_inputs_after_inputs_adjustment():
                                                          PATH_TO_DEFAULT_CHARGING_MODELS,
                                                          st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] )
     copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir )
-    if( "ready_for_simulation" in st.session_state.pageCDM_session_state ):
-        del st.session_state.pageCDM_session_state["ready_for_simulation"]
-    if( "simulation_completed" in st.session_state.pageCDM_session_state ):
-        del st.session_state.pageCDM_session_state["simulation_completed"]  
+    reset_sim_completed_flags()
     #########################
     #########################
     
@@ -1165,7 +1173,8 @@ with st.sidebar:
     if st.button("Select Timestep"):
         timestep_selection_sec = convert_timestep_str_to_float( timestep_str_selection )
         st.session_state.pageCDM_session_state["timestep_selection_sec"] = timestep_selection_sec
-        reprocess_inputs_after_inputs_adjustment()
+        reset_sim_completed_flags()
+        st.rerun()
 
 if "timestep_selection_sec" not in st.session_state.pageCDM_session_state:
     st.stop()
@@ -1194,7 +1203,8 @@ with st.sidebar:
 
     if st.button("Verify selection of simulation length (number of days)"):
         st.session_state.pageCDM_session_state["cdm_simulation_length_days_selection"] = simulation_length_days
-        reprocess_inputs_after_inputs_adjustment()
+        reset_sim_completed_flags()
+        st.rerun()
 
 if "cdm_simulation_length_days_selection" not in st.session_state.pageCDM_session_state:
     st.stop()
