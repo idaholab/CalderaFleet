@@ -1352,8 +1352,8 @@ if( len(selected_vehicles_ids_list) == 0 ):
     selected_vehicles_ids_list = vehicle_ids_list
 
 ALL_ROUTES = "All Routes"
-COMPLETED_ROUTE_OPTION = "Select Routes that Successfully Completed"
-FAILED_TO_COMPLETE_ROUTE_OPTION = "Select Routes that Failed to Complete"
+COMPLETED_ROUTE_OPTION = "Completed Routes"
+FAILED_TO_COMPLETE_ROUTE_OPTION = "Failed or Incompleted Routes"
 filter_based_on_completion_option = st.selectbox(
     "Filter based on route completion:",
     [ALL_ROUTES, COMPLETED_ROUTE_OPTION, FAILED_TO_COMPLETE_ROUTE_OPTION],
@@ -1414,7 +1414,7 @@ else:
         # --- Build the chart ---
         fig = go.Figure()
 
-        BAR_HEIGHT = 10   # pixels per vehicle — increase for chunkier bars
+        BAR_HEIGHT = 14   # pixels per vehicle — increase for chunkier bars
         MIN_HEIGHT = 600  # floor so the chart never looks empty
         fig_height = max(MIN_HEIGHT, BAR_HEIGHT * len(selected_vehicles_ids_list))
         actual_approx_bar_height = fig_height / len(selected_vehicles_ids_list)
@@ -1476,7 +1476,8 @@ else:
 
     else:
         st.warning("NOTICE: Too many routes to show in a bar-chart. (Must have "+str(MAX_N_VEHICLES_TO_PLOT)+" or fewer routes to show in a bar-chart).  Displaying results in a table instead.")
-        justneededcols_aedf = aedf[["itinerary_name", "SOC", "status"]]
+        st.info("Showing results for "+str(len(selected_vehicles_ids_list))+" routes.")
+        justneededcols_aedf = aedf[["itinerary_name", "SOC", "status"]].copy()
         justneededcols_aedf["SOC"] = justneededcols_aedf["SOC"] * 100.0  ### <--- Updating the column to be in percent format.
         justneededcols_aedf = justneededcols_aedf.rename(columns={'itinerary_name': 'vehicle_id',"SOC": "SOC (%)"})
         show_optional_dataframe(
@@ -1527,6 +1528,7 @@ else:
         st.info("Showing results for "+str(len(each_itinerary_df_list))+" routes.")
     else:
         st.warning("NOTICE: Too many routes to show in a plot. Displaying data for only the first "+str(MAX_N_VEHICLES_TO_PLOT)+" vehicles. Try filtering to specific routes to see plots for those.")
+        st.info("Showing results for the first "+str(MAX_N_VEHICLES_TO_PLOT)+" of "+str(len(selected_vehicles_ids_list))+" routes.")
         
 
     ################################
