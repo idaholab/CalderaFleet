@@ -12,6 +12,9 @@ import numpy
 import math
 import json
 import pydeck as pdk
+from io import BytesIO
+import zipfile
+from datetime import datetime
 #import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -1772,10 +1775,36 @@ with endbuttons_col_03:
         st.switch_page(icm_workflow["target_page"])
 
 
+## --- helper function ---
+def zip_folders(folder_path_1: Path, folder_path_2: Path) -> BytesIO:
+    zip_buffer = BytesIO()
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for folder_path in [folder_path_1, folder_path_2]:
+            # Iterate over all files, which includes files in sub-directories.
+            for file_path in folder_path.rglob("*"):
+                if file_path.is_file():
+                    # Keeps each folder as a top-level folder in the zip
+                    arcname = file_path.relative_to(folder_path.parent)
+                    zf.write(file_path, arcname)
+    zip_buffer.seek(0)
+    return zip_buffer
 
 
-
-
+#######################################
+### button to download CDM results  ###
+#######################################
+if( st.button("Prepare Output Data for Download...", key="download_raw_sim_cdm_outputs_button_01") ):
+    ## Zip up the files and then download the data.
+    zip_buffer = zip_folders(st.session_state.cdm_outputs_dir, st.session_state.cdm_foricm_outputs_dir)
+    timestamp_now = datetime.now().strftime("%Y%m%d%H%M%S")
+    _, download_button_col, _ = st.columns((1,5,1))
+    with download_button_col:
+        st.download_button(
+            label="Click here to download simulation outputs data.",
+            data=zip_buffer,
+            file_name="calderafleet_route_sim_outputs_"+timestamp_now+".zip",
+            mime="application/zip",
+        )
 
 
 
