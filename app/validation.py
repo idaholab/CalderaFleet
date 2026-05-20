@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Iterable
+from app.ui_helpers import (
+    arcDistanceOnEarthSphere
+)
 
 import pandas as pd
 
@@ -889,7 +892,27 @@ def validate_locations_dataframe(
         raise LocationsValidationError(
             "Error: Some longitude and latitude values are invalid. Values must be in ranges: lon: [-180,180], lat: (-90,90)"
         )
-
+    
+    ## Make sure no two locations are too close to each other.
+    location_id_pairs_that_are_the_same_list = []
+    location_ids_list = validated["location_id"].to_list()
+    for i in range(0,len(lons_list)):
+        for j in range(i+1,len(lons_list)):
+            location_id_0 = location_ids_list[i]
+            lon0 = lons_list[i]
+            lat0 = lats_list[i]
+            location_id_1 = location_ids_list[j]
+            lon1 = lons_list[j]
+            lat1 = lats_list[j]
+            if( arcDistanceOnEarthSphere( lon0, lat0, lon1, lat1 ) < 0.01 ):
+                location_id_pairs_that_are_the_same_list.append( (location_id_0,location_id_1) )
+    if( len( location_id_pairs_that_are_the_same_list ) > 0 ):
+        raise LocationsValidationError(
+            "Error: Some pairs of location_ids are located too close to each other to be considered two different locations. "+ \
+            "The rule is: location_ids must be located at least 0.01 miles away from each other. "+ \
+            "Offending pairs: "+str(location_id_pairs_that_are_the_same_list)
+        )
+    
     return validated
 
 
@@ -930,8 +953,8 @@ def validate_trips_dataframe(
         raise TripsValidationError(str(exc)) from exc
 
     ## Verify the datetime columns are datetime columns
-    departure_col = pd.to_datetime(validated["departure_time"], errors="coerce")
-    arrival_col = pd.to_datetime(validated["arrival_time"], errors="coerce")
+    departure_col = pd.to_datetime(validated["departure_time"], format="%m/%d/%Y %I:%M:%S %p", errors="coerce")
+    arrival_col = pd.to_datetime(validated["arrival_time"], format="%m/%d/%Y %I:%M:%S %p", errors="coerce")
     
     # Check if all values are valid datetimes
     departure_all_valid = departure_col.notna().all()
@@ -1246,12 +1269,5 @@ def validate_dwell_events_dataframe(
 
 
 
-## TODO:
-###
-### FLEET_VEHICLES
-### LOCATIONS
-### TRIPS
-### DWELL_CHARGING
-### MIDROUTE_CHARGING
 
 

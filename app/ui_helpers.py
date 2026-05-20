@@ -7,8 +7,27 @@ import pandas as pd
 import streamlit as st
 import os
 import shutil
+import numpy
 
 DEBUG_MODE = True
+
+
+# Calculate distance using the Haversine Formula
+# Special thanks to https://community.esri.com/t5/coordinate-reference-systems-blog/distance-on-a-sphere-the-haversine-formula/ba-p/902128
+# Returns value in miles.
+def arcDistanceOnEarthSphere( lon1, lat1, lon2, lat2 ):
+    # NOTE: lon1, lat1, lon2, lat2 coordinates in decimal degrees (e.g. 2.89078, 12.79797)
+    R = 6371000  # radius of Earth in meters
+    phi_1 = numpy.deg2rad(lat1)
+    phi_2 = numpy.deg2rad(lat2)
+    delta_phi = numpy.deg2rad(lat2 - lat1)
+    delta_lambda = numpy.deg2rad(lon2 - lon1)
+    a = numpy.sin(delta_phi / 2.0)**2 + numpy.cos(phi_1) * numpy.cos(phi_2) * numpy.sin(delta_lambda / 2.0)**2
+    c = 2 * numpy.arctan2( numpy.sqrt(a), numpy.sqrt(1 - a) )
+    meters = R * c  # output distance in meters
+    miles = meters*100/2.54/12/5280
+    return miles
+
 
 def inject_button_styles() -> None:
     st.markdown(
