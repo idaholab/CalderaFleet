@@ -1344,6 +1344,7 @@ st.title("Results")
 # Reading in the end-of-sim-data csv file to a dataframe.
 aedf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
 vehicle_id_to_completed_map = aedf.set_index("itinerary_name")["status"].to_dict()
+vehicle_id_to_end_soc_map = aedf.set_index("itinerary_name")["SOC"].to_dict()  ## <-- "SOC" here is defined from 0 to 1.
 # Getting the list of all vehicle ids.
 vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]["vehicle_id"].to_list()
 # The max number before we can't plot all of them anymore.
@@ -1364,12 +1365,17 @@ if( len(selected_vehicles_ids_list) == 0 ):
 ALL_ROUTES = "All Routes"
 COMPLETED_ROUTE_OPTION = "Completed Routes"
 FAILED_TO_COMPLETE_ROUTE_OPTION = "Failed or Incompleted Routes"
+ROUTES_ENDING_BELOW_FIFTY_PERCENT = "Routes Ending Below 50% SOC"
 filter_based_on_completion_option = st.selectbox(
     "Filter based on route completion:",
-    [ALL_ROUTES, COMPLETED_ROUTE_OPTION, FAILED_TO_COMPLETE_ROUTE_OPTION],
+    [
+        ALL_ROUTES,
+        COMPLETED_ROUTE_OPTION,
+        FAILED_TO_COMPLETE_ROUTE_OPTION,
+        ROUTES_ENDING_BELOW_FIFTY_PERCENT
+    ],
     index=0
 )
-
 to_remove = set()
 if( filter_based_on_completion_option == COMPLETED_ROUTE_OPTION ):
     for vid in selected_vehicles_ids_list:
@@ -1378,6 +1384,10 @@ if( filter_based_on_completion_option == COMPLETED_ROUTE_OPTION ):
 elif( filter_based_on_completion_option == FAILED_TO_COMPLETE_ROUTE_OPTION ):
     for vid in selected_vehicles_ids_list:
         if( vehicle_id_to_completed_map[vid] == "StatusType::Complete" ):
+            to_remove.add(vid)
+elif( filter_based_on_completion_option == ROUTES_ENDING_BELOW_FIFTY_PERCENT ):
+    for vid in selected_vehicles_ids_list:
+        if( vehicle_id_to_end_soc_map[vid] >= 0.5 ):
             to_remove.add(vid)
 else:
     pass # Don't remove any
