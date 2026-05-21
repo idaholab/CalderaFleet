@@ -42,7 +42,8 @@ def run_CDM_test_run( inputs_dir,
                       maps_dir,
                       maps_osrm_file_name,
                       simulation_length_days,
-                      private_stations_file_name = "" ):
+                      private_stations_file_name = "",
+                      dire_soc_level = 0.07 ):
 
     ## -------------------------
     ##       OSRM Map
@@ -60,6 +61,18 @@ def run_CDM_test_run( inputs_dir,
     ##       agent_itin_additional_parameters
     ## -------------------------------------------------
 
+    upper_dire_soc_level_when_evcharging_not_soon_available = \
+        numpy.min([
+            numpy.max([
+                0.20,
+                2*dire_soc_level
+            ]),
+            numpy.max([
+                0.50,
+                dire_soc_level
+            ])
+        ])
+    
     additional_parameters_obj = agent_itin_additional_parameters(
         False,                                                           # target_less_than_max_SOC_for_fast_charge,
         0.95,                                                            # SOC_to_target_for_fast_charge,
@@ -78,20 +91,20 @@ def run_CDM_test_run( inputs_dir,
         False,                                                           # use_special_wh_per_mile_scale_factor
         "default",                                                       # wh_per_mile_scale_factor_key
         {
-            (True, "home"): 15.0,
-            (False,"home"): 150.0,
-            (True, "destination"): 15.0,
-            (False,"destination"): 150.0,
-            (True, "work"): 15.0,
-            (False,"work"): 150.0
+            (True, "home"): 10.0,
+            (False,"home"): 50.0,
+            (True, "destination"): 10.0,
+            (False,"destination"): 50.0,
+            (True, "work"): 10.0,
+            (False,"work"): 50.0
         },                                                               # scenario_key_to_range_buffer_miles_map
         {
-            (True, "home"): 0.07,
-            (False,"home"): 0.50,
-            (True, "destination"): 0.07,
-            (False,"destination"): 0.50,
-            (True, "work"): 0.07,
-            (False,"work"): 0.50
+            (True, "home"): dire_soc_level,
+            (False,"home"): upper_dire_soc_level_when_evcharging_not_soon_available,
+            (True, "destination"): dire_soc_level,
+            (False,"destination"): upper_dire_soc_level_when_evcharging_not_soon_available,
+            (True, "work"): dire_soc_level,
+            (False,"work"): upper_dire_soc_level_when_evcharging_not_soon_available
         },                                                               # scenario_key_to_range_buffer_SOC_map
         {
             "home":        0.0,
@@ -107,7 +120,7 @@ def run_CDM_test_run( inputs_dir,
             "home":        1.0,
             "work":        1.0,
             "destination": 1.0
-        }
+        }                                                                # scenario_key_to_destination_port_availability_probability_map
     )
 
 

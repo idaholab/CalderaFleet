@@ -223,7 +223,12 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
     all_vehicle_ids_list = vehicles_df["vehicle_id"].to_list()
     vehicle_id_to_EV_type_map = vehicles_df.set_index("vehicle_id")["vehicle_type"].to_dict()
     vehicle_id_to_startSOCPercent_map = vehicles_df.set_index("vehicle_id")["start_SOC_percent"].to_dict()
-    vehicle_id_to_endSOCPercent_map = vehicles_df.set_index("vehicle_id")["target_end_SOC_percent"].to_dict()
+    if "target_end_SOC_percent" in vehicles_df.columns:
+        vehicle_id_to_endSOCPercent_map = vehicles_df.set_index("vehicle_id")["target_end_SOC_percent"].to_dict()
+    else:
+        vehicle_id_to_endSOCPercent_map = dict()
+        for vid in all_vehicle_ids_list:
+            vehicle_id_to_endSOCPercent_map[vid] = 20.0
 
     # To be finished later.
     station_id_to_location_id_map = dict()

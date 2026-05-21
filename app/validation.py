@@ -23,10 +23,10 @@ def _to_numeric(series: pd.Series, column: str) -> pd.Series:
 
 def _validate_dataframe_columns_helper(
     df: pd.DataFrame,
-    required_columns: tuple[str, ...],
-    optional_columns: tuple[str, ...],
-    numeric_columns: tuple[str, ...],
-    nonnegative_columns: tuple[str, ...],
+    required_columns: list[str, ...],
+    optional_columns: list[str, ...],
+    numeric_columns: list[str, ...],
+    nonnegative_columns: list[str, ...],
     ok_to_be_empty: boolean,
     label: str,
 ) -> pd.DataFrame:
@@ -84,8 +84,8 @@ def _validate_dataframe_columns_helper(
     return validated_all
 
 
-def validate_icm_workbook_sheet_names(sheet_names: Iterable[str]) -> tuple[str, ...]:
-    normalized_sheet_names = tuple(str(name).strip() for name in sheet_names)
+def validate_icm_workbook_sheet_names(sheet_names: Iterable[str]) -> list[str, ...]:
+    normalized_sheet_names = [ str(name).strip() for name in sheet_names ]
     if normalized_sheet_names != REQUIRED_ICM_WORKBOOK_SHEETS:
         expected = ", ".join(REQUIRED_ICM_WORKBOOK_SHEETS)
         received = ", ".join(normalized_sheet_names) if normalized_sheet_names else "none"
@@ -147,7 +147,7 @@ class ICMWorkbookValidationError(ValueError):
 
 ICM_EV_INPUTS_BASE_NAME = "EV_inputs"
 EXPECTED_ICM_EV_INPUTS_FILENAME = ICM_EV_INPUTS_BASE_NAME+".csv"
-REQUIRED_ICM_EV_INPUTS_COLUMNS = (
+REQUIRED_ICM_EV_INPUTS_COLUMNS = [
     "EV_type",
     "battery_chemistry",
     "usable_battery_size_kWh",
@@ -156,24 +156,24 @@ REQUIRED_ICM_EV_INPUTS_COLUMNS = (
     "AC_charge_rate_kW",
     "DCFC_capable",
     "max_c_rate",
-    "pack_voltage_at_peak_power_V",
-)
-OPTIONAL_ICM_EV_INPUTS_COLUMNS = (
-)
-NUMERIC_ICM_EV_INPUTS_COLUMNS = (
+    "pack_voltage_at_peak_power_V"
+]
+OPTIONAL_ICM_EV_INPUTS_COLUMNS = [
+]
+NUMERIC_ICM_EV_INPUTS_COLUMNS = [
     "usable_battery_size_kWh",
     "range_miles",
     "efficiency_Wh/Mile",
     "AC_charge_rate_kW",
     "max_c_rate",
-    "pack_voltage_at_peak_power_V",
-)
-NONNEGATIVE_ICM_EV_INPUTS_COLUMNS = (
+    "pack_voltage_at_peak_power_V"
+]
+NONNEGATIVE_ICM_EV_INPUTS_COLUMNS = [
     "usable_battery_size_kWh",
     "range_miles",
     "efficiency_Wh/Mile",
-    "AC_charge_rate_kW",
-)
+    "AC_charge_rate_kW"
+]
 
 ###
 ###
@@ -181,34 +181,34 @@ NONNEGATIVE_ICM_EV_INPUTS_COLUMNS = (
 
 ELECTRIC_VEHICLE_TYPES_BASE_NAME = "Electric_Vehicle_Types"
 EXPECTED_ELECTRIC_VEHICLE_TYPES_FILENAME = ELECTRIC_VEHICLE_TYPES_BASE_NAME+".csv"
-REQUIRED_ELECTRIC_VEHICLE_TYPES_COLUMNS = (
+REQUIRED_ELECTRIC_VEHICLE_TYPES_COLUMNS = [
     "vehicle_type",
     "battery_size_kWh",
-    "efficiency_miles_per_kWh",
-)
-OPTIONAL_ELECTRIC_VEHICLE_TYPES_COLUMNS = (
+    "efficiency_miles_per_kWh"
+]
+OPTIONAL_ELECTRIC_VEHICLE_TYPES_COLUMNS = [
     "battery_chemistry",
     "range_miles",       ### <--------- I don't want to include this. We don't need it.
     "AC_charge_rate_kW", ### <--------- I don't want to include this. We don't think we need it.
     "DCFC_capable",      ### <--------- I don't want to include this. We don't need it. All EVs of the future will be DCFC capable.
     "max_c_rate",
     "pack_voltage_at_peak_power_V"  ### <--------- I don't want to include this. We don't think we need it.
-)
-NUMERIC_ELECTRIC_VEHICLE_TYPES_COLUMNS = (
+]
+NUMERIC_ELECTRIC_VEHICLE_TYPES_COLUMNS = [
     "battery_size_kWh",
     "efficiency_miles_per_kWh",
     "range_miles",
     "AC_charge_rate_kW",
     "max_c_rate",
-    "pack_voltage_at_peak_power_V",
-)
-NONNEGATIVE_ELECTRIC_VEHICLE_TYPES_COLUMNS = (
+    "pack_voltage_at_peak_power_V"
+]
+NONNEGATIVE_ELECTRIC_VEHICLE_TYPES_COLUMNS = [
     "usable_battery_size_kWh",
     "range_miles",
     "efficiency_Wh/Mile",
-    "AC_charge_rate_kW",
+    "AC_charge_rate_kW"
     ### "max_c_rate"  ### <--- This should be here, but since '-1' is the default value for PHEVs then I have to leave it off for now.
-)
+]
 
 ###
 ###
@@ -216,7 +216,7 @@ NONNEGATIVE_ELECTRIC_VEHICLE_TYPES_COLUMNS = (
 
 CHARGER_TYPES_BASE_NAME = "Charger_Types"
 EXPECTED_CHARGER_TYPES_FILENAME = CHARGER_TYPES_BASE_NAME+".csv"
-REQUIRED_CHARGER_TYPES_COLUMNS = (
+REQUIRED_CHARGER_TYPES_COLUMNS = [
     "charger_type",
     "charger_level",
     "charger_phase_connection",
@@ -224,19 +224,19 @@ REQUIRED_CHARGER_TYPES_COLUMNS = (
     "AC/DC_voltage_limits_V",
     "AC/DC_current_limit_A",
     "standby_real_power_kW",
-    "standby_reactive_power_kVAR",
-)
-OPTIONAL_CHARGER_TYPES_COLUMNS = (
-)
-NUMERIC_CHARGER_TYPES_COLUMNS = (
+    "standby_reactive_power_kVAR"
+]
+OPTIONAL_CHARGER_TYPES_COLUMNS = [
+]
+NUMERIC_CHARGER_TYPES_COLUMNS = [
     "AC/DC_power_limit_kW",
     "AC/DC_voltage_limits_V",
     "AC/DC_current_limit_A",
     "standby_real_power_kW",
-    "standby_reactive_power_kVAR",
-)
-NONNEGATIVE_CHARGER_TYPES_COLUMNS = (
-)
+    "standby_reactive_power_kVAR"
+]
+NONNEGATIVE_CHARGER_TYPES_COLUMNS = [
+]
 
 ###
 ###
@@ -244,24 +244,24 @@ NONNEGATIVE_CHARGER_TYPES_COLUMNS = (
 
 FLEET_VEHICLES_BASE_NAME = "Fleet_Vehicles"
 EXPECTED_FLEET_VEHICLES_FILENAME = FLEET_VEHICLES_BASE_NAME+".csv"
-REQUIRED_FLEET_VEHICLES_COLUMNS = (
+REQUIRED_FLEET_VEHICLES_COLUMNS = [
     "vehicle_id",
     "vehicle_type",
-    "start_SOC_percent",
-    "target_end_SOC_percent",
-)
-OPTIONAL_FLEET_VEHICLES_COLUMNS = (
-)
-NUMERIC_FLEET_VEHICLES_COLUMNS = (
+    "start_SOC_percent"
+]
+OPTIONAL_FLEET_VEHICLES_COLUMNS = [
+    "target_end_SOC_percent"
+]
+NUMERIC_FLEET_VEHICLES_COLUMNS = [
     "vehicle_id",
     "start_SOC_percent",
-    "target_end_SOC_percent",
-)
-NONNEGATIVE_FLEET_VEHICLES_COLUMNS = (
+    "target_end_SOC_percent"
+]
+NONNEGATIVE_FLEET_VEHICLES_COLUMNS = [
     "vehicle_id",
     "start_SOC_percent",
-    "target_end_SOC_percent",
-)
+    "target_end_SOC_percent"
+]
 
 ###
 ###
@@ -269,22 +269,22 @@ NONNEGATIVE_FLEET_VEHICLES_COLUMNS = (
 
 LOCATIONS_BASE_NAME = "Locations"
 EXPECTED_LOCATIONS_FILENAME = LOCATIONS_BASE_NAME+".csv"
-REQUIRED_LOCATIONS_COLUMNS = (
+REQUIRED_LOCATIONS_COLUMNS = [
     "location_id",
     "latitude",
     "longitude",
     "short_description",
-    "long_description",
-)
-OPTIONAL_LOCATIONS_COLUMNS = (
-)
-NUMERIC_LOCATIONS_COLUMNS = (
+    "long_description"
+]
+OPTIONAL_LOCATIONS_COLUMNS = [
+]
+NUMERIC_LOCATIONS_COLUMNS = [
     "location_id",
     "latitude",
-    "longitude",
-)
-NONNEGATIVE_LOCATIONS_COLUMNS = (
-)
+    "longitude"
+]
+NONNEGATIVE_LOCATIONS_COLUMNS = [
+]
 
 ###
 ###
@@ -292,25 +292,25 @@ NONNEGATIVE_LOCATIONS_COLUMNS = (
 
 TRIPS_BASE_NAME = "Trips"
 EXPECTED_TRIPS_FILENAME = TRIPS_BASE_NAME+".csv"
-REQUIRED_TRIPS_COLUMNS = (
+REQUIRED_TRIPS_COLUMNS = [
     "vehicle_id",
     "departure_location_id",
     "departure_time",
     "arrival_location_id",
-    "arrival_time",
-)
-OPTIONAL_TRIPS_COLUMNS = (
-)
-NUMERIC_TRIPS_COLUMNS = (
+    "arrival_time"
+]
+OPTIONAL_TRIPS_COLUMNS = [
+]
+NUMERIC_TRIPS_COLUMNS = [
     "vehicle_id",
     "departure_location_id",
-    "arrival_location_id",
-)
-NONNEGATIVE_TRIPS_COLUMNS = (
+    "arrival_location_id"
+]
+NONNEGATIVE_TRIPS_COLUMNS = [
     "vehicle_id",
     "departure_location_id",
-    "arrival_location_id",
-)
+    "arrival_location_id"
+]
 
 ###
 ###
@@ -318,21 +318,21 @@ NONNEGATIVE_TRIPS_COLUMNS = (
 
 DWELL_CHARGING_BASE_NAME = "Dwell_Charging"
 EXPECTED_DWELL_CHARGING_FILENAME = DWELL_CHARGING_BASE_NAME+".csv"
-REQUIRED_DWELL_CHARGING_COLUMNS = (
+REQUIRED_DWELL_CHARGING_COLUMNS = [
     "location_id",
     "charger_type",
-    "number_of_ports",
-)
-OPTIONAL_DWELL_CHARGING_COLUMNS = (
-)
-NUMERIC_DWELL_CHARGING_COLUMNS = (
+    "number_of_ports"
+]
+OPTIONAL_DWELL_CHARGING_COLUMNS = [
+]
+NUMERIC_DWELL_CHARGING_COLUMNS = [
     "location_id",
-    "number_of_ports",
-)
-NONNEGATIVE_DWELL_CHARGING_COLUMNS = (
+    "number_of_ports"
+]
+NONNEGATIVE_DWELL_CHARGING_COLUMNS = [
     "location_id",
-    "number_of_ports",
-)
+    "number_of_ports"
+]
 
 ###
 ###
@@ -340,21 +340,21 @@ NONNEGATIVE_DWELL_CHARGING_COLUMNS = (
 
 MIDROUTE_CHARGING_BASE_NAME = "Midroute_Charging"
 EXPECTED_MIDROUTE_CHARGING_FILENAME = MIDROUTE_CHARGING_BASE_NAME+".csv"
-REQUIRED_MIDROUTE_CHARGING_COLUMNS = (
+REQUIRED_MIDROUTE_CHARGING_COLUMNS = [
     "location_id",
     "charger_type",
-    "number_of_ports",
-)
-OPTIONAL_MIDROUTE_CHARGING_COLUMNS = (
-)
-NUMERIC_MIDROUTE_CHARGING_COLUMNS = (
+    "number_of_ports"
+]
+OPTIONAL_MIDROUTE_CHARGING_COLUMNS = [
+]
+NUMERIC_MIDROUTE_CHARGING_COLUMNS = [
     "location_id",
-    "number_of_ports",
-)
-NONNEGATIVE_MIDROUTE_CHARGING_COLUMNS = (
+    "number_of_ports"
+]
+NONNEGATIVE_MIDROUTE_CHARGING_COLUMNS = [
     "location_id",
-    "number_of_ports",
-)
+    "number_of_ports"
+]
 
 ###
 ###
@@ -362,21 +362,21 @@ NONNEGATIVE_MIDROUTE_CHARGING_COLUMNS = (
 
 STATION_CONFIGURATION_BASE_NAME = "Station_Configuration"
 EXPECTED_STATION_CONFIGURATION_FILENAME = STATION_CONFIGURATION_BASE_NAME+".csv"
-REQUIRED_STATION_CONFIGURATION_COLUMNS = (
+REQUIRED_STATION_CONFIGURATION_COLUMNS = [
     "charger_id",
     "charger_type",
-    "station_id",
-)
-OPTIONAL_STATION_CONFIGURATION_COLUMNS = (
-)
-NUMERIC_STATION_CONFIGURATION_COLUMNS = (
+    "station_id"
+]
+OPTIONAL_STATION_CONFIGURATION_COLUMNS = [
+]
+NUMERIC_STATION_CONFIGURATION_COLUMNS = [
     "charger_id",
-    "station_id",
-)
-NONNEGATIVE_STATION_CONFIGURATION_COLUMNS = (
+    "station_id"
+]
+NONNEGATIVE_STATION_CONFIGURATION_COLUMNS = [
     "charger_id",
-    "station_id",
-)
+    "station_id"
+]
 
 ###
 ###
@@ -384,7 +384,7 @@ NONNEGATIVE_STATION_CONFIGURATION_COLUMNS = (
 
 DWELL_EVENTS_BASE_NAME = "Dwell_Events"
 EXPECTED_DWELL_EVENTS_FILENAME = DWELL_EVENTS_BASE_NAME+".csv"
-REQUIRED_DWELL_EVENTS_COLUMNS = (
+REQUIRED_DWELL_EVENTS_COLUMNS = [
     "dwell_event_id",
     "charger_id",
     "vehicle_id",
@@ -392,22 +392,22 @@ REQUIRED_DWELL_EVENTS_COLUMNS = (
     "dwell_start_time_hrs",
     "dwell_end_time_hrs",
     "arrival_soc_ratio",
-    "departure_soc_ratio",
-)
-OPTIONAL_DWELL_EVENTS_COLUMNS = (
-)
-NUMERIC_DWELL_EVENTS_COLUMNS = (
+    "departure_soc_ratio"
+]
+OPTIONAL_DWELL_EVENTS_COLUMNS = [
+]
+NUMERIC_DWELL_EVENTS_COLUMNS = [
     "dwell_event_id",
     "charger_id",
     "vehicle_id",
     "dwell_start_time_hrs",
     "dwell_end_time_hrs",
     "arrival_soc_ratio",
-    "departure_soc_ratio",
-)
-NONNEGATIVE_DWELL_EVENTS_COLUMNS = (
-    "dwell_start_time_hrs",
-)
+    "departure_soc_ratio"
+]
+NONNEGATIVE_DWELL_EVENTS_COLUMNS = [
+    "dwell_start_time_hrs"
+]
 
 ##################
 ##################
@@ -415,31 +415,31 @@ NONNEGATIVE_DWELL_EVENTS_COLUMNS = (
 ##################
 ##################
 
-REQUIRED_CDM_WORKBOOK_SHEETS = (
+REQUIRED_CDM_WORKBOOK_SHEETS = [
     ELECTRIC_VEHICLE_TYPES_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,
     LOCATIONS_BASE_NAME,
     TRIPS_BASE_NAME
-)
+]
 
-OPTIONAL_CDM_WORKBOOK_SHEETS = (
+OPTIONAL_CDM_WORKBOOK_SHEETS = [
     CHARGER_TYPES_BASE_NAME,
     DWELL_CHARGING_BASE_NAME,
     MIDROUTE_CHARGING_BASE_NAME
-)
+]
 
 ###
 ###
 
-REQUIRED_ICM_WORKBOOK_SHEETS = (
+REQUIRED_ICM_WORKBOOK_SHEETS = [
     ELECTRIC_VEHICLE_TYPES_BASE_NAME,
     CHARGER_TYPES_BASE_NAME,
     STATION_CONFIGURATION_BASE_NAME,
-    DWELL_EVENTS_BASE_NAME,
-)
+    DWELL_EVENTS_BASE_NAME
+]
 
-OPTIONAL_ICM_WORKBOOK_SHEETS = (
-)
+OPTIONAL_ICM_WORKBOOK_SHEETS = [
+]
 
 ###
 ###

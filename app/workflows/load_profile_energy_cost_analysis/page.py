@@ -265,7 +265,21 @@ with main_status_placeholder.container():
         f"Station Configurations: {len(station_configuration_data):,} rows | "
         f"Dwell Events: {len(dwell_events_data):,} rows"
     )
-    
+
+
+with st.expander("Uploaded Input Data", expanded=False):
+    show_optional_dataframe(
+        checkbox_label="Show Station Configuration Data",
+        subheader="Raw station configuration data",
+        df=station_configuration_data,
+    )
+    show_optional_dataframe(
+        checkbox_label="Show Dwell Events Data",
+        subheader="Raw dwell events data",
+        df=dwell_events_data,
+    )
+
+
 with st.sidebar:
     st.divider()
     unique_station_ids, selected_station_id = render_station_selector(
@@ -288,20 +302,6 @@ min_start_time_hrs = dwell_events_data["dwell_start_time_hrs"].to_numpy().min()
 max_end_time_hrs = dwell_events_data["dwell_end_time_hrs"].to_numpy().max()
 simulation_length_days = int( numpy.ceil( (max_end_time_hrs - min_start_time_hrs)/24.0 ) )
 
-
-
-with st.expander("Uploaded Input Data", expanded=False):
-    show_optional_dataframe(
-        checkbox_label="Show Station Configuration Data",
-        subheader="Raw station configuration data",
-        df=station_configuration_data,
-    )
-
-    show_optional_dataframe(
-        checkbox_label="Show Dwell Events Data",
-        subheader="Raw dwell events data",
-        df=dwell_events_data,
-    )
 
 with st.sidebar:
 
