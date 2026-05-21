@@ -45,69 +45,56 @@ CalderaFleet reqires the user to input data in a particular format.  The user mu
 
 ### Input for Fleet Route Viability Analysis
 #### Excel spreadsheet with multiple sheets
-##### Sheets:
-- `Electric_Vehicle_Types`
-- `Charger_Types`
-- `Fleet_Vehicles`
-- `Locations`
-- `Trips`
-- `Dwell_Charging`
-- `Midroute_Charging`
+
+| Sheet name                  | Requirement          | Description                   |
+|:----------------------------|:---------------------|:------------------------------|
+| `Electric_Vehicle_Types`    |   Required           | description                   |
+| `Charger_Types`             |   Optional           | If not included, then default charger types will be used. |
+| `Fleet_Vehicles`            |   Required           | description                   |
+| `Locations`                 |   Required           | description                   |
+| `Trips`                     |   Required           | description                   |
+| `Dwell_Charging`            |   Optional           | description                   |
+| `Midroute_Charging`         |   Optional           | description                   |
+
 
 ### Input for Power Demand Profile and Energy Cost Anslysis
 #### Excel spreadsheet with multiple sheets
-##### Sheets:
-- `Electric_Vehicle_Types`
-- `Charger_Types`
-- `Fleet_Vehicles`
-- `Locations`
-- `Trips`
-- `Dwell_Charging`
-- `Midroute_Charging`
+
+| Sheet name                  | Requirement          | Description                   |
+|:----------------------------|:---------------------|:------------------------------|
+| `Electric_Vehicle_Types`    |   Required           | description                   |
+| `Charger_Types`             |   Required           | description                   |
+| `Station_Configuration`     |   Required           | description                   |
+| `Dwell_Events`              |   Required           | description                   |
 
 
 
 ### Definition of Each Sheet (some sheets are shared between the two input files)
 
-
-
 #### Electric_Vehicle_Types
-##### Columns:
-- `vehicle_type`
-- `battery_size_kWh`
-- `efficiency_miles_per_kWh`
 
-| Column name | Data type | Description |
-|:------------|:---------:|:------------|
-| `vehicle_type`               |  string   |  The identifier of the vehicle type                     |
-| `battery_size_kWh`           |  float    |  The size (or capacity) of the vehicle's battery in kWh |
-| `efficiency_miles_per_kWh`   |  float    |  The efficiency of the vehicle in miles-per-kWh.        |
+| Column name                  | Requirement          | Data type               | Description                   |
+|:-----------------------------|:---------------------|:-----------------------:|:------------------------------|
+| `vehicle_type`               | Required             |  string                 |  The identifier of the vehicle type                     |
+| `battery_size_kWh`           | Required             |  float                  |  The size (or capacity) of the vehicle's battery in kWh |
+| `efficiency_miles_per_kWh`   | Required             |  float                  |  The efficiency of the vehicle in miles-per-kWh.        |
 
 
 
 
 
 #### Charger_Types
-##### Columns:
-- `charger_type`
-- `charger_level`
-- `charger_phase_connection`
-- `AC/DC_power_limit_kW`
-- `AC/DC_voltage_limits_V`
-- `AC/DC_current_limit_A`
-- `standby_real_power_kW`
-- `standby_reactive_power_kVAR`
 
-| Column name | Data type | Description |
-|:------------|:---------:|:------------|
-| `charger_type`                   |  string   |  The identifier of the charger type (or, EVSE type)   |
-| `charger_level`                  |  string   |  This value is one of "L1", "L2", or "DCFC"           |
-| `charger_phase_connection`       |  integer  |  Usually 1 for L1 and L2 chargers, and 3 for DCFC     |
-| `AC/DC_power_limit_kW`           |  float    |  The identifier of the vehicle type                   |
-| `AC/DC_voltage_limits_V`         |  float    |  The identifier of the vehicle type                   |
-| `AC/DC_current_limit_A`          |  float    |  The identifier of the vehicle type                   |
-| `standby_real_power_kW`          |  float    |  The identifier of the vehicle type                   |
-| `standby_reactive_power_kVAR`    |  float    |  The identifier of the vehicle type                   |
+| Column name                      | Requirement       | Data type | Description |
+|:---------------------------------|:------------------|:---------:|:------------|
+| `charger_type`                   | Required          |  string   |  The identifier of the charger type (or, EVSE type)   |
+| `charger_level`                  | Required          |  string   |  This value is one of "L1", "L2", or "DCFC"           |
+| `charger_phase_connection`       | Required          |  integer  |  Usually 1 for L1 and L2 chargers, and 3 for DCFC     |
+| `AC/DC_power_limit_kW`           | Required          |  float    |  The identifier of the vehicle type                   |
+| `AC/DC_voltage_limits_V`         | Required          |  float    |  The identifier of the vehicle type                   |
+| `AC/DC_current_limit_A`          | Required          |  float    |  The identifier of the vehicle type                   |
+| `standby_real_power_kW`          | Required          |  float    |  The identifier of the vehicle type                   |
+| `standby_reactive_power_kVAR`    | Required          |  float    |  The identifier of the vehicle type                   |
 
 
 
@@ -115,38 +102,27 @@ CalderaFleet reqires the user to input data in a particular format.  The user mu
 
 
 #### Fleet_Vehicles
-##### Columns:
-- `vehicle_id`
-- `vehicle_type`
-- `start_SOC_percent`
-- `target_end_SOC_percent`: (Optional) The minimum desired battery SOC at the end of the simulation. The simulation will seek to ensure, if possible, that the vehicle arrives at its final destination with greater than or equal to this battery SOC level.
 
-| Column name | Data type | Description |
-|:------------|:---------:|:------------|
-| `vehicle_id` | datetype | descripton |
-| `vehicle_type` | datetype | descripton |
-| `start_SOC_percent` | datetype | descripton |
-| `target_end_SOC_percent` | datetype | descripton |
+| Column name | Requirement | Data type | Description |
+|:------------|:------------------|:---------:|:------------|
+| `vehicle_id` | Required | datetype | descripton |
+| `vehicle_type` | Required | datetype | descripton |
+| `start_SOC_percent` | Required | float | The starting SOC of the vehicle's battery at the start of the simulation. (Value between 0.0 and 100.0) |
+| `target_end_SOC_percent` | Optional | float | The minimum desired battery SOC at the end of the simulation. The simulation will seek to ensure, if possible, that the vehicle arrives at its final destination with greater than or equal to this battery SOC level. (Value between 0.0 and 100.0) |
 
 
 
 
 
 #### Locations
-##### Columns:
-- `location_id`
-- `latitude`
-- `longitude`
-- `short_description`
-- `long_description`
 
-| Column name | Data type | Description |
-|:------------|:---------:|:------------|
-| `location_id` | datetype | descripton |
-| `latitude` | datetype | descripton |
-| `longitude` | datetype | descripton |
-| `short_description` | datetype | descripton |
-| `long_description` | datetype | descripton |
+| Column name | Requirement | Data type | Description |
+|:------------|:------------------|:---------:|:------------|
+| `location_id` | Required | datetype | descripton |
+| `latitude` | Required | datetype | descripton |
+| `longitude` | Required | datetype | descripton |
+| `short_description` | Required | datetype | descripton |
+| `long_description` | Required | datetype | descripton |
 
 
 
@@ -155,89 +131,86 @@ CalderaFleet reqires the user to input data in a particular format.  The user mu
 
 #### Trips
 ##### Columns:
-- `vehicle_id`
-- `departure_location_id`
-- `departure_time`
-- `arrival_location_id`
-- `arrival_time`
 
-| Column name | Data type | Description |
-|:------------|:---------:|:------------|
-| `vehicle_id` | datetype | descripton |
-| `departure_location_id` | datetype | descripton |
-| `departure_time` | datetype | descripton |
-| `arrival_location_id` | datetype | descripton |
-| `arrival_time` | datetype | descripton |
+| Column name | Requirement | Data type | Description |
+|:------------|:------------------|:---------:|:------------|
+| `vehicle_id` | Required | datetype | descripton |
+| `departure_location_id` | Required | datetype | descripton |
+| `departure_time` | Required | datetype | descripton |
+| `arrival_location_id` | Required | datetype | descripton |
+| `arrival_time` | Required | datetype | descripton |
 
 
 
 
 #### Dwell_Charging
-##### Columns:
-- `location_id`
-- `charger_type`
-- `number_of_ports`
 
-| Column name | Data type | Description |
-|:------------|:---------:|:------------|
-| `location_id` | datetype | descripton |
-| `charger_type` | datetype | descripton |
-| `number_of_ports` | datetype | descripton |
+| Column name | Requirement | Data type | Description |
+|:------------|:------------------|:---------:|:------------|
+| `location_id` | Required | datetype | descripton |
+| `charger_type` | Required | datetype | descripton |
+| `number_of_ports` | Required | datetype | descripton |
 
 
 
 
 
 #### Midroute_Charging
-##### Columns:
-- `location_id`
-- `charger_type`
-- `number_of_ports`
 
-| Column name | Data type | Description |
-|:------------|:---------:|:------------|
-| `location_id` | datetype | descripton |
-| `charger_type` | datetype | descripton |
-| `number_of_ports` | datetype | descripton |
+| Column name | Requirement | Data type | Description |
+|:------------|:------------------|:---------:|:------------|
+| `location_id` | Required | datetype | descripton |
+| `charger_type` | Required | datetype | descripton |
+| `number_of_ports` | Required | datetype | descripton |
 
 
 
 
 #### Station_Configuration
-##### Columns:
-- `charger_id`
-- `charger_type`
-- `station_id`
 
-| Column name | Data type | Description |
-|:------------|:---------:|:------------|
-| `charger_id` | datetype | descripton |
-| `charger_type` | datetype | descripton |
-| `station_id` | datetype | descripton |
+| Column name | Requirement | Data type | Description |
+|:------------|:------------------|:---------:|:------------|
+| `charger_id` | Required | datetype | descripton |
+| `charger_type` | Required | datetype | descripton |
+| `station_id` | Required | datetype | descripton |
 
 
 
 
 #### Dwell_Events
-##### Columns:
-- `dwell_event_id`
-- `charger_id`
-- `vehicle_id`
-- `vehicle_type`
-- `dwell_start_time_hrs`
-- `dwell_end_time_hrs`
-- `arrival_soc_ratio`
-- `departure_soc_ratio`
 
-| Column name | Data type | Description |
-|:------------|:---------:|:------------|
-| `dwell_event_id` | datetype | descripton |
-| `charger_id` | datetype | descripton |
-| `vehicle_id` | datetype | descripton |
-| `vehicle_type` | datetype | descripton |
-| `dwell_start_time_hrs` | datetype | descripton |
-| `dwell_end_time_hrs` | datetype | descripton |
-| `arrival_soc_ratio` | datetype | descripton |
-| `departure_soc_ratio` | datetype | descripton |
+| Column name | Requirement | Data type | Description |
+|:------------|:------------------|:---------:|:------------|
+| `dwell_event_id` | reqlevel | datetype | descripton |
+| `charger_id` | reqlevel | datetype | descripton |
+| `vehicle_id` | reqlevel | datetype | descripton |
+| `vehicle_type` | reqlevel | datetype | descripton |
+| `dwell_start_time_hrs` | reqlevel | datetype | descripton |
+| `dwell_end_time_hrs` | reqlevel | datetype | descripton |
+| `arrival_soc_ratio` | reqlevel | datetype | descripton |
+| `departure_soc_ratio` | reqlevel | datetype | descripton |
 
+
+
+### Default Charger Types (EVSE Types)
+
+The following charger types (sometimes referred to as EVSE types) are used if the Charger_types sheet is not included. If this is the case,
+please be sure to reference one of these types in other sheets that specify the charger type.
+
+| charger_type | charger_level | charger_phase_connection | AC/DC_power_limit_kW | AC/DC_voltage_limits_V | AC/DC_current_limit_A | standby_real_power_kW | standby_reactive_power_kVAR |
+|:----------|:-----------|:----------------------|---------------------:|-----------------------:|----------------------:|----------------------:|----------------------------:|
+| L1_1440 | L1 | 1 | 1.289338 | -1 | -1 | 0 | 0 |
+| L2_3600 | L2 | 1 | 3.30192 | -1 | -1 | 0 | 0 |
+| L2_7200 | L2 | 1 | 6.624 | -1 | -1 | 0 | 0 |
+| L2_9600 | L2 | 1 | 8.832 | -1 | -1 | 0 | 0 |
+| L2_11520 | L2 | 1 | 10.5984 | -1 | -1 | 0 | 0 |
+| L2_17280 | L2 | 1 | 15.8976 | -1 | -1 | 0 | 0 |
+| dcfc_50 | DCFC | 3 | 50 | 500 | 125 | 0.1 | -0.59 |
+| xfc_150 | DCFC | 3 | 150 | 882.3529412 | 170 | 0.17 | -0.445 |
+| xfc_250 | DCFC | 3 | 250 | 920 | 500 | 0.17 | -0.445 |
+| xfc_350 | DCFC | 3 | 350 | 700 | 500 | 0.17 | -0.445 |
+| xfc_500kW | DCFC | 3 | 500 | 1000 | 500 | 0.2 | -0.03 |
+| xfc_1000kW | DCFC | 3 | 1000 | 1365.001365 | 732.6 | 0.05 | -0.03 |
+| xfc_2000kW | DCFC | 3 | 2000 | 1363.636705 | 1466.6663 | 0.2 | -0.03 |
+| xfc_3000kW | DCFC | 3 | 3000 | 1363.636364 | 2200 | 0.2 | -0.03 |
 
