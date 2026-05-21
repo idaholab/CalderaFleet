@@ -19,5 +19,24 @@ dependencies = [
   "streamlit",
 ]
 
+[project.optional-dependencies]
+docs = [
+  "mkdocs>=1.6,<2",
+  "mkdocs-material>=9.6,<10",
+]
+all = [
+  "mkdocs>=1.6,<2",
+  "mkdocs-material>=9.6,<10",
+]
+
+[dependency-groups]
+docs = [
+  "mkdocs>=1.6,<2",
+  "mkdocs-material>=9.6,<10",
+]
+all = [
+  { include-group = "docs" },
+]
+
 [tool.setuptools]
 py-modules = []
