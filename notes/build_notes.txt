@@ -1,4 +1,22 @@
+--------------------------
+Building Documentation Site
+--------------------------
 
+### Install depnencies for documentation
+
+pip install ".[docs]" 
+
+### Build documentation
+
+mkdocs build --strict
+
+--strict flag makes any warning as error
+
+### Build and Host
+
+mkdocs serve
+
+open the website http://127.0.0.1:8000/
 
 --------------------------
 Building Docker container
@@ -7,21 +25,21 @@ Building Docker container
 
 From the CalderaFleet directory:
 
-docker build -t calderafleet-image-cdm-osrm -f docker/Dockerfile .
-    OR:
-docker build -t calderafleet-image-cdm-osrm -f docker/Dockerfile_v4 .
+docker build -t calderafleet-image -f docker/Dockerfile .
+
+The previous Docker build is deprecated and retained as docker/Dockerfile_legacy.
 
 *** IF YOU JUST WANT TO RUN THE DOCKER CONTAINER FROM THE OUTSIDE **
-docker run --mount type=bind,source=/Users/user_name/Documents/locdev/agent_itins_shared_read_only_data/map_data/vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -p 8501:8501 calderafleet-image-cdm-osrm
+docker run --mount type=bind,source=/Users/user_name/Documents/locdev/agent_itins_shared_read_only_data/map_data/vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -p 8501:8501 calderafleet-image
 ** ON WINDOWS: **
-docker run --mount type=bind,source=C:\Users\USER_NAME\locdev\agent_itins_shared_read_only_data\map_data\vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -p 8501:8501 calderafleet-image-cdm-osrm
+docker run --mount type=bind,source=C:\Users\USER_NAME\locdev\agent_itins_shared_read_only_data\map_data\vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -p 8501:8501 calderafleet-image
 
 *** IF YOU JUST WANT TO RUN THE DOCKER CONTAINER FROM THE INSIDE AND ACCESS VIA BASH **
-docker run --mount type=bind,source=/Users/user_name/Documents/locdev/agent_itins_shared_read_only_data/map_data/vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -it calderafleet-image-cdm-osrm /bin/bash
+docker run --mount type=bind,source=/Users/user_name/Documents/locdev/agent_itins_shared_read_only_data/map_data/vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -it calderafleet-image /bin/bash
 ** ON WINDOWS: **
-docker run --mount type=bind,source=C:\Users\USER_NAME\locdev\agent_itins_shared_read_only_data\map_data\vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -it calderafleet-image-cdm-osrm /bin/bash
+docker run --mount type=bind,source=C:\Users\USER_NAME\locdev\agent_itins_shared_read_only_data\map_data\vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -it calderafleet-image /bin/bash
 ** IF YOU NEED MORE RAM: **
-docker run --memory=22g --memory-swap=10g --mount type=bind,source=/Users/user_name/Documents/locdev/agent_itins_shared_read_only_data/map_data/vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -it calderafleet-image-cdm-osrm /bin/bash
+docker run --memory=22g --memory-swap=10g --mount type=bind,source=/Users/user_name/Documents/locdev/agent_itins_shared_read_only_data/map_data/vaMapCH,target=/app/CalderaFleet/mounted_maps_data_directory -it calderafleet-image /bin/bash
 
 
 
@@ -80,10 +98,10 @@ CalderaFleet Install Instructions for Windows Users:
     6. Open PowerShell (if it's not already open)
     7. Navigate to the CalderaFleet folder (if not already there)
     8. Build the docker container with this command:
-            docker build -t calderafleet-image-cdm-osrm -f docker/Dockerfile .
+            docker build -t calderafleet-image -f docker/Dockerfile .
     9. Decide on and create a folder that will be shared with the docker container for the purpose of uploading OSRM maps data.
     10. Run the docker container with this command:
-            docker run --mount type=bind,source=/path/to/shared/maps/directory,target=/app/CalderaFleet/mounted_maps_data_directory -p 8501:8501 calderafleet-image-cdm-osrm
+            docker run --mount type=bind,source=/path/to/shared/maps/directory,target=/app/CalderaFleet/mounted_maps_data_directory -p 8501:8501 calderafleet-image
     11. Open a web browser and go to:
             http://localhost:8501/	
 
