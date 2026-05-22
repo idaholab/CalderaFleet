@@ -6,72 +6,62 @@ The fleet route workflow uses a user-friendly workbook with required and optiona
 
 ### `Electric_Vehicle_Types`
 
-Required columns:
-
-| Column | Description |
-| --- | --- |
-| `vehicle_type` | Vehicle type name referenced by fleet vehicles. |
-| `battery_size_kWh` | Battery capacity in kWh. |
-| `efficiency_miles_per_kWh` | Vehicle efficiency in miles per kWh. |
+| Column name                  | Requirement          | Data type               | Description                   |
+|:-----------------------------|:---------------------|:-----------------------:|:------------------------------|
+| `vehicle_type`               | Required             |  string                 |  Vehicle type name referenced by fleet vehicles.                     |
+| `battery_size_kWh`           | Required             |  float                  |  Battery capacity in kWh. |
+| `efficiency_miles_per_kWh`   | Required             |  float                  |  Vehicle efficiency in miles per kWh.        |
 
 ### `Fleet_Vehicles`
 
-Required columns:
-
-| Column | Description |
-| --- | --- |
-| `vehicle_id` | Unique vehicle identifier. |
-| `vehicle_type` | Vehicle type from `Electric_Vehicle_Types`. |
-| `start_SOC_percent` | Starting battery state of charge in percent. |
-| `target_end_SOC_percent` | Target final battery state of charge in percent. |
+| Column name | Requirement | Data type | Description |
+|:------------|:------------------|:---------:|:------------|
+| `vehicle_id` | Required | string | Unique vehicle identifier. |
+| `vehicle_type` | Required | string | Vehicle type from `Electric_Vehicle_Types`. |
+| `start_SOC_percent` | Required | float | The starting battery state-of-charge at the start of the simulation. (Value between 0.0 and 100.0) |
+| `target_end_SOC_percent` | Optional | float | The minimum desired battery state-of-charge at the end of the simulation. The simulation will seek to ensure, if possible, that the vehicle arrives at its final destination with greater than or equal to this battery state-of-charge. (Value between 0.0 and 100.0) |
 
 ### `Locations`
 
-Required columns:
+| Column name | Requirement | Data type | Description |
+|:------------|:------------------|:---------:|:------------|
+| `location_id` | Required | integer | Unique location identifier. |
+| `latitude` | Required | float | Latitude in decimal degrees. |
+| `longitude` | Required | float | Longitude in decimal degrees. |
+| `short_description` | Required | string | Short display label for the location. |
+| `long_description` | Required | string | Longer description for the location. |
 
-| Column | Description |
-| --- | --- |
-| `location_id` | Unique location identifier. |
-| `latitude` | Latitude in decimal degrees. |
-| `longitude` | Longitude in decimal degrees. |
-| `short_description` | Short display label for the location. |
-| `long_description` | Longer description for the location. |
 
 ### `Trips`
 
-Required columns:
+| Column name | Requirement | Data type | Description |
+|:------------|:------------------|:---------:|:------------|
+| `vehicle_id`                | Required | integer | Vehicle assigned to the trip. |
+| `departure_location_id`     | Required | integer | Origin location. |
+| `departure_time`            | Required | string  | Trip departure time, in format MM/DD/YYYY hh:mm:ss AM/PM |
+| `arrival_location_id`       | Required | integer | Destination location. |
+| `arrival_time`              | Required | string  | Trip arrival time, in format MM/DD/YYYY hh:mm:ss AM/PM |
 
-| Column | Description |
-| --- | --- |
-| `vehicle_id` | Vehicle assigned to the trip. |
-| `departure_location_id` | Origin location. |
-| `departure_time` | Trip departure time. |
-| `arrival_location_id` | Destination location. |
-| `arrival_time` | Trip arrival time. |
 
 ## Optional Sheets
 
 ### `Charger_Types`
 
-Required columns when present:
-
-| Column | Description |
-| --- | --- |
-| `charger_type` | Charger type name. |
-| `charger_level` | Charger level. |
-| `charger_phase_connection` | Electrical phase connection. |
-| `AC/DC_power_limit_kW` | Charger power limit in kW. |
-| `AC/DC_voltage_limits_V` | Voltage limit in V. |
-| `AC/DC_current_limit_A` | Current limit in A. |
-| `standby_real_power_kW` | Standby real power in kW. |
-| `standby_reactive_power_kVAR` | Standby reactive power in kVAR. |
+| Column name                      | Requirement       | Data type | Description |
+|:---------------------------------|:------------------|:---------:|:------------|
+| `charger_type`                   | Required          |  string   |  Charger type name (identifier).                       |
+| `charger_level`                  | Required          |  string   |  Charger level. One of "L1", "L2", or "DCFC"           |
+| `charger_phase_connection`       | Required          |  integer  |  Electrical phase connection. Usually 1 for L1 and L2 chargers, and 3 for DCFC  |
+| `AC/DC_power_limit_kW`           | Required          |  float    |  Charger power limit in kW.                            |
+| `AC/DC_voltage_limits_V`         | Required          |  float    |  Voltage limit in V.                                   |
+| `AC/DC_current_limit_A`          | Required          |  float    |  Current limit in A.                                   |
+| `standby_real_power_kW`          | Required          |  float    |  Standby real power in kW.                             |
+| `standby_reactive_power_kVAR`    | Required          |  float    |  Standby reactive power in kVAR.                       |
 
 ### `Dwell_Charging` and `Midroute_Charging`
 
-Required columns when present:
-
-| Column | Description |
-| --- | --- |
-| `location_id` | Location where charging is available. |
-| `charger_type` | Charger type available at that location. |
-| `number_of_ports` | Number of charging ports. |
+| Column name | Requirement | Data type | Description |
+|:------------|:------------------|:---------:|:------------|
+| `location_id` | Required | integer | Location where charging is available. |
+| `charger_type` | Required | string | Charger type available at that location. |
+| `number_of_ports` | Required | integer | Number of charging ports. |

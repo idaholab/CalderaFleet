@@ -30,6 +30,8 @@ nav:
       - Power Demand Profile and Energy Cost Analysis: workflows/power-demand-profile-energy-cost-analysis.md
       - OSRM Map Preparation: workflows/osrm-map-preparation.md
   - Input Files:
+      - Overview of Inputs: input-files/overview-of-inputs.md
       - Fleet Route Inputs: input-files/fleet-route-inputs.md
       - Energy Cost Inputs: input-files/energy-cost-inputs.md
+      - Default Charger Types: input-files/default-charger-types.md
   - Troubleshooting: troubleshooting.md
