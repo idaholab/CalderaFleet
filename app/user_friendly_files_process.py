@@ -24,6 +24,7 @@ from app.validation import (
     validate_trips_dataframe,
     validate_dwell_charging_dataframe,
     validate_midroute_charging_dataframe,
+    validate_cdm_workbook_sheet_names,
     ICM_EV_INPUTS_BASE_NAME,
     ELECTRIC_VEHICLE_TYPES_BASE_NAME,
     CHARGER_TYPES_BASE_NAME,
@@ -601,9 +602,10 @@ def process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( output
     dwell_charging_df = dict_with_uf_dataframes[DWELL_CHARGING_BASE_NAME]
     midroute_charging_df = dict_with_uf_dataframes[MIDROUTE_CHARGING_BASE_NAME]
     if( CHARGER_TYPES_BASE_NAME in dict_with_uf_dataframes and dict_with_uf_dataframes[CHARGER_TYPES_BASE_NAME] is not None ):
-        evse_types_df = dict_with_uf_dataframes[CHARGER_TYPES_BASE_NAME]
+        charger_types_df = dict_with_uf_dataframes[CHARGER_TYPES_BASE_NAME]
     else:
-        evse_types_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
+        evse_inputs_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
+        charger_types_df = convert_EVSE_inputs_to_charger_types_dataframe( evse_inputs_df )
     process_user_friendly_routes_analysis_inputs_from_pandas_dataframes( output_dir,
                                                                          path_to_default_charging_models,
                                                                          vehicles_df,
@@ -612,7 +614,7 @@ def process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( output
                                                                          locations_df,
                                                                          dwell_charging_df,
                                                                          midroute_charging_df,
-                                                                         evse_types_df )
+                                                                         charger_types_df )
 
 
 def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( output_dir,
@@ -621,6 +623,9 @@ def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( ou
 
     # Pass sheet_name=None to get a dict of {sheet_name: dataframe}
     sheets = pd.read_excel(path_to_input_xlsx_with_sheets, sheet_name=None, engine="openpyxl")
+    sheets_names_list = list(sheets.keys())
+    validate_cdm_workbook_sheet_names( sheets_names_list )
+    
     vehicle_types_df = sheets[ELECTRIC_VEHICLE_TYPES_BASE_NAME]
     if( CHARGER_TYPES_BASE_NAME in sheets and sheets[CHARGER_TYPES_BASE_NAME] is not None ):
         charger_types_df = sheets[CHARGER_TYPES_BASE_NAME]

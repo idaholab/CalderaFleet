@@ -15,6 +15,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+PATH_TO_DEFAULT_CHARGING_MODELS = PROJECT_ROOT / "default_charging_models"
 
 from app.workflows.load_profile_energy_cost_analysis.icm import (
     run_icm_sim,
@@ -40,13 +41,30 @@ from app.ui_helpers import (
 )
 from app.user_friendly_files_process import (
     convert_electric_vehicle_types_to_ev_inputs_dataframe,
-    convert_charger_types_to_EVSE_inputs_dataframe
+    convert_charger_types_to_EVSE_inputs_dataframe,
+    convert_EVSE_inputs_to_charger_types_dataframe
 )
 
 from app.workflows.load_profile_energy_cost_analysis.bess import run_bess_sim
 from app.workflows.load_profile_energy_cost_analysis.cost_functions import (
     calculate_electricity_price,
 )
+from app.validation import (
+    ICM_EV_INPUTS_BASE_NAME,
+    ELECTRIC_VEHICLE_TYPES_BASE_NAME,
+    CHARGER_TYPES_BASE_NAME,
+    FLEET_VEHICLES_BASE_NAME,
+    LOCATIONS_BASE_NAME,
+    TRIPS_BASE_NAME,
+    DWELL_CHARGING_BASE_NAME,
+    MIDROUTE_CHARGING_BASE_NAME,
+    STATION_CONFIGURATION_BASE_NAME,
+    DWELL_EVENTS_BASE_NAME,
+    REQUIRED_CHARGER_TYPES_COLUMNS,
+    REQUIRED_MIDROUTE_CHARGING_COLUMNS,
+    REQUIRED_DWELL_CHARGING_COLUMNS
+)
+
 
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
@@ -131,8 +149,8 @@ with st.sidebar:
             title="",
             label="Upload Excel workbook (.xlsx)",
             help_text=(
-                "Workbook sheets must be ordered as Electric_Vehicle_Types, "
-                "Charger_Types, Station_Configuration, and Dwell_Events."
+                "Workbook sheets include "+ELECTRIC_VEHICLE_TYPES_BASE_NAME+", "+\
+                CHARGER_TYPES_BASE_NAME+", "+STATION_CONFIGURATION_BASE_NAME+", and "+DWELL_EVENTS_BASE_NAME+"."
             ),
             key="icm_input_workbook_upload",
             caption_text="Upload Excel workbook (.xlsx)",
@@ -219,15 +237,21 @@ with st.sidebar:
         workbook_sheets = workbook_data["sheets"]
         validate_icm_workbook_sheet_names(workbook_sheet_names)
 
-        electric_vehicle_types_data = workbook_sheets["Electric_Vehicle_Types"]
-        charger_types_data = workbook_sheets["Charger_Types"]
-        station_configuration_data = workbook_sheets["Station_Configuration"]
-        dwell_events_data = workbook_sheets["Dwell_Events"]
+        electric_vehicle_types_data = workbook_sheets[ELECTRIC_VEHICLE_TYPES_BASE_NAME]
+        
+        if( CHARGER_TYPES_BASE_NAME in workbook_sheets and workbook_sheets[CHARGER_TYPES_BASE_NAME] is not None ):
+            charger_types_data = workbook_sheets[CHARGER_TYPES_BASE_NAME]
+        else:
+            evse_inputs_df = pd.read_csv( os.path.join( PATH_TO_DEFAULT_CHARGING_MODELS, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
+            charger_types_data = convert_EVSE_inputs_to_charger_types_dataframe( evse_inputs_df )
+        
+        station_configuration_data = workbook_sheets[STATION_CONFIGURATION_BASE_NAME]
+        dwell_events_data = workbook_sheets[DWELL_EVENTS_BASE_NAME]
 
-        electric_vehicle_types_uploaded_path = Path("Electric_Vehicle_Types.csv")
-        charger_types_uploaded_path = Path("Charger_Types.csv")
-        station_configuration_uploaded_path = Path("Station_Configuration.csv")
-        dwell_events_uploaded_path = Path("Dwell_Events.csv")
+        electric_vehicle_types_uploaded_path = Path(ELECTRIC_VEHICLE_TYPES_BASE_NAME+".csv")
+        charger_types_uploaded_path = Path(CHARGER_TYPES_BASE_NAME+".csv")
+        station_configuration_uploaded_path = Path(STATION_CONFIGURATION_BASE_NAME+".csv")
+        dwell_events_uploaded_path = Path(DWELL_EVENTS_BASE_NAME+".csv")
         
         electric_vehicle_types_data = validate_electric_vehicle_types_dataframe(
             electric_vehicle_types_data,

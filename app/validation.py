@@ -84,17 +84,39 @@ def _validate_dataframe_columns_helper(
     return validated_all
 
 
-def validate_icm_workbook_sheet_names(sheet_names: Iterable[str]) -> list[str, ...]:
+def validate_workbook_sheet_names_general(sheet_names: Iterable[str], REQUIRED_SHEETS, OPTIONAL_SHEETS) -> list[str, ...]:
     normalized_sheet_names = [ str(name).strip() for name in sheet_names ]
-    if normalized_sheet_names != REQUIRED_ICM_WORKBOOK_SHEETS:
-        expected = ", ".join(REQUIRED_ICM_WORKBOOK_SHEETS)
-        received = ", ".join(normalized_sheet_names) if normalized_sheet_names else "none"
-        raise ICMWorkbookValidationError(
-            "Uploaded workbook sheets must appear in this order: "
-            f"{expected}. Received: {received}"
+    normalized_required_sheet_names = []
+    normalized_optional_sheet_names = []
+    for s in normalized_sheet_names:
+        if( s in REQUIRED_SHEETS ):
+            normalized_required_sheet_names.append(s)
+        if( s in OPTIONAL_SHEETS ):
+            normalized_optional_sheet_names.append(s)
+    normalized_required_sheet_names.sort()
+    normalized_optional_sheet_names.sort()
+    ORDERED_REQUIRED_SHEETS = REQUIRED_SHEETS.copy()
+    ORDERED_REQUIRED_SHEETS.sort()
+    ORDERED_OPTIONAL_SHEETS = OPTIONAL_SHEETS.copy()
+    ORDERED_OPTIONAL_SHEETS.sort()
+    if normalized_required_sheet_names != ORDERED_REQUIRED_SHEETS:
+        expected_required = ", ".join(REQUIRED_SHEETS)
+        expected_optional = ", ".join(OPTIONAL_SHEETS)
+        received_required = ", ".join(normalized_required_sheet_names) if normalized_required_sheet_names else "none"
+        received_optional = ", ".join(normalized_optional_sheet_names) if normalized_optional_sheet_names else "none"
+        raise ICMCDMWorkbookValidationError(
+            "Error: Missing sheets. Uploaded excel file must contain the following sheets: "+\
+            f"{expected_required}, with optional sheets: {expected_optional}. However, "+\
+            f"only these required sheets were received: {received_required}, and these optional sheets were recieved: {received_optional}."
         )
     return normalized_sheet_names
 
+def validate_icm_workbook_sheet_names(sheet_names: Iterable[str]) -> list[str, ...]:
+    return validate_workbook_sheet_names_general( sheet_names, REQUIRED_ICM_WORKBOOK_SHEETS, OPTIONAL_ICM_WORKBOOK_SHEETS )
+
+def validate_cdm_workbook_sheet_names(sheet_names: Iterable[str]) -> list[str, ...]:
+    return validate_workbook_sheet_names_general( sheet_names, REQUIRED_CDM_WORKBOOK_SHEETS, OPTIONAL_CDM_WORKBOOK_SHEETS )
+    
 
 
 
@@ -135,7 +157,7 @@ class StationConfigurationValidationError(ValueError):
 class DwellEventsValidationError(ValueError):
     """Raised when the dwell events input file does not match the expected schema."""
 
-class ICMWorkbookValidationError(ValueError):
+class ICMCDMWorkbookValidationError(ValueError):
     """Raised when the uploaded ICM workbook does not match the expected sheet layout."""
 
 
@@ -433,12 +455,12 @@ OPTIONAL_CDM_WORKBOOK_SHEETS = [
 
 REQUIRED_ICM_WORKBOOK_SHEETS = [
     ELECTRIC_VEHICLE_TYPES_BASE_NAME,
-    CHARGER_TYPES_BASE_NAME,
     STATION_CONFIGURATION_BASE_NAME,
     DWELL_EVENTS_BASE_NAME
 ]
 
 OPTIONAL_ICM_WORKBOOK_SHEETS = [
+    CHARGER_TYPES_BASE_NAME
 ]
 
 ###
