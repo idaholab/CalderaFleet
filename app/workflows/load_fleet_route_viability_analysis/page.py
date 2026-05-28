@@ -1793,16 +1793,16 @@ def zip_folders(folder_path_1: Path, folder_path_2: Path) -> BytesIO:
 #######################################
 ### button to download CDM results  ###
 #######################################
-if( st.button("Prepare Output Data for Download...", key="download_raw_sim_cdm_outputs_button_01") ):
+if( st.button("Prepare Results Data for Download...", key="download_raw_sim_cdm_results_button_01") ):
     ## Zip up the files and then download the data.
     zip_buffer = zip_folders(st.session_state.cdm_outputs_dir, st.session_state.cdm_foricm_outputs_dir)
     timestamp_now = datetime.now().strftime("%Y%m%d%H%M%S")
     _, download_button_col, _ = st.columns((1,5,1))
     with download_button_col:
         st.download_button(
-            label="Click here to download simulation outputs data.",
+            label="Click here to download simulation results data.",
             data=zip_buffer,
-            file_name="calderafleet_route_sim_outputs_"+timestamp_now+".zip",
+            file_name="calderafleet_route_sim_results_"+timestamp_now+".zip",
             mime="application/zip",
         )
 
