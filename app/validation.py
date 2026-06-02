@@ -986,9 +986,14 @@ def validate_trips_dataframe(
         # Boolean Series: True where departure < arrival
         valid_order = departure_col < arrival_col
         all_good = valid_order.all()
+        bad_lines_list = []
         if( not all_good ):
+            for i in range(0,len(valid_order)):
+                if( not valid_order[i] ):
+                    print(i)
+                    bad_lines_list.append(i+2)
             raise TripsValidationError(
-                "Error: Some departure_time entries are not earlier than the corresponding arrival_time entry."
+                "Error: Some departure_time entries are not earlier than the corresponding arrival_time entry. bad_lines_list: "+str(bad_lines_list)
             )
     else:
         raise TripsValidationError(
