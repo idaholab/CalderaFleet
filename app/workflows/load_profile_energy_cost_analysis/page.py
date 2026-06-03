@@ -65,7 +65,7 @@ from app.validation import (
     REQUIRED_DWELL_CHARGING_COLUMNS
 )
 
-
+st.write("<--- Open sidebar by clicking '>>' button if it isn't open already.")
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
 st.set_page_config(

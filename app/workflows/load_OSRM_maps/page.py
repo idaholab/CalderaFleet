@@ -29,6 +29,7 @@ from app.ui_helpers import (
     generate_user_available_osm_pbf_set
 )
 
+st.write("<--- Open sidebar by clicking '>>' button if it isn't open already.")
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
 st.set_page_config(

@@ -31,6 +31,7 @@ from app.workflows.load_fleet_route_viability_analysis.cdm_helper import (
 
 from app.ui_helpers import (
     DEBUG_MODE,
+    arcDistanceOnEarthSphere,
     set_initial_global_variables_in_session_state,
     inject_button_styles,
     load_csv,
@@ -70,6 +71,7 @@ from app.validation import (
     MIDROUTE_CHARGING_BASE_NAME
 )
 
+st.write("<--- Open sidebar by clicking '>>' button if it isn't open already.")
 LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
 st.set_page_config(
@@ -175,7 +177,7 @@ def do_file_upload( instruction_to_user,
         st.error( "Uploaded file:  "+str(None) )
     
     # Button for the user to acknowledge that this is the file they wanted to upload.
-    if st.button("Verify Selection",key=str(file_upload_key), disabled=(uploaded_file is None)):
+    if st.button("Verify File Selection",key=str(file_upload_key), disabled=(uploaded_file is None)):
         if uploaded_file is not None:
             st.session_state.pageCDM_session_state["file_uploader_dict"][file_upload_key] = uploaded_file.getvalue()
     
@@ -1187,8 +1189,10 @@ with st.sidebar:
     
     mcol1, mcol2 = st.columns((1,1), gap="small")
     with mcol1:
-        if st.button("Select Map"):
+        if st.button("Verify Map Selection"):
             st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
+            reset_sim_completed_flags()
+            st.rerun()
     with mcol2:
         if st.button("Add new map to list...", key="link_to_osrm_map_load"):
             osrm_workflow = st.session_state.workflows_dict["osrm_map_load"]
@@ -1421,6 +1425,45 @@ vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_datafram
 # The max number before we can't plot all of them anymore.
 MAX_N_VEHICLES_TO_PLOT = 500
 
+# Reading in the 'agents_SOC_history_data' file:
+## CE_class_id,CE_class_name,itinerary_name,cdm_waypoint_id,cdm_location_id,waypoint_type,latitude,longitude,time_sec,distance_so_far_miles,
+##      distance_just_traveled_miles,soc,charge_event_occured,battery_energy_change_kWh,EVSE_type,itinerary_status
+sochdf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
+
+def check_to_see_if_we_have_correct_OSRM_map():
+    waypoint_types_list = sochdf["waypoint_type"].to_list()
+    lats_list = sochdf["latitude"].to_list()
+    lons_list = sochdf["longitude"].to_list()
+    distance_just_traveled_miles_list = sochdf["distance_just_traveled_miles"].to_list()
+    number_of_problems_found = 0
+    we_have_correct_map = True
+    for i in range(0,len(sochdf)-1):
+        if( waypoint_types_list[i] == "WaypointType::Departure" ):
+            lon0 = lons_list[i]
+            lat0 = lats_list[i]
+            lon1 = lons_list[i+1]
+            lat1 = lats_list[i+1]
+            crow_flies_distance_miles = arcDistanceOnEarthSphere( lon0, lat0, lon1, lat1 )
+            dist_just_traveled_miles = distance_just_traveled_miles_list[i+1]
+            if( crow_flies_distance_miles > 0.5 and dist_just_traveled_miles < 0.001 ):
+                number_of_problems_found += 1
+        if( number_of_problems_found > 10 ):
+            we_have_correct_map = False
+            break
+    return we_have_correct_map
+WE_HAVE_CORRECT_OSRM_MAP = check_to_see_if_we_have_correct_OSRM_map()
+WRONG_OSRM_MAP_ERROR_STRING = "WARNING: Routes may be going outside range of OSRM map data! " \
+                              "Multiple routes distances show zero when they should be much futher." \
+                              "Did you select the correct OSRM Map?"
+
+##############################################
+## Show OSRM Wrong Map warning if necessary ##
+##############################################
+if( not WE_HAVE_CORRECT_OSRM_MAP ):
+    st.error(WRONG_OSRM_MAP_ERROR_STRING)
+
+
+
 st.divider()
 
 st.subheader("Select which vehicles to display. (No selection will select all vehicles)")
@@ -1580,17 +1623,20 @@ else:
 
 
 
+    ##############################################
+    ## Show OSRM Wrong Map warning if necessary ##
+    ##############################################
+    if( not WE_HAVE_CORRECT_OSRM_MAP ):
+        st.error(WRONG_OSRM_MAP_ERROR_STRING)
 
 
+    ###############################################
+    ## Look at data from SOC-history output file ##
+    ###############################################
 
-    ############################################
-    ## Load data from SOC-history output file ##
-    ############################################
-
-    # Reading in a csv file to a dataframe.
+    # NOTE: The 'agents_SOC_history_data.csv' file has these columns:
     ## CE_class_id,CE_class_name,itinerary_name,cdm_waypoint_id,cdm_location_id,waypoint_type,latitude,longitude,time_sec,distance_so_far_miles,
     ##      distance_just_traveled_miles,soc,charge_event_occured,battery_energy_change_kWh,EVSE_type,itinerary_status
-    sochdf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
 
     # Filterning to just the vehicles we want to plot.
     if( len(selected_vehicles_ids_list) < len(vehicle_ids_list) ):
@@ -1792,10 +1838,11 @@ show_optional_dataframe(
 
 
 
-
-
-
-
+##############################################
+## Show OSRM Wrong Map warning if necessary ##
+##############################################
+if( not WE_HAVE_CORRECT_OSRM_MAP ):
+    st.error(WRONG_OSRM_MAP_ERROR_STRING)
 
 
 
