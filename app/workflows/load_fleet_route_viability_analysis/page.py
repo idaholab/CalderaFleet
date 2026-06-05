@@ -385,10 +385,13 @@ with st.sidebar:
         if( all_uf_combined_files_uploaded ):
             
             if( "dict_with_uf_dataframes" not in st.session_state.pageCDM_session_state ):
-                st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] = \
-                            process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( simplecsv_inputs_dir,
-                                                                               PATH_TO_DEFAULT_CHARGING_MODELS,
-                                                                               os.path.join( uf_inputs_dir, "cdm_agent_itins_sim_uf_inputs.xlsx" ) )
+                dict_with_uf_dataframes, station_id_to_location_id_map = \
+                        process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets(
+                                                                    simplecsv_inputs_dir,
+                                                                    PATH_TO_DEFAULT_CHARGING_MODELS,
+                                                                    os.path.join( uf_inputs_dir, "cdm_agent_itins_sim_uf_inputs.xlsx" ) )
+                st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] = dict_with_uf_dataframes
+                st.session_state.pageCDM_session_state["station_id_to_location_id_map"] = station_id_to_location_id_map
                 copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir )
 
             st.session_state.pageCDM_session_state["inputs_uploaded_and_processed"] = True
@@ -1374,6 +1377,7 @@ if( "simulation_completed" not in st.session_state.pageCDM_session_state or \
 
 # Process output files to prepare for ICM.
 process_CDM_outputs_to_prepare_for_ICM( st.session_state.pageCDM_session_state["dict_with_uf_dataframes"],
+                                        st.session_state.pageCDM_session_state["station_id_to_location_id_map"],
                                         cdm_outputs_dir,
                                         foricm_outputs_dir )
 

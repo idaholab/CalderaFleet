@@ -30,6 +30,7 @@ from app.validation import (
     CHARGER_TYPES_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,
     LOCATIONS_BASE_NAME,
+    STATION_LOCATIONS_BASE_NAME,
     TRIPS_BASE_NAME,
     DWELL_CHARGING_BASE_NAME,
     MIDROUTE_CHARGING_BASE_NAME,
@@ -329,7 +330,7 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
                 station_id = station_id_counter
                 station_id_counter += 1
                 
-                station_id_to_location_id_map[station_id] = location_id
+                station_id_to_location_id_map[station_id] = (location_id,"dwell")
                 location_id_to_station_id_map[location_id] = station_id
                 station_data["station_id"].append( station_id )
                 station_data["lat"].append( location_id_to_latitude_map[location_id] )
@@ -379,6 +380,7 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
                             station_id_counter += 1
                             station_id_to_other_station_id_at_almost_same_location_if_needed[ pre_existing_station_id ] = station_id
                             station_data["station_id"].append( station_id )
+                            station_id_to_location_id_map[station_id] = (location_id,"midroute")
                             
                             purturb_lonlat_amount = 0.000412  ## About 150 feet in longitude-direction-distance.
                             station_data["lat"].append( location_id_to_latitude_map[location_id] + purturb_lonlat_amount )
@@ -392,7 +394,7 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
                     station_id = station_id_counter
                     station_id_counter += 1
                     
-                    station_id_to_location_id_map[station_id] = location_id
+                    station_id_to_location_id_map[station_id] = (location_id,"midroute")
                     location_id_to_station_id_map[location_id] = station_id
                     station_data["station_id"].append( station_id )
                     station_data["lat"].append( location_id_to_latitude_map[location_id] )
@@ -589,6 +591,7 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
         index=False
     )
 
+    return station_id_to_location_id_map
 
 
 def process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( output_dir,
@@ -606,15 +609,17 @@ def process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( output
     else:
         evse_inputs_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
         charger_types_df = convert_EVSE_inputs_to_charger_types_dataframe( evse_inputs_df )
-    process_user_friendly_routes_analysis_inputs_from_pandas_dataframes( output_dir,
-                                                                         path_to_default_charging_models,
-                                                                         vehicles_df,
-                                                                         trips_df,
-                                                                         vehicle_types_df,
-                                                                         locations_df,
-                                                                         dwell_charging_df,
-                                                                         midroute_charging_df,
-                                                                         charger_types_df )
+    station_id_to_location_id_map = process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
+                                                                        output_dir,
+                                                                        path_to_default_charging_models,
+                                                                        vehicles_df,
+                                                                        trips_df,
+                                                                        vehicle_types_df,
+                                                                        locations_df,
+                                                                        dwell_charging_df,
+                                                                        midroute_charging_df,
+                                                                        charger_types_df )
+    return station_id_to_location_id_map
 
 
 def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( output_dir,
@@ -666,10 +671,13 @@ def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( ou
         CHARGER_TYPES_BASE_NAME: charger_types_df
     })
     # Returns the original user-friendly dataframes.
-    process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( output_dir,
-                                                     path_to_default_charging_models,
-                                                     dict_with_uf_dataframes )
-    return dict_with_uf_dataframes
+    station_id_to_location_id_map = process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict(
+                                                        output_dir,
+                                                        path_to_default_charging_models,
+                                                        dict_with_uf_dataframes )
+    
+    # Return the uf dataframes, and a dictionary mapping station_id to location_id.
+    return dict_with_uf_dataframes, station_id_to_location_id_map
 
 
 
@@ -715,12 +723,13 @@ def copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir
 ### Process and prepare the outputs of Caldera_CDM (routes analysis)
 ### for input into Caldera_ICM (power profile and costs analysis)
 def process_CDM_outputs_to_prepare_for_ICM( dict_with_uf_dataframes,
+                                            station_id_to_location_id_map,
                                             path_to_cdm_outputs,
                                             path_to_foricm_outputs ):
 
     CE_ICM_path = path_to_cdm_outputs / "CE_ICM.csv"
     SE_ICM_path = path_to_cdm_outputs / "SE_ICM.csv"
-        
+    
     #################################################################
     ## Load 'CE_ICM.csv' to convert to 'Dwell_Events.csv' ##
     #################################################################
@@ -770,6 +779,22 @@ def process_CDM_outputs_to_prepare_for_ICM( dict_with_uf_dataframes,
     sedf = sedf[keep_cols_sedf]
     sedf = sedf.rename(columns=old_and_new_cols_names)
     
+    ################################################
+    ###  Generate "Station_Locations" dataframe. ###
+    ################################################
+    
+    sl_colnames = ["station_id","location_id","station_type"]
+    sl_datadict = dict()
+    for cn in sl_colnames:
+        sl_datadict[cn] = []
+    for station_id in station_id_to_location_id_map:
+        (location_id,station_type) = station_id_to_location_id_map[station_id]
+        sl_datadict["station_id"].append( station_id )
+        sl_datadict["location_id"].append( location_id )
+        sl_datadict["station_type"].append( station_type )
+    sl_df = pd.DataFrame.from_dict(sl_datadict)
+    sl_df = sl_df.reindex(columns=sl_colnames)
+    
     ###############################################################
     ## Write the dataframes to a .xlsx file with multiple sheets ##
     ###############################################################
@@ -779,13 +804,17 @@ def process_CDM_outputs_to_prepare_for_ICM( dict_with_uf_dataframes,
         ELECTRIC_VEHICLE_TYPES_BASE_NAME: dict_with_uf_dataframes[ELECTRIC_VEHICLE_TYPES_BASE_NAME],
         CHARGER_TYPES_BASE_NAME: dict_with_uf_dataframes[CHARGER_TYPES_BASE_NAME],
         STATION_CONFIGURATION_BASE_NAME: sedf,
-        DWELL_EVENTS_BASE_NAME: cedf
+        DWELL_EVENTS_BASE_NAME: cedf,
+        LOCATIONS_BASE_NAME: dict_with_uf_dataframes[LOCATIONS_BASE_NAME],
+        STATION_LOCATIONS_BASE_NAME: sl_df
     }
     dfs_keys_ordered = [
         ELECTRIC_VEHICLE_TYPES_BASE_NAME,
         CHARGER_TYPES_BASE_NAME,
         STATION_CONFIGURATION_BASE_NAME,
-        DWELL_EVENTS_BASE_NAME
+        DWELL_EVENTS_BASE_NAME,
+        LOCATIONS_BASE_NAME,
+        STATION_LOCATIONS_BASE_NAME
     ]
     with pd.ExcelWriter(updated_XLSX_path) as writer:
         for name in dfs_keys_ordered:

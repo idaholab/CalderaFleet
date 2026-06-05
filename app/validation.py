@@ -142,6 +142,9 @@ class FleetVehiclesValidationError(ValueError):
 class LocationsValidationError(ValueError):
     """Raised when the charger types input file does not match the expected schema."""
 
+class StationLocationsValidationError(ValueError):
+    """Raised when the charger types input file does not match the expected schema."""
+
 class TripsValidationError(ValueError):
     """Raised when the charger types input file does not match the expected schema."""
 
@@ -312,6 +315,26 @@ NONNEGATIVE_LOCATIONS_COLUMNS = [
 ###
 ###
 
+STATION_LOCATIONS_BASE_NAME = "Station_Locations"
+EXPECTED_STATION_LOCATIONS_FILENAME = STATION_LOCATIONS_BASE_NAME+".csv"
+REQUIRED_STATION_LOCATIONS_COLUMNS = [
+    "station_id",
+    "location_id"
+]
+OPTIONAL_STATION_LOCATIONS_COLUMNS = [
+    "station_type"
+]
+NUMERIC_STATION_LOCATIONS_COLUMNS = [
+    "station_id",
+    "location_id"
+]
+NONNEGATIVE_STATION_LOCATIONS_COLUMNS = [
+]
+
+###
+###
+###
+
 TRIPS_BASE_NAME = "Trips"
 EXPECTED_TRIPS_FILENAME = TRIPS_BASE_NAME+".csv"
 REQUIRED_TRIPS_COLUMNS = [
@@ -460,7 +483,9 @@ REQUIRED_ICM_WORKBOOK_SHEETS = [
 ]
 
 OPTIONAL_ICM_WORKBOOK_SHEETS = [
-    CHARGER_TYPES_BASE_NAME
+    CHARGER_TYPES_BASE_NAME,
+    LOCATIONS_BASE_NAME,
+    STATION_LOCATIONS_BASE_NAME
 ]
 
 ###
@@ -936,6 +961,67 @@ def validate_locations_dataframe(
         )
     
     return validated
+
+
+
+
+
+
+
+
+
+#########################
+############################
+##############################
+#################################
+## STATION_LOCATIONS validation ##
+#################################
+##############################
+############################
+#########################
+
+def validate_station_locations_dataframe(
+    df: pd.DataFrame,
+    csv_path: str | Path,
+) -> pd.DataFrame:
+    csv_name = Path(csv_path).name
+    if csv_name != EXPECTED_STATION_LOCATIONS_FILENAME:
+        raise StationLocationsValidationError(
+            f"{STATION_LOCATIONS_BASE_NAME} file must be named {EXPECTED_STATION_LOCATIONS_FILENAME}. "
+            f"Received: {csv_name}"
+        )
+    
+    try:
+        validated = _validate_dataframe_columns_helper(
+            df,
+            REQUIRED_STATION_LOCATIONS_COLUMNS,
+            OPTIONAL_STATION_LOCATIONS_COLUMNS,
+            NUMERIC_STATION_LOCATIONS_COLUMNS,
+            NONNEGATIVE_STATION_LOCATIONS_COLUMNS,
+            False, # <-- boolean value 'ok_to_be_empty' 
+            "Station_Locations",
+        )
+    except ValueError as exc:
+        raise StationLocationsValidationError(str(exc)) from exc
+
+    # Make sure all station ids are unique.
+    for col in ["station_id"]:
+        validated[col] = validated[col].astype(str).str.strip()
+        if (validated[col] == "").any():
+            raise StationLocationsValidationError(f"{col} cannot be blank.")
+    duplicated_ids = (
+        validated.loc[validated["station_id"].duplicated(), "station_id"].unique().tolist()
+    )
+    if duplicated_ids:
+        raise StationLocationsValidationError(
+            f"Error: station_id values must be unique. Duplicate ids: {duplicated_ids}"
+        )
+    
+    return validated
+
+
+
+
 
 
 
