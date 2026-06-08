@@ -436,8 +436,8 @@ REQUIRED_DWELL_EVENTS_COLUMNS = [
     "vehicle_type",
     "dwell_start_time_hrs",
     "dwell_end_time_hrs",
-    "arrival_soc_ratio",
-    "departure_soc_ratio"
+    "arrival_SOC_percent",
+    "departure_SOC_percent"
 ]
 OPTIONAL_DWELL_EVENTS_COLUMNS = [
 ]
@@ -447,8 +447,8 @@ NUMERIC_DWELL_EVENTS_COLUMNS = [
     "vehicle_id",
     "dwell_start_time_hrs",
     "dwell_end_time_hrs",
-    "arrival_soc_ratio",
-    "departure_soc_ratio"
+    "arrival_SOC_percent",
+    "departure_SOC_percent"
 ]
 NONNEGATIVE_DWELL_EVENTS_COLUMNS = [
     "dwell_start_time_hrs"
@@ -1342,16 +1342,17 @@ def validate_dwell_events_dataframe(
             "dwell_end_time_hrs must be greater than dwell_start_time_hrs."
         )
 
-    for col in ("arrival_soc_ratio", "departure_soc_ratio"):
-        if ((validated[col] < 0) | (validated[col] > 1)).any():
+    for col in ("arrival_SOC_percent", "departure_SOC_percent"):
+        epsilon = 1e-8
+        if ((validated[col] < 0.0-epsilon) | (validated[col] > 100.0+epsilon)).any():
             for kk,x in enumerate(validated[col]):
-                if( x < 0 or x > 1 ):
-                    print( "Column '"+str(col)+"' value on row index "+str(kk)+" not between 0 and 1: ", x )
-            raise DwellEventsValidationError(f"{col} must contain values between 0 and 1.")
+                if( x < 0.0-epsilon or x > 100.0+epsilon ):
+                    print( "Column '"+str(col)+"' value on row index "+str(kk)+" not between 0 and 100: ", x )
+            raise DwellEventsValidationError(f"{col} must contain values between 0 and 100.")
 
-    if (validated["departure_soc_ratio"] < validated["arrival_soc_ratio"]).any():
+    if (validated["departure_SOC_percent"] < validated["arrival_SOC_percent"]).any():
         raise DwellEventsValidationError(
-            "departure_soc_ratio must be greater than or equal to arrival_soc_ratio."
+            "departure_SOC_percent must be greater than or equal to arrival_SOC_percent."
         )
 
     allowed_charger_ids_set = {int(value) for value in allowed_charger_ids}

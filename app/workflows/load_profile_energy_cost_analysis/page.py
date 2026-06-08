@@ -673,7 +673,7 @@ station_description_str = get_station_id_string_with_location_description(
     locationid_to_shortdesc_map,
     locationid_to_longdesc_map
 )
-st.subheader("Power Profile for "+station_description_str)
+st.subheader("Power Profile -- "+station_description_str)
 time_cols_list = [c for c in plot_df.columns if c.startswith("sim_time_hours")]
 y_cols = [c for c in plot_df.columns if (c not in time_cols_list) ]
 if y_cols:
@@ -706,7 +706,7 @@ show_optional_dataframe(
 )
 
 
-st.subheader("Total Electricity Cost by Control Strategy (for Station "+str(st.session_state.pageICM_session_state["last_run_selected_station_id"])+")")
+st.subheader("Total Electricity Cost by Control Strategy -- "+station_description_str)
 
 # Create 4 columns
 cols = st.columns(4)

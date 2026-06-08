@@ -204,8 +204,8 @@ def df_to_charge_events(dwell_events_df: pd.DataFrame, strategy) -> List[charge_
             r.vehicle_type,
             r.dwell_start_time_hrs * 3600,
             r.dwell_end_time_hrs * 3600,
-            r.arrival_soc_ratio * 100,
-            r.departure_soc_ratio * 100,
+            r.arrival_SOC_percent,
+            r.departure_SOC_percent,
             scc,
             control_enums
         )

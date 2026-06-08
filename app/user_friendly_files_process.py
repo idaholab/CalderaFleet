@@ -753,13 +753,30 @@ def process_CDM_outputs_to_prepare_for_ICM( dict_with_uf_dataframes,
         "pev_type": "vehicle_type",
         "start_time": "dwell_start_time_hrs",
         "end_time_prk": "dwell_end_time_hrs",
-        "soc_i": "arrival_soc_ratio",
-        "soc_f": "departure_soc_ratio"
+        "soc_i": "arrival_SOC_percent",
+        "soc_f": "departure_SOC_percent"
     })
-    keep_cols_sedf = list(old_and_new_cols_names.keys())
-    cedf = cedf[keep_cols_sedf]
-    cedf = cedf.rename(columns=old_and_new_cols_names)
-    
+    new_cols_order = [
+        "dwell_event_id",
+        "charger_id",
+        "vehicle_id",
+        "vehicle_type",
+        "dwell_start_time_hrs",
+        "dwell_end_time_hrs",
+        "arrival_SOC_percent",
+        "departure_SOC_percent"
+    ]
+    dwellevents_data = dict()
+    for oldcolname, newcolname in old_and_new_cols_names.items():
+        dwellevents_data[newcolname] = cedf[oldcolname].to_list()
+    # Convert the SOC from ratio to percent.
+    for i in range(0,len(cedf)):
+        dwellevents_data["arrival_SOC_percent"][i] *= 100.0
+        dwellevents_data["departure_SOC_percent"][i] *= 100.0
+    dwellevents_df = pd.DataFrame.from_dict(dwellevents_data)
+    dwellevents_df = dwellevents_df.reindex(columns=new_cols_order)    
+
+
     #################################################################
     ## Load 'SE_ICM.csv' to convert to 'Station_Configuration.csv' ##
     #################################################################
@@ -804,7 +821,7 @@ def process_CDM_outputs_to_prepare_for_ICM( dict_with_uf_dataframes,
         ELECTRIC_VEHICLE_TYPES_BASE_NAME: dict_with_uf_dataframes[ELECTRIC_VEHICLE_TYPES_BASE_NAME],
         CHARGER_TYPES_BASE_NAME: dict_with_uf_dataframes[CHARGER_TYPES_BASE_NAME],
         STATION_CONFIGURATION_BASE_NAME: sedf,
-        DWELL_EVENTS_BASE_NAME: cedf,
+        DWELL_EVENTS_BASE_NAME: dwellevents_df,
         LOCATIONS_BASE_NAME: dict_with_uf_dataframes[LOCATIONS_BASE_NAME],
         STATION_LOCATIONS_BASE_NAME: sl_df
     }
