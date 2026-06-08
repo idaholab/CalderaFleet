@@ -27,6 +27,8 @@ from app.validation import (
     validate_electric_vehicle_types_dataframe,
     validate_icm_workbook_sheet_names,
     validate_station_configuration_dataframe,
+    validate_locations_dataframe,
+    validate_station_locations_dataframe
 )
 from app.ui_helpers import (
     DEBUG_MODE,
@@ -34,6 +36,7 @@ from app.ui_helpers import (
     inject_button_styles,
     load_csv,
     render_logo,
+    get_station_id_string_with_location_description,
     render_station_selector,
     show_optional_dataframe,
     upload_excel_workbook_section,
@@ -55,6 +58,7 @@ from app.validation import (
     CHARGER_TYPES_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,
     LOCATIONS_BASE_NAME,
+    STATION_LOCATIONS_BASE_NAME,
     TRIPS_BASE_NAME,
     DWELL_CHARGING_BASE_NAME,
     MIDROUTE_CHARGING_BASE_NAME,
@@ -247,6 +251,33 @@ with st.sidebar:
         
         station_configuration_data = workbook_sheets[STATION_CONFIGURATION_BASE_NAME]
         dwell_events_data = workbook_sheets[DWELL_EVENTS_BASE_NAME]
+        
+        # -- helper to ensure expected dictionary format --
+        def convert_dict_string_keys_to_int_keys(old_dict):
+            new_dict = dict()
+            for key in old_dict:
+                new_dict[int(key)] = old_dict[key]
+            return new_dict
+        
+        if( LOCATIONS_BASE_NAME in workbook_sheets and workbook_sheets[LOCATIONS_BASE_NAME] is not None ):
+            locations_data = workbook_sheets[LOCATIONS_BASE_NAME]
+            locations_data = validate_locations_dataframe( locations_data, LOCATIONS_BASE_NAME+".csv" )
+            locationid_to_shortdesc_map = convert_dict_string_keys_to_int_keys( locations_data.set_index("location_id")["short_description"].to_dict() )
+            locationid_to_longdesc_map = convert_dict_string_keys_to_int_keys( locations_data.set_index("location_id")["long_description"].to_dict() )
+        else:
+            locations_data = None
+            locationid_to_shortdesc_map = None
+            locationid_to_longdesc_map = None
+        
+        if( STATION_LOCATIONS_BASE_NAME in workbook_sheets and workbook_sheets[STATION_LOCATIONS_BASE_NAME] is not None ):
+            station_locs_data = workbook_sheets[STATION_LOCATIONS_BASE_NAME]
+            station_locs_data = validate_station_locations_dataframe( station_locs_data, STATION_LOCATIONS_BASE_NAME+".csv" )
+            stationid_to_locationid_map = convert_dict_string_keys_to_int_keys( station_locs_data.set_index("station_id")["location_id"].to_dict() )
+            stationid_to_stationtype_map = convert_dict_string_keys_to_int_keys( station_locs_data.set_index("station_id")["station_type"].to_dict() )
+        else:
+            station_locs_data = None
+            stationid_to_locationid_map = None
+            stationid_to_stationtype_map = None
 
         electric_vehicle_types_uploaded_path = Path(ELECTRIC_VEHICLE_TYPES_BASE_NAME+".csv")
         charger_types_uploaded_path = Path(CHARGER_TYPES_BASE_NAME+".csv")
@@ -309,8 +340,12 @@ with st.sidebar:
     unique_station_ids, selected_station_id = render_station_selector(
         station_configuration_data=station_configuration_data,
         page_session_state=st.session_state.pageICM_session_state,
+        session_key="selected_station_id",
+        stationid_to_locationid_map = stationid_to_locationid_map,
+        stationid_to_stationtype_map = stationid_to_stationtype_map,
+        locationid_to_shortdesc_map = locationid_to_shortdesc_map,
+        locationid_to_longdesc_map = locationid_to_longdesc_map,
     )
-
 
     if selected_station_id is None:
         st.stop()
@@ -631,7 +666,14 @@ plot_df = st.session_state.pageICM_session_state["last_run_plot_df"]
 price_result = st.session_state.pageICM_session_state["last_run_price_result"]
 
 # Streamlit chart: multiple y columns on same plot
-st.subheader("Power Profile (for Station "+str(st.session_state.pageICM_session_state["last_run_selected_station_id"])+")")
+station_description_str = get_station_id_string_with_location_description(
+    int(st.session_state.pageICM_session_state["last_run_selected_station_id"]),
+    stationid_to_locationid_map,
+    stationid_to_stationtype_map,
+    locationid_to_shortdesc_map,
+    locationid_to_longdesc_map
+)
+st.subheader("Power Profile for "+station_description_str)
 time_cols_list = [c for c in plot_df.columns if c.startswith("sim_time_hours")]
 y_cols = [c for c in plot_df.columns if (c not in time_cols_list) ]
 if y_cols:

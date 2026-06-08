@@ -241,30 +241,70 @@ def show_optional_dataframe(
             st.write(df)
 
 
+
+
+def get_station_id_string_with_location_description(
+    station_id: int,
+    stationid_to_locationid_map = None,
+    stationid_to_stationtype_map = None,
+    locationid_to_shortdesc_map = None,
+    locationid_to_longdesc_map = None,
+) -> str:
+    item_str = "Station Id " + str(station_id)
+    if( stationid_to_stationtype_map is not None ):
+        item_str += " ("+stationid_to_stationtype_map[int(station_id)]+")"
+    if( stationid_to_locationid_map is not None ):
+        loc_id = stationid_to_locationid_map[int(station_id)]
+        item_str += " at Location "+str(loc_id)
+        if( locationid_to_shortdesc_map is not None ):
+            shortdesc = locationid_to_shortdesc_map[int(loc_id)]
+            item_str += " ("+shortdesc+")"
+    return item_str
+
+
+
+
 def render_station_selector(
     station_configuration_data: pd.DataFrame,
     page_session_state: dict,
     session_key: str = "selected_station_id",
+    stationid_to_locationid_map = None,
+    stationid_to_stationtype_map = None,
+    locationid_to_shortdesc_map = None,
+    locationid_to_longdesc_map = None,
 ) -> tuple[list[int], int | None]:
     unique_station_ids = sorted(station_configuration_data["station_id"].unique().tolist())
     if not unique_station_ids:
         raise ValueError("Station configuration data must contain at least one station_id.")
-
+    
+    formatted_unique_station_ids = []
+    for sid in unique_station_ids:
+        item_str = get_station_id_string_with_location_description(
+                                    sid,
+                                    stationid_to_locationid_map,
+                                    stationid_to_stationtype_map,
+                                    locationid_to_shortdesc_map,
+                                    locationid_to_longdesc_map )
+        formatted_unique_station_ids.append(item_str)
+    
     previous_station_id = page_session_state.get(session_key)
     selected_station_index = None
     if previous_station_id in unique_station_ids:
         selected_station_index = unique_station_ids.index(previous_station_id)
 
     st.subheader("Select Station")
-    selected_station_id = st.selectbox(
-        "Station ID",
-        options=unique_station_ids,
+    selected_station_id_selection_string = st.selectbox(
+        "Station Id",
+        options=formatted_unique_station_ids,
         index=selected_station_index,
         placeholder="Select a station",
-        help="Station IDs are loaded from the validated Station_Configuration sheet.",
+        help="Station Ids are loaded from the validated Station_Configuration sheet.",
     )
+    if( selected_station_id_selection_string == None ):
+        selected_station_id = None
+    else:
+        selected_station_id = unique_station_ids[ formatted_unique_station_ids.index(selected_station_id_selection_string) ]
     page_session_state[session_key] = selected_station_id
-
     return unique_station_ids, selected_station_id
 
 
