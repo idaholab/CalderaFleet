@@ -8,6 +8,7 @@ import streamlit as st
 import os
 import shutil
 import numpy
+from datetime import datetime, timedelta
 
 DEBUG_MODE = True
 
@@ -27,6 +28,18 @@ def arcDistanceOnEarthSphere( lon1, lat1, lon2, lat2 ):
     meters = R * c  # output distance in meters
     miles = meters*100/2.54/12/5280
     return miles
+
+
+# --- helper function ---
+def first_monday_morning_before(dt):
+    # Find how many days since last Monday
+    days_since_monday = dt.weekday() % 7
+    last_monday = dt - timedelta(days=days_since_monday)
+    monday_morning = last_monday.replace(hour=0, minute=0, second=0, microsecond=0)
+    # If dt is earlier than Monday morning, go back one more week
+    if monday_morning > dt:
+        monday_morning -= timedelta(days=7)
+    return monday_morning
 
 
 def inject_button_styles() -> None:

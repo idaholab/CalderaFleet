@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy
 
 from app.ui_helpers import (
-    arcDistanceOnEarthSphere
+    arcDistanceOnEarthSphere,
+    first_monday_morning_before
 )
 
 from app.validation import (
@@ -505,17 +506,6 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
     for coltitle in target_final_socs_col_titles:
         target_final_socs_data[coltitle] = []
 
-    # --- helper function ---
-    def first_monday_morning_before(dt):
-        # Find how many days since last Monday
-        days_since_monday = dt.weekday() % 7
-        last_monday = dt - timedelta(days=days_since_monday)
-        monday_morning = last_monday.replace(hour=0, minute=0, second=0, microsecond=0)
-        # If dt is earlier than Monday morning, go back one more week
-        if monday_morning > dt:
-            monday_morning -= timedelta(days=7)
-        return monday_morning
-
     earliest_datetime = datetime(9999, 1, 1)
     for i in range(0,len(trips_df)):
         row = trips_df.iloc[[i]]
@@ -591,7 +581,7 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
         index=False
     )
 
-    return station_id_to_location_id_map
+    return station_id_to_location_id_map, first_monday_morning_before_earliest_datetime
 
 
 def process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( output_dir,
@@ -609,7 +599,8 @@ def process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( output
     else:
         evse_inputs_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
         charger_types_df = convert_EVSE_inputs_to_charger_types_dataframe( evse_inputs_df )
-    station_id_to_location_id_map = process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
+    station_id_to_location_id_map, first_monday_morning_before_earliest_datetime = \
+                            process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
                                                                         output_dir,
                                                                         path_to_default_charging_models,
                                                                         vehicles_df,
@@ -619,7 +610,7 @@ def process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict( output
                                                                         dwell_charging_df,
                                                                         midroute_charging_df,
                                                                         charger_types_df )
-    return station_id_to_location_id_map
+    return station_id_to_location_id_map, first_monday_morning_before_earliest_datetime
 
 
 def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( output_dir,
@@ -671,13 +662,14 @@ def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( ou
         CHARGER_TYPES_BASE_NAME: charger_types_df
     })
     # Returns the original user-friendly dataframes.
-    station_id_to_location_id_map = process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict(
+    station_id_to_location_id_map, first_monday_morning_before_earliest_datetime = \
+                            process_user_friendly_routes_analysis_inputs_from_df_dataframes_dict(
                                                         output_dir,
                                                         path_to_default_charging_models,
                                                         dict_with_uf_dataframes )
     
     # Return the uf dataframes, and a dictionary mapping station_id to location_id.
-    return dict_with_uf_dataframes, station_id_to_location_id_map
+    return dict_with_uf_dataframes, station_id_to_location_id_map, first_monday_morning_before_earliest_datetime
 
 
 
@@ -724,6 +716,7 @@ def copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir
 ### for input into Caldera_ICM (power profile and costs analysis)
 def process_CDM_outputs_to_prepare_for_ICM( dict_with_uf_dataframes,
                                             station_id_to_location_id_map,
+                                            first_monday_morning_before_earliest_datetime,
                                             path_to_cdm_outputs,
                                             path_to_foricm_outputs ):
 
@@ -751,8 +744,8 @@ def process_CDM_outputs_to_prepare_for_ICM( dict_with_uf_dataframes,
         "SE_id": "charger_id",
         "pev_id": "vehicle_id",
         "pev_type": "vehicle_type",
-        "start_time": "dwell_start_time_hrs",
-        "end_time_prk": "dwell_end_time_hrs",
+        "start_time": "dwell_start_time",
+        "end_time_prk": "dwell_end_time",
         "soc_i": "arrival_SOC_percent",
         "soc_f": "departure_SOC_percent"
     })
@@ -761,14 +754,18 @@ def process_CDM_outputs_to_prepare_for_ICM( dict_with_uf_dataframes,
         "charger_id",
         "vehicle_id",
         "vehicle_type",
-        "dwell_start_time_hrs",
-        "dwell_end_time_hrs",
+        "dwell_start_time",
+        "dwell_end_time",
         "arrival_SOC_percent",
         "departure_SOC_percent"
     ]
     dwellevents_data = dict()
     for oldcolname, newcolname in old_and_new_cols_names.items():
         dwellevents_data[newcolname] = cedf[oldcolname].to_list()
+    # Convert the time from hrs to a datetime.
+    for i in range(0,len(cedf)):
+        dwellevents_data["dwell_start_time"][i] = first_monday_morning_before_earliest_datetime + timedelta(hours=dwellevents_data["dwell_start_time"][i])
+        dwellevents_data["dwell_end_time"][i] = first_monday_morning_before_earliest_datetime + timedelta(hours=dwellevents_data["dwell_end_time"][i])
     # Convert the SOC from ratio to percent.
     for i in range(0,len(cedf)):
         dwellevents_data["arrival_SOC_percent"][i] *= 100.0

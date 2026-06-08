@@ -7,6 +7,7 @@ from typing import List
 import time
 import numpy as np
 import streamlit as st
+from datetime import datetime, timedelta
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -22,6 +23,10 @@ from Caldera_models import (
     battery_chemistry,
 )
 from Caldera_globals import *
+
+from app.ui_helpers import (
+    first_monday_morning_before
+)
 
 
 def station_id_to_grid_node_id(station_id) -> str:
@@ -195,6 +200,19 @@ def df_to_charge_events(dwell_events_df: pd.DataFrame, strategy) -> List[charge_
 
     scc = stop_charging_criteria()
 
+    # Find the first monday morning before the earliest time in the data, to be our
+    # simulation reference point.
+    earliest_datetime = datetime(9999, 1, 1)
+    for i in range(0,len(dwell_events_df)):
+        row = dwell_events_df.iloc[[i]]
+        dwell_start_time = pd.to_datetime(row["dwell_start_time"].item())
+        dwell_end_time = pd.to_datetime(row["dwell_end_time"].item()) 
+        if( dwell_start_time < dwell_end_time ):
+            earliest_datetime = dwell_start_time
+        if( dwell_end_time < dwell_start_time ):
+            earliest_datetime = dwell_end_time
+    first_monday_morning_before_earliest_datetime = first_monday_morning_before( earliest_datetime )
+
     return [
         charge_event_data(
             r.dwell_event_id,
@@ -202,8 +220,8 @@ def df_to_charge_events(dwell_events_df: pd.DataFrame, strategy) -> List[charge_
             r.charger_id,
             r.vehicle_id,
             r.vehicle_type,
-            r.dwell_start_time_hrs * 3600,
-            r.dwell_end_time_hrs * 3600,
+            int((r.dwell_start_time - first_monday_morning_before_earliest_datetime).total_seconds()),
+            int((r.dwell_end_time - first_monday_morning_before_earliest_datetime).total_seconds()),
             r.arrival_SOC_percent,
             r.departure_SOC_percent,
             scc,

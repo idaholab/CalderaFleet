@@ -434,8 +434,8 @@ REQUIRED_DWELL_EVENTS_COLUMNS = [
     "charger_id",
     "vehicle_id",
     "vehicle_type",
-    "dwell_start_time_hrs",
-    "dwell_end_time_hrs",
+    "dwell_start_time",
+    "dwell_end_time",
     "arrival_SOC_percent",
     "departure_SOC_percent"
 ]
@@ -445,13 +445,10 @@ NUMERIC_DWELL_EVENTS_COLUMNS = [
     "dwell_event_id",
     "charger_id",
     "vehicle_id",
-    "dwell_start_time_hrs",
-    "dwell_end_time_hrs",
     "arrival_SOC_percent",
     "departure_SOC_percent"
 ]
 NONNEGATIVE_DWELL_EVENTS_COLUMNS = [
-    "dwell_start_time_hrs"
 ]
 
 ##################
@@ -1337,9 +1334,9 @@ def validate_dwell_events_dataframe(
             f"dwell_event_id values must be unique. Duplicate values: {duplicated_ids}"
         )
 
-    if (validated["dwell_end_time_hrs"] <= validated["dwell_start_time_hrs"]).any():
+    if (validated["dwell_end_time"] <= validated["dwell_start_time"]).any():
         raise DwellEventsValidationError(
-            "dwell_end_time_hrs must be greater than dwell_start_time_hrs."
+            "dwell_end_time must be greater than dwell_start_time."
         )
 
     for col in ("arrival_SOC_percent", "departure_SOC_percent"):

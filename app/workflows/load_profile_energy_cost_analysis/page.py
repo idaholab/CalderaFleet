@@ -357,9 +357,10 @@ with st.sidebar:
 ### Determine the number of days of the   ###
 ### simulation based on dwell_events_data ###
 #############################################
-min_start_time_hrs = dwell_events_data["dwell_start_time_hrs"].to_numpy().min()
-max_end_time_hrs = dwell_events_data["dwell_end_time_hrs"].to_numpy().max()
-simulation_length_days = int( numpy.ceil( (max_end_time_hrs - min_start_time_hrs)/24.0 ) )
+
+min_start_time = min( dwell_events_data["dwell_start_time"].to_list() )
+max_end_time = max( dwell_events_data["dwell_end_time"].to_list() )
+simulation_length_days = int( numpy.ceil( (max_end_time - min_start_time).total_seconds() / 86400.0 ) )
 
 
 with st.sidebar:
@@ -661,6 +662,7 @@ if st.session_state.pageICM_session_state["last_run_plot_df"] is None or st.sess
 
 if st.session_state.pageICM_session_state["last_run_signature"] != current_run_signature:
     st.info("Inputs changed. Click Run Simulation to refresh results.")
+    st.stop()
 
 plot_df = st.session_state.pageICM_session_state["last_run_plot_df"]
 price_result = st.session_state.pageICM_session_state["last_run_price_result"]
