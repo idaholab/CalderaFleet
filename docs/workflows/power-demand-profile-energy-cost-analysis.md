@@ -4,14 +4,23 @@ Use this workflow to estimate station power demand and compare electricity cost 
 
 ## Inputs
 
-The workflow accepts an Excel workbook with these sheets in this order:
+The workflow accepts an Excel workbook with with these required and optional sheets.
+
+Required sheets:
 
 | Sheet | Purpose |
 | --- | --- |
 | `Electric_Vehicle_Types` | Defines vehicle type battery capacity and efficiency. |
-| `Charger_Types` | Defines charger power, voltage, current, and standby power values. |
 | `Station_Configuration` | Maps chargers to stations. |
 | `Dwell_Events` | Defines vehicle dwell windows, charger assignments, and state of charge targets. |
+
+Optional sheets:
+
+| Sheet | Purpose |
+| --- | --- |
+| `Charger_Types` | Defines charger power, voltage, current, and standby power values. If not included, then default charger types will be used. |
+| `Locations` | If included, provides location details of locations where stations are located to help differentiate stations in the user interface. |
+| `Station_Locations` | If included, specifies each station's location and station-type to to help differentiate stations in the user interface. |
 
 You can upload a workbook directly, or select an existing `.xlsx` file produced by the fleet route workflow.
 

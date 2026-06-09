@@ -1,6 +1,17 @@
 # Fleet Route Inputs
 
-The fleet route workflow uses a user-friendly workbook with required and optional sheets.
+The fleet route workflow uses a user-friendly workbook with the following required and optional sheets:
+
+1. `Electric_Vehicle_Types` (Required)
+2. `Charger_Types` (Optional)
+3. `Fleet_Vehicles` (Required)
+4. `Locations` (Required)
+5. `Trips` (Required)
+6. `Dwell_Charging` (Optional)
+7. `Midroute_Charging` (Optional)
+
+If the required sheets are missing, then validation fails before the simulation starts.
+
 
 ## Required Sheets
 
@@ -34,13 +45,13 @@ The fleet route workflow uses a user-friendly workbook with required and optiona
 
 ### `Trips`
 
-| Column name | Requirement | Data type | Description |
-|:------------|:------------------|:---------:|:------------|
-| `vehicle_id`                | Required | integer | Vehicle assigned to the trip. |
-| `departure_location_id`     | Required | integer | Origin location. |
-| `departure_time`            | Required | string  | Trip departure time, in format MM/DD/YYYY hh:mm:ss AM/PM |
-| `arrival_location_id`       | Required | integer | Destination location. |
-| `arrival_time`              | Required | string  | Trip arrival time, in format MM/DD/YYYY hh:mm:ss AM/PM |
+| Column name              | Requirement | Data type             | Description |
+|:-------------------------|:------------|:---------------------:|:------------|
+| `vehicle_id`             | Required    | integer               | Vehicle assigned to the trip. |
+| `departure_location_id`  | Required    | integer               | Origin location. |
+| `departure_time`         | Required    | Date/Time (Timestamp) | Trip departure time, as an Excel Date/Time (Timestamp). |
+| `arrival_location_id`    | Required    | integer               | Destination location. |
+| `arrival_time`           | Required    | Date/Time (Timestamp) | Trip arrival time, as an Excel Date/Time (Timestamp). |
 
 
 ## Optional Sheets

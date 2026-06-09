@@ -4,7 +4,9 @@ Use this workflow to evaluate whether a fleet can complete planned trips with th
 
 ## Inputs
 
-The workflow accepts a user-friendly Excel workbook with required and optional sheets. The required sheets are:
+The workflow accepts a user-friendly Excel workbook with these required and optional sheets.
+
+Required sheets:
 
 | Sheet | Purpose |
 | --- | --- |
@@ -17,7 +19,7 @@ Optional sheets:
 
 | Sheet | Purpose |
 | --- | --- |
-| `Charger_Types` | Defines charger power, voltage, current, and standby power values. |
+| `Charger_Types` | Defines charger power, voltage, current, and standby power values. If not included, then default charger types will be used. |
 | `Dwell_Charging` | Defines charging available while vehicles dwell at locations. |
 | `Midroute_Charging` | Defines charging available during route execution. |
 
