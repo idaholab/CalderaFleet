@@ -26,7 +26,6 @@ from app.validation import (
     validate_dwell_charging_dataframe,
     validate_midroute_charging_dataframe,
     validate_cdm_workbook_sheet_names,
-    ICM_EV_INPUTS_BASE_NAME,
     ELECTRIC_VEHICLE_TYPES_BASE_NAME,
     CHARGER_TYPES_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,

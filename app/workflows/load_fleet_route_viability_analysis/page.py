@@ -1356,6 +1356,7 @@ if "ready_for_simulation" not in st.session_state.pageCDM_session_state:
 
 
 
+
 ###############################################
 ###############################################
 ###############################################
@@ -1366,8 +1367,13 @@ if "ready_for_simulation" not in st.session_state.pageCDM_session_state:
 ###############################################
 ###############################################
 
-if( "simulation_completed" not in st.session_state.pageCDM_session_state or \
-    st.session_state.pageCDM_session_state["simulation_completed"] == False ):
+if not st.session_state.pageCDM_session_state.get("simulation_completed", False):
+    ##### The spinner wasn't working for me so I'll just leave
+    ##### this here to try fixing it another day.
+    # with st.sidebar:
+    #     spinner_slot = st.empty()
+    #     with spinner_slot:
+    #        with st.spinner("Running simulation...", show_time=True):
     run_CDM_test_run( str(cdm_inputs_dir),
                       str(cdm_outputs_dir),
                       str(charging_models_dir),
@@ -1375,6 +1381,7 @@ if( "simulation_completed" not in st.session_state.pageCDM_session_state or \
                       maps_osrm_name,
                       simulation_length_days,
                       "private_stations.csv" )
+
 
 # Process output files to prepare for ICM.
 process_CDM_outputs_to_prepare_for_ICM( st.session_state.pageCDM_session_state["dict_with_uf_dataframes"],

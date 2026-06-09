@@ -53,7 +53,6 @@ from app.workflows.load_profile_energy_cost_analysis.cost_functions import (
     calculate_electricity_price,
 )
 from app.validation import (
-    ICM_EV_INPUTS_BASE_NAME,
     ELECTRIC_VEHICLE_TYPES_BASE_NAME,
     CHARGER_TYPES_BASE_NAME,
     FLEET_VEHICLES_BASE_NAME,
@@ -312,15 +311,13 @@ with st.sidebar:
         st.stop()
 
 unique_station_ids = sorted(station_configuration_data["station_id"].unique().tolist())
-
 with main_status_placeholder.container():
-    st.success("Data loaded and validated.")
+    st.success("Selected input loaded and validated.")
     st.caption(
         f"Stations: {len(unique_station_ids):,} | "
         f"Station Configurations: {len(station_configuration_data):,} rows | "
         f"Dwell Events: {len(dwell_events_data):,} rows"
     )
-
 
 with st.expander("Uploaded Input Data", expanded=False):
     show_optional_dataframe(
@@ -334,6 +331,16 @@ with st.expander("Uploaded Input Data", expanded=False):
         df=dwell_events_data,
     )
 
+st.write("Follow instructions in the sidebar on the left to continue.") 
+
+with st.sidebar:
+    if st.button("Verify Input Source Selection",key="cost_profile_page_verify_input_source_selection_button_key"):
+        st.session_state.pageICM_session_state["cost_profile_page_input_source_selection_button_was_pushed"] = True
+        st.rerun()
+    if( "cost_profile_page_input_source_selection_button_was_pushed" not in st.session_state.pageICM_session_state ):
+        st.stop()
+
+st.write("Select a station in the sidebar on the left to continue.")
 
 with st.sidebar:
     st.divider()
