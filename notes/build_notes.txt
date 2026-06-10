@@ -1,4 +1,16 @@
 --------------------------
+Building and Pushing Container to GitHub container registry 
+--------------------------
+
+
+docker build --label org.opencontainers.image.source=https://github.inl.gov/Caldera/CalderaFleet -f docker/Dockerfile -t containers.github.inl.gov/caldera/calderafleet:latest .
+
+docker login containers.github.inl.gov -u GITHUB_USERNAME
+Use PAT with repo, workflow, write:packages permission (Recommended: Use Tokens classic)
+
+docker push containers.github.inl.gov/caldera/calderafleet:latest 
+
+--------------------------
 Building Documentation Site
 --------------------------
 
