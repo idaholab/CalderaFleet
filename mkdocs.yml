@@ -34,4 +34,6 @@ nav:
       - Fleet Route Inputs: input-files/fleet-route-inputs.md
       - Energy Cost Inputs: input-files/energy-cost-inputs.md
       - Default Charger Types: input-files/default-charger-types.md
+  - Developer:
+      - Docker Image Publishing: developer/docker-image-publishing.md
   - Troubleshooting: troubleshooting.md
