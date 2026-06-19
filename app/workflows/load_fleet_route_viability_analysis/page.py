@@ -482,75 +482,78 @@ locs_to_plot_selection = st.selectbox(
     which_locs_to_plot_options,
     index=0  # default index
 )
-if( locs_to_plot_selection == locs_to_plot_sel_ALL or locs_to_plot_selection == locs_to_plot_sel_WP ):
-
-    #############################################
-    ### Collect all the lon,lat pairs of all  ###
-    ### the move-events and then plot them. #####
-    #############################################
-    lon_lat_pairs_set = set()
-    stations_long = stations_df["long"].to_list()
-    stations_lat = stations_df["lat"].to_list()
-    start_long = move_events_df["start_long"].to_list()
-    start_lat = move_events_df["start_lat"].to_list()
-    end_long = move_events_df["end_long"].to_list()
-    end_lat = move_events_df["end_lat"].to_list()
-    if( locs_to_plot_selection == locs_to_plot_sel_ALL ):
-        for kkk in range(0,len(stations_df)):
-            ## We only add the station location if it's not at lat,lon (0.0,0.0) which we ignore.
-            if( numpy.abs( stations_long[kkk] - 0.0 ) > 1e-9 and numpy.abs( stations_lat[kkk] - 0.0 ) > 1e-9 ):
-                lon_lat_pairs_set.add( (stations_long[kkk],stations_lat[kkk]) )
-    if( locs_to_plot_selection == locs_to_plot_sel_ALL or locs_to_plot_selection == locs_to_plot_sel_WP  ):
-        for kkk in range(0,len(move_events_df)):
-            lon_lat_pairs_set.add( (start_long[kkk],start_lat[kkk]) )
-            lon_lat_pairs_set.add( (end_long[kkk],end_lat[kkk]) )
-    lons_arr = []
-    lats_arr = []
-    for lonlatpair in lon_lat_pairs_set:
-        lons_arr.append(lonlatpair[0])
-        lats_arr.append(lonlatpair[1])
-    newlonlats_data_dict = dict({ "lat":lats_arr,"lon":lons_arr })
-    newlonlats_df = pd.DataFrame.from_dict(newlonlats_data_dict)
-    if( locs_to_plot_selection == locs_to_plot_sel_ALL ):
-        marker_fill_color = [0,0,255]
-    elif( locs_to_plot_selection == locs_to_plot_sel_WP ):
-        marker_fill_color = [206,165,99]
+# --- helper function ---
+def collect_lon_lat_pairs_based_on_selection( parameter_locs_to_plot_selection ):
+    if( parameter_locs_to_plot_selection == locs_to_plot_sel_ALL or parameter_locs_to_plot_selection == locs_to_plot_sel_WP ):
+        #############################################
+        ### Collect all the lon,lat pairs of all  ###
+        ### the move-events and then plot them. #####
+        #############################################
+        lon_lat_pairs_set = set()
+        stations_long = stations_df["long"].to_list()
+        stations_lat = stations_df["lat"].to_list()
+        start_long = move_events_df["start_long"].to_list()
+        start_lat = move_events_df["start_lat"].to_list()
+        end_long = move_events_df["end_long"].to_list()
+        end_lat = move_events_df["end_lat"].to_list()
+        if( parameter_locs_to_plot_selection == locs_to_plot_sel_ALL ):
+            for kkk in range(0,len(stations_df)):
+                ## We only add the station location if it's not at lat,lon (0.0,0.0) which we ignore.
+                if( numpy.abs( stations_long[kkk] - 0.0 ) > 1e-9 and numpy.abs( stations_lat[kkk] - 0.0 ) > 1e-9 ):
+                    lon_lat_pairs_set.add( (stations_long[kkk],stations_lat[kkk]) )
+        if( parameter_locs_to_plot_selection == locs_to_plot_sel_ALL or parameter_locs_to_plot_selection == locs_to_plot_sel_WP  ):
+            for kkk in range(0,len(move_events_df)):
+                lon_lat_pairs_set.add( (start_long[kkk],start_lat[kkk]) )
+                lon_lat_pairs_set.add( (end_long[kkk],end_lat[kkk]) )
+        lons_arr = []
+        lats_arr = []
+        for lonlatpair in lon_lat_pairs_set:
+            lons_arr.append(lonlatpair[0])
+            lats_arr.append(lonlatpair[1])
+        newlonlats_data_dict = dict({ "lat":lats_arr,"lon":lons_arr })
+        newlonlats_df = pd.DataFrame.from_dict(newlonlats_data_dict)
+        if( parameter_locs_to_plot_selection == locs_to_plot_sel_ALL ):
+            marker_fill_color = [0,0,255]
+        elif( parameter_locs_to_plot_selection == locs_to_plot_sel_WP ):
+            marker_fill_color = [206,165,99]
+        else:
+            print("ERROR: We shouldn't get here. 4sderc323dsse")
+            exit(1)
     else:
-        print("ERROR: We shouldn't get here. 4sderc323dsse")
-        exit(1)
+        ###
+        # The lon lats for just each type of station
+        ###
+        locations_df = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME]
+        dwellch_df = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME]
+        midroutech_df = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME]
+        locid_to_lon_map = locations_df.set_index("location_id")["longitude"].to_dict()
+        locid_to_lat_map = locations_df.set_index("location_id")["latitude"].to_dict()
+        all_dwellch_locids = dwellch_df["location_id"].to_list()
+        all_midroutech_locids = midroutech_df["location_id"].to_list()
+        dwellch_lons_arr = []
+        dwellch_lats_arr = []
+        for locid in all_dwellch_locids:
+            dwellch_lons_arr.append( locid_to_lon_map[locid] )
+            dwellch_lats_arr.append( locid_to_lat_map[locid] )
+        midroutech_lons_arr = []
+        midroutech_lats_arr = []
+        for locid in all_midroutech_locids:
+            midroutech_lons_arr.append( locid_to_lon_map[locid] )
+            midroutech_lats_arr.append( locid_to_lat_map[locid] )
+        if( parameter_locs_to_plot_selection == locs_to_plot_sel_DW ):
+            newlonlats_data_dict = dict({ "lat":dwellch_lats_arr,"lon":dwellch_lons_arr })
+            marker_fill_color = [0,255,0]
+        elif( parameter_locs_to_plot_selection == locs_to_plot_sel_MIDR ):
+            newlonlats_data_dict = dict({ "lat":midroutech_lats_arr,"lon":midroutech_lons_arr })
+            marker_fill_color = [255,0,0]
+        else:
+            print("ERROR! Locs-to-plot selection not valid.")
+            exit(1)
+        newlonlats_df = pd.DataFrame.from_dict(newlonlats_data_dict)
+    return newlonlats_df,marker_fill_color
 
-else:
-    
-    ###
-    # The lon lats for just each type of station
-    ###
-    locations_df = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME]
-    dwellch_df = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME]
-    midroutech_df = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME]
-    locid_to_lon_map = locations_df.set_index("location_id")["longitude"].to_dict()
-    locid_to_lat_map = locations_df.set_index("location_id")["latitude"].to_dict()
-    all_dwellch_locids = dwellch_df["location_id"].to_list()
-    all_midroutech_locids = midroutech_df["location_id"].to_list()
-    dwellch_lons_arr = []
-    dwellch_lats_arr = []
-    for locid in all_dwellch_locids:
-        dwellch_lons_arr.append( locid_to_lon_map[locid] )
-        dwellch_lats_arr.append( locid_to_lat_map[locid] )
-    midroutech_lons_arr = []
-    midroutech_lats_arr = []
-    for locid in all_midroutech_locids:
-        midroutech_lons_arr.append( locid_to_lon_map[locid] )
-        midroutech_lats_arr.append( locid_to_lat_map[locid] )
-    if( locs_to_plot_selection == locs_to_plot_sel_DW ):
-        newlonlats_data_dict = dict({ "lat":dwellch_lats_arr,"lon":dwellch_lons_arr })
-        marker_fill_color = [0,255,0]
-    elif( locs_to_plot_selection == locs_to_plot_sel_MIDR ):
-        newlonlats_data_dict = dict({ "lat":midroutech_lats_arr,"lon":midroutech_lons_arr })
-        marker_fill_color = [255,0,0]
-    else:
-        print("ERROR! Locs-to-plot selection not valid.")
-        exit(1)
-    newlonlats_df = pd.DataFrame.from_dict(newlonlats_data_dict)
+all_lonlats_df,_ = collect_lon_lat_pairs_based_on_selection( locs_to_plot_sel_ALL )
+newlonlats_df,marker_fill_color = collect_lon_lat_pairs_based_on_selection( locs_to_plot_selection )
 
 # ####
 # #### Map Option 1
@@ -561,11 +564,14 @@ else:
 #### Map Option 2
 ####
 def get_zoom(df, lat_col="lat", lon_col="lon", padding=0.2):
-    lat_range = df[lat_col].max() - df[lat_col].min()
-    lon_range = df[lon_col].max() - df[lon_col].min()
-    max_range = 2.25*max(lat_range, lon_range) + padding
-    zoom = math.log2(360 / max_range)
-    return max(0, min(20, round(zoom, 1)))  # clamp between 0-20
+    if( len(df) > 0 ):
+        lat_range = df[lat_col].max() - df[lat_col].min()
+        lon_range = df[lon_col].max() - df[lon_col].min()
+        max_range = 2.25*max(lat_range, lon_range) + padding
+        zoom = math.log2(360 / max_range)
+        return max(0, min(20, round(zoom, 1)))  # clamp between 0-20
+    else:
+        return 1.0
 scatter_layer = pdk.Layer(
     "ScatterplotLayer",
     data=newlonlats_df,
@@ -576,9 +582,9 @@ scatter_layer = pdk.Layer(
     get_fill_color=marker_fill_color,
 )
 view = pdk.ViewState(
-    latitude=newlonlats_df["lat"].mean(),
-    longitude=newlonlats_df["lon"].mean(),
-    zoom=get_zoom(newlonlats_df),
+    latitude=all_lonlats_df["lat"].mean(),
+    longitude=all_lonlats_df["lon"].mean(),
+    zoom=get_zoom(all_lonlats_df),
 )
 st.pydeck_chart(
     pdk.Deck(
