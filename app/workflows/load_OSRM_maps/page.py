@@ -132,6 +132,7 @@ with st.container(height=pix_height):  # height in pixels
 st.title("Preparing Maps")
 st.subheader("Please download an Open Street Maps '.osm.pbf' file for your region in the United States by pressing one of the buttons below.")
 st.write("The '.osm.pbf' file will be downloaded into the mounted maps directory.")
+st.info("For larger maps this could take several minutes depending on your internet connection speed.")
 
 # wget https://download.geofabrik.de/north-america/us-midwest-latest.osm.pbf
 # wget https://download.geofabrik.de/north-america/us-northeast-latest.osm.pbf
@@ -232,6 +233,7 @@ if( osmpbf_file_name != no_selection_str ):
 
         st.write("Please specify the minimum and maximum Latitude and Longitude box that contains "+ \
                  "the area of interest (where the routes will be), and fully contained within '"+osmpbf_file_name+"'.")
+        st.info("Please ensure that the selected box is completely contained within the downloaded map area.")
 
         # Four numeric text boxes (actually numeric inputs)
         lat_min = st.number_input("Enter MINIMUM Latitude (horizontal line furthest South). Enter number between -179 and 179.", min_value=-179.1, max_value=179.1, value=0.0, step=0.001, format="%.3f")
@@ -290,6 +292,9 @@ if( osmpbf_file_name != no_selection_str ):
                     (not st.session_state.pageMAPS_session_state["done_running_osrm_commands"]) ):
 
                     st.write("Running the commands to generate the maps data...")
+                    st.info("If the map is large, this process may take several minutes to complete.")
+                    st.info("If processing a large portion of a large map please ensure you are running the docker container "
+                            "in a mode that grants docker a sufficient amount of RAM. See the documentation for more information.")
 
                     ###
                     ### Ok, now run the commands to generate the maps data.
@@ -324,6 +329,7 @@ if( osmpbf_file_name != no_selection_str ):
                     command1 = ["osmium", "extract", "-b", minmaxlonlat_parameter_string, "-o", full_path_to_new_osm_base_name+".osm", full_path_to_original_osm_pbf_file]
                     command2 = ["osrm-extract",full_path_to_new_osm_base_name+".osm","-p",full_path_to_osrm_vehicle_profile_file]
                     command3 = ["osrm-contract","\""+full_path_to_new_osm_base_name+"\""]
+                    command4 = ["echo","Done processing map data."]
 
                     print( " ".join(command1) )
                     result1 = subprocess.run(command1)
@@ -333,6 +339,9 @@ if( osmpbf_file_name != no_selection_str ):
 
                     print( " ".join(command3) )
                     result3 = subprocess.run(command3)
+                    
+                    print( " ".join(command4) )
+                    result4 = subprocess.run(command4)
 
                     #####
                     ### Making the utah.osrm.valid_square.json file
@@ -349,9 +358,23 @@ if( osmpbf_file_name != no_selection_str ):
                         json.dump(valid_square_dict, f, indent=4)
                 
                     st.session_state.pageMAPS_session_state["done_running_osrm_commands"] = True
+                    
+                    if result1.returncode == 0 and result2.returncode == 0 and result3.returncode == 0:
+                        st.success("Success")
+                    else:
+                        st.error("Error: Some map-processing commands failed.")
+                        if( result1.returncode != 0 ):
+                            st.error("The '"+command1[0]+f"' command failed with code {result1.returncode}")
+                        if( result2.returncode != 0 ):
+                            st.error("The '"+command2[0]+f"' command failed with code {result2.returncode}")
+                        if( result3.returncode != 0 ):
+                            st.error("The '"+command3[0]+f"' command failed with code {result3.returncode}")
+                        st.error("NOTE: The most common reasons for a map-processing failure are: (1) the selected box fell outside the "
+                                "downloaded map's area, and (2) your system didn't have enough memory to complete the process. "
+                                "Please evaluate your particular case and try again.")
 
                 st.write("Done.")
-
+                
                 if( st.button("Load Another Map", on_click=back_to_top_of_maps_page) ):
                     st.rerun()
 
