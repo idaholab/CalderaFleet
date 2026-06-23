@@ -1472,7 +1472,7 @@ def check_to_see_if_we_have_correct_OSRM_map():
     return we_have_correct_map
 WE_HAVE_CORRECT_OSRM_MAP = check_to_see_if_we_have_correct_OSRM_map()
 WRONG_OSRM_MAP_ERROR_STRING = "WARNING: Routes may be going outside range of OSRM map data! " \
-                              "Multiple routes distances show zero when they should be much futher." \
+                              "Multiple routes distances show zero when they should be much futher. " \
                               "Did you select the correct OSRM Map?"
 
 ##############################################
