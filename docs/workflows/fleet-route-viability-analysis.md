@@ -23,6 +23,8 @@ Optional sheets:
 | `Dwell_Charging` | Defines charging available while vehicles dwell at locations. |
 | `Midroute_Charging` | Defines charging available during route execution. |
 
+Please see the Input Files section for more details on the specific format of these sheets and the required data columns.
+
 ## Basic Procedure
 
 1. Open CalderaFleet and select **Fleet Route Viability Analysis**.
@@ -34,8 +36,30 @@ Optional sheets:
 
 ## Outputs
 
-The workflow produces Caldera CDM output files and route analysis summaries. It can also prepare output data for the power demand and cost workflow, including an ICM input workbook.
+The workflow produces Caldera CDM output files and route analysis summaries.
+It can also prepare output data for the power demand and cost workflow, including an ICM input workbook.
 
 ## Notes
 
 If validation fails, the message usually identifies the sheet or column that needs attention. Fix the workbook, then upload it again.
+
+## Comments on Features
+
+A map that shows all the locations in the input file will be visible.
+The user has options to show different types of locations, including locations with mid-route charging or locations with dwell charging.
+
+A view of all the input data is available underneath the locations map.
+To see the contents of an input file, put a checkmark next to the corresponding option.
+
+The Inputs Adjustment section allows the user to quickly adjust particular details of the inputs for rapid re-adjustment and re-run of the simulation to hone the ideal fleet details.
+Under the Inputs Adjustment heading is a drop-down menu that lets the user choose which detail to modify.
+After the input value is set, the change will be reflected in the view of the input data above.
+Note that these changes are only for the current CalderaFleet session and do not modify the original input files.
+
+Once the simulation is run, the user will see several plots and graphs showing details of the results.
+The user has the option to filter these results to only show the results for certain categories of vehicles or for specific vehicles.
+The Route Details section at the bottom of the page allows the user to see the raw leg-by-leg details of a specific vehicle's route,
+including the distances traveled for each leg, the battery state of charge at the end of each leg, and the details of each charge event.
+
+If the user wishes to download the outputs for further inspection or modification, press the
+"Prepare Results Data for Download.." button, and then the "Click here to download simulation results data" button.

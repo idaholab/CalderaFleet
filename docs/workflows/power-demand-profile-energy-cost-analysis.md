@@ -24,6 +24,8 @@ Optional sheets:
 
 You can upload a workbook directly, or select an existing `.xlsx` file produced by the fleet route workflow.
 
+Please see the Input Files section for more details on the specific format of these sheets and the required data columns.
+
 ## Basic Procedure
 
 1. Open CalderaFleet and select **Power Demand Profile and Energy Cost Analysis**.

@@ -28,8 +28,17 @@ git --version
 - Microsoft Windows, macOS, or Linux
 - More than 20 GB of free hard drive space
 - Minimum 8 GB of RAM. (Ideally 16 GB or 32 GB or more.)
+- Powerful CPU. (Ideally with 4 or 8 or more cores)
 - Docker Desktop
 - In Microsoft Windows, WSL is required for Docker Desktop to work.
+
+Ideally only higher-end computers should be used to run CalderaFleet.
+A system with a powerful CPU that has many cores, a large amount of RAM, and plenty of available hard drive space is preferable.
+This will allow plenty of room for downloaded maps (which can result in over 15 GB of extra map data that is used by the routing system, depending on the map size),
+as well as allow the simulations to utilize all the system's CPU cores to minimize simulation time.
+The map-processing step sometimes requires a large amount of available RAM in order to complete
+(sometimes over 4 GB of RAM is used while processing downloaded map data, if the map is large). 
+For lower-end machines the software will likely run much slower than is feasible for productive work.
 
 ## Install Instructions
 
