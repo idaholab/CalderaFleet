@@ -375,7 +375,7 @@ with st.sidebar:
                                   save_dir, \
                                   "xlsx",
                                   replacement_title="Please upload a '.xlsx' file containing the simulation inputs. " \
-                                                    "The format that this file must conform to is described <here>." )
+                                                    "The format that this file must conform to is described in the documentation." )
         if( success ):
             st.session_state.pageCDM_session_state["uf_combined_upfile01"] = file_to_upload
         
@@ -470,7 +470,6 @@ locs_to_plot_sel_ALL = "All Locations"
 locs_to_plot_sel_WP = "All Route Waypoint Locations"
 locs_to_plot_sel_DW = "Dwell Charging Locations"
 locs_to_plot_sel_MIDR = "Midroute Charging Locations"
-
 which_locs_to_plot_options = [
     locs_to_plot_sel_ALL,
     locs_to_plot_sel_WP,
@@ -482,6 +481,29 @@ locs_to_plot_selection = st.selectbox(
     which_locs_to_plot_options,
     index=0  # default index
 )
+
+marker_size_sel_Small = "Small"
+marker_size_sel_Medium = "Medium"
+marker_size_sel_Large = "Large"
+marker_size_sel_options = [
+    marker_size_sel_Small,
+    marker_size_sel_Medium,
+    marker_size_sel_Large
+]
+scatter_marker_size_selection_string = st.selectbox(
+    "Marker Size Option:",
+    marker_size_sel_options,
+    index=2  # default index
+)
+if( scatter_marker_size_selection_string == marker_size_sel_Small ):
+    scatter_marker_size_selection_int = 3
+elif( scatter_marker_size_selection_string == marker_size_sel_Medium ):
+    scatter_marker_size_selection_int = 6
+elif( scatter_marker_size_selection_string == marker_size_sel_Large ):
+    scatter_marker_size_selection_int = 9
+else:
+    scatter_marker_size_selection_int = 9
+
 # --- helper function ---
 def collect_lon_lat_pairs_based_on_selection( parameter_locs_to_plot_selection ):
     if( parameter_locs_to_plot_selection == locs_to_plot_sel_ALL or parameter_locs_to_plot_selection == locs_to_plot_sel_WP ):
@@ -515,7 +537,7 @@ def collect_lon_lat_pairs_based_on_selection( parameter_locs_to_plot_selection )
         if( parameter_locs_to_plot_selection == locs_to_plot_sel_ALL ):
             marker_fill_color = [0,0,255]
         elif( parameter_locs_to_plot_selection == locs_to_plot_sel_WP ):
-            marker_fill_color = [206,165,99]
+            marker_fill_color = [120,96,57]
         else:
             print("ERROR: We shouldn't get here. 4sderc323dsse")
             exit(1)
@@ -542,7 +564,7 @@ def collect_lon_lat_pairs_based_on_selection( parameter_locs_to_plot_selection )
             midroutech_lats_arr.append( locid_to_lat_map[locid] )
         if( parameter_locs_to_plot_selection == locs_to_plot_sel_DW ):
             newlonlats_data_dict = dict({ "lat":dwellch_lats_arr,"lon":dwellch_lons_arr })
-            marker_fill_color = [0,255,0]
+            marker_fill_color = [0,140,0]
         elif( parameter_locs_to_plot_selection == locs_to_plot_sel_MIDR ):
             newlonlats_data_dict = dict({ "lat":midroutech_lats_arr,"lon":midroutech_lons_arr })
             marker_fill_color = [255,0,0]
@@ -577,8 +599,8 @@ scatter_layer = pdk.Layer(
     data=newlonlats_df,
     get_position=["lon", "lat"],
     get_radius=150,
-    radius_min_pixels=9,
-    radius_max_pixels=9,
+    radius_min_pixels=scatter_marker_size_selection_int,
+    radius_max_pixels=scatter_marker_size_selection_int,
     get_fill_color=marker_fill_color,
 )
 view = pdk.ViewState(
