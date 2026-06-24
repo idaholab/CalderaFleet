@@ -43,9 +43,9 @@ It can also prepare output data for the power demand and cost workflow, includin
 
 If validation fails, the message usually identifies the sheet or column that needs attention. Fix the workbook, then upload it again.
 
-## Comments on Features
+## Features
 
-A map that shows all the locations in the input file will be visible.
+After the input file is loaded, a map that shows all the locations in the input file will be visible.
 The user has options to show different types of locations, including locations with mid-route charging or locations with dwell charging.
 
 A view of all the input data is available underneath the locations map.
@@ -57,8 +57,16 @@ After the input value is set, the change will be reflected in the view of the in
 Note that these changes are only for the current CalderaFleet session and do not modify the original input files.
 
 Once the simulation is run, the user will see several plots and graphs showing details of the results.
+This includes a bar-chart showing the state of charge (SOC) of the battery of each vehicle at the end of the simulation, 
+a plot showing the SOC of each vehicle as a function of time,
+and another plot showing the SOC of each vehicle as a function of distance.
+Vehicles that completed their routes are labeled on the bar-chart as Complete.
+If a vehicle didn't have time to finish its route during the period of the simulation, it will be marked as Incomplete.
+Vehicles that become stranded due to low battery energy are labeled as Stranded.
+The unit of the time axis can be changed to fit the user's needs from days, hours, minutes, or seconds.
 The user has the option to filter these results to only show the results for certain categories of vehicles or for specific vehicles.
-The Route Details section at the bottom of the page allows the user to see the raw leg-by-leg details of a specific vehicle's route,
+After the filter selection is set, only the selected vehicles will show on the bar chart and SOC plots.
+At the bottom of the page the Route Details section allows the user to see the raw leg-by-leg details of a specific vehicle's route,
 including the distances traveled for each leg, the battery state of charge at the end of each leg, and the details of each charge event.
 
 If the user wishes to download the outputs for further inspection or modification, press the
