@@ -19,6 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.ui_helpers import (
+    LOGO_PATH,
     set_initial_global_variables_in_session_state,
     inject_button_styles,
     load_csv,
@@ -28,9 +29,6 @@ from app.ui_helpers import (
     generate_user_available_maps_set,
     generate_user_available_osm_pbf_set
 )
-
-st.write("<--- Open sidebar by clicking '>>' button if it isn't open already.")
-LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
 st.set_page_config(
     page_title="CalderaFleet",
@@ -54,7 +52,7 @@ with home_col:
     try:
         st.page_link(
             "home.py",
-            label="Home",
+            label="Back to Home",
             icon=":material/home:",
         )
     except Exception:

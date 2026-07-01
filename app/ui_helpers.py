@@ -8,9 +8,14 @@ import streamlit as st
 import os
 import shutil
 import numpy
+import base64
 from datetime import datetime, timedelta
 
 DEBUG_MODE = True
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+#LOGO_PATH = SCRIPT_DIR.parent / "assets" / "CALDERACDM_Logo_Horz.jpg"
+LOGO_PATH = SCRIPT_DIR.parent / "assets" / "INL-Logo_Centered-Blue.png"
 
 
 # Calculate distance using the Haversine Formula
@@ -158,9 +163,50 @@ def set_initial_global_variables_in_session_state():
             st.caption("ERROR: 'maps_dir' not found. It should be mounted in the docker container or be in the right spot for debugging.")
 
 def render_logo(logo_path: Path) -> None:
-    col1, col2, col3 = st.columns((1, 4, 1))
-    with col2:
-        st.image(str(logo_path))
+    
+    #col1, col2, col3 = st.columns((1, 4, 1))
+    #with col2:
+    #    st.image(str(logo_path))
+    
+    # Read the image and embed it
+    with open(logo_path, "rb") as f:
+        logo = base64.b64encode(f.read()).decode()
+
+    st.markdown(
+        f"""
+        <div style="
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 15px;
+        ">
+            <img src="data:image/png;base64,{logo}"
+                 style="width:clamp(96px, 10vw, 192px);
+                        height:clamp(96px, 10vw, 192px);">
+            <div style="
+                font-size:clamp(3.5rem, 5.5vw, 7.4rem);
+                font-weight:700;
+                font-variant:small-caps;
+            ">
+                CalderaFleet
+            </div>
+        </div>
+        <hr>
+        """,
+        unsafe_allow_html=True,
+    )
+
+def render_footer() -> None:
+    st.divider()
+    left, right = st.columns(2)
+    with left:
+        st.markdown(
+            '<div style="text-align: right;">© 2026 Idaho National Laboratory &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|</div>',
+            unsafe_allow_html=True,
+        )
+    with right:
+        st.page_link("pages/3_contact.py", label="Contact")
+    
 
 def persist_upload(uploaded_file, run_dir: Path) -> Path:
     run_dir = Path(run_dir)

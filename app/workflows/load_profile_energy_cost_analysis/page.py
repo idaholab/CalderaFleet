@@ -31,6 +31,7 @@ from app.validation import (
     validate_station_locations_dataframe
 )
 from app.ui_helpers import (
+    LOGO_PATH,
     DEBUG_MODE,
     set_initial_global_variables_in_session_state,
     inject_button_styles,
@@ -69,7 +70,6 @@ from app.validation import (
 )
 
 st.write("<--- Open sidebar by clicking '>>' button if it isn't open already.")
-LOGO_PATH = PROJECT_ROOT / "assets" / "CALDERACDM_Logo_Horz.jpg"
 
 st.set_page_config(
     page_title="CalderaFleet",
@@ -101,7 +101,7 @@ with home_col:
     try:
         st.page_link(
             "home.py",
-            label="Home",
+            label="Back to Home",
             icon=":material/home:",
         )
     except Exception:
