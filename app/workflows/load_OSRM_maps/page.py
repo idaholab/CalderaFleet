@@ -65,7 +65,10 @@ with goback_col:
         st.switch_page(cdmpage_workflow["target_page"])
 
 
-
+###
+#######
+###############
+st.title("Preparing Maps")
 
 
 
@@ -85,13 +88,24 @@ with goback_col:
            ######
              ##
 
-
-
-
-st.subheader("User Maps Files")
+st.markdown("#### User Maps Currently In Mounted Maps Directory:")
 osmpbf_options_set, full_path_osmpbf_options_set = generate_user_available_osm_pbf_set( st.session_state.maps_dir )
 map_options_set, full_path_map_options_set = generate_user_available_maps_set( st.session_state.maps_dir )
-pix_height = int( numpy.max([ int(numpy.max( [int(30*(len(full_path_osmpbf_options_set)+len(full_path_map_options_set))), 70] )), 200 ]) )
+pix_height = int(
+    numpy.min(
+        [
+            int(
+                numpy.max(
+                    [
+                        int(30*(len(full_path_osmpbf_options_set)+len(full_path_map_options_set))),
+                        70
+                    ]
+                )
+            ),
+            200
+        ]
+    )
+)
 with st.container(height=pix_height):  # height in pixels
     items_list = []
     for item in full_path_osmpbf_options_set:
@@ -101,7 +115,6 @@ with st.container(height=pix_height):  # height in pixels
     items_list.sort()
     for item in items_list:
         st.write(item)
-
 
              ##
            ######
@@ -127,10 +140,20 @@ with st.container(height=pix_height):  # height in pixels
 #######
 ###############
 
+st.divider()
 st.title("Preparing Maps")
-st.subheader("Please download an Open Street Maps '.osm.pbf' file for your region in the United States by pressing one of the buttons below.")
-st.write("The '.osm.pbf' file will be downloaded into the mounted maps directory.")
-st.info("For larger maps this could take several minutes depending on your internet connection speed.")
+st.write("The process for preparing maps for CalderaFleet will be as follows:")
+st.write("(1) You will download a map for a particular region, usually for a state or for a quadrant of the United States.")
+st.write("(2) A sub-region will be defined and processed to generate routing data. "
+         "You will specify a bounding box by specifying the minimum and maximum "
+         "latitude and longitude within the downloaded map. The sub-region will be given a "
+         "name and will be used for the CalderaFleet simulations.")
+st.divider()
+st.title("Step 1: Downloading Maps Data")
+st.subheader("Option 1: Press a button to download the map for a region of the United States")
+st.write("Download an Open Street Maps '.osm.pbf' file by pressing one of the buttons below.")
+st.write("If you push one of these buttons, the '.osm.pbf' file will be downloaded and placed in the mounted maps directory automatically.")
+st.info("This could take several minutes depending on your internet connection speed.")
 
 # wget https://download.geofabrik.de/north-america/us-midwest-latest.osm.pbf
 # wget https://download.geofabrik.de/north-america/us-northeast-latest.osm.pbf
@@ -183,18 +206,14 @@ if st.button("Download map for US West (3.1 GB)"):
 #######
 ###
 
-
-
 st.subheader(
-    "Or, for a more specific or localized map, download the corresponding Open Street Maps '.osm.pbf' file from http://download.geofabrik.de/ " + \
-    "and then place in the mounted maps directory."
+    "Option 2: For a more specific or localized map (e.g. for a particular state), download the corresponding Open Street Maps '.osm.pbf' file from: http://download.geofabrik.de/ "
 )
-
-st.divider()
+st.write("If this option is used, you will need to use your computer's file sytem to place the downloaded '.osm.pbf' file in the mounted maps directory manually.")
 
 st.subheader(
-    "Once the file is downloaded and placed into the mounted maps directory, push the 'refresh dropdown' button and " \
-    "then select your '.osm.pbf' file you wish to process from the dropdown."
+    "Once the file is downloaded and placed in the mounted maps directory, push the 'refresh dropdown' button and " \
+    "then select the '.osm.pbf' file you wish to process from the dropdown."
 )
 
 col1, col2 = st.columns(2, gap="small")
@@ -224,14 +243,22 @@ if( osmpbf_file_name != no_selection_str ):
     if st.button("Select File For Processing"):
         st.session_state.pageMAPS_session_state["osmpbf_file_name"] = osmpbf_file_name
 
+    st.subheader( "Once your map file is selected, press the 'Select File For Processing' button." )
+
     if "osmpbf_file_name" in st.session_state.pageMAPS_session_state:
 
         print("[2] osmpbf_file_name in st.session_state.pageMAPS_session_state: ", ("osmpbf_file_name" in st.session_state.pageMAPS_session_state) )
         print("[2] len(st.session_state.pageMAPS_session_state): ",len(st.session_state.pageMAPS_session_state) )
 
-        st.write("Please specify the minimum and maximum Latitude and Longitude box that contains "+ \
-                 "the area of interest (where the routes will be), and fully contained within '"+osmpbf_file_name+"'.")
-        st.info("Please ensure that the selected box is completely contained within the downloaded map area.")
+        st.divider()
+        st.title("Step 2: Processing Map to Generate Routing Data for a Sub-Region")
+
+        st.write("Please define a bounding box that contains the area of interest (where the routes will be) "
+                 "by specifying the minimum and maximum latitude and longitude of the bounding box.")
+        st.info("The bounding box must be completely contained within the downloaded map area.")
+        st.write("Tip: Open the Google Maps webpage in a different tab to more easily determine the correct values of latitude and longitude: http://www.google.com/maps ")
+
+        st.divider()
 
         # Four numeric text boxes (actually numeric inputs)
         lat_min = st.number_input("Enter MINIMUM Latitude (horizontal line furthest South). Enter number between -179 and 179.", min_value=-179.1, max_value=179.1, value=0.0, step=0.001, format="%.3f")
@@ -239,8 +266,8 @@ if( osmpbf_file_name != no_selection_str ):
         lon_min = st.number_input("Enter MINIMUM Longitude (vertical line furthest West). Enter number between -179.999 and 180.000.", min_value=-179.999, max_value=180.000, value=0.0, step=0.001, format="%.3f")
         lon_max = st.number_input("Enter MAXIMUM Longitude (vertical line furthest East). Enter number between -179.999 and 180.000.", min_value=-179.999, max_value=180.000, value=0.0, step=0.001, format="%.3f")
 
-        st.write("Please enter a name for this region box (one word, no spaces, only letters, numbers, and underscores, and the first character must be a letter):")
-        region_name = st.text_input("Name for region")
+        st.write("Please enter a name for this sub-region box (one word, no spaces, only letters, numbers, and underscores, and the first character must be a letter):")
+        region_name = st.text_input("Name for sub-region")
 
         if( lat_min < lat_max and lon_min < lon_max ):
             st.session_state.pageMAPS_session_state["lat_min_str"] = str(lat_min)
@@ -267,7 +294,7 @@ if( osmpbf_file_name != no_selection_str ):
                 st.session_state.pageMAPS_session_state["region_name"] = region_name
             else:
                 st.error(
-                    "Invalid region name. Use only letters, numbers, and underscores.\n"
+                    "Invalid sub-region name. Use only letters, numbers, and underscores.\n"
                     "Must start with a letter and cannot contain spaces."
                 )
                 if "region_name" in st.session_state.pageMAPS_session_state:
