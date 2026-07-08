@@ -1264,7 +1264,7 @@ with st.sidebar:
     timestep_str_selection = st.selectbox(
         "Simulation time step:",
         timestep_options,
-        index=1  # default index
+        index=2  # default index
     )
     def convert_timestep_str_to_float( ts_str ):
         if( ts_str == "10 seconds" ):
