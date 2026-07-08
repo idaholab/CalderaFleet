@@ -1457,19 +1457,47 @@ st.session_state.pageCDM_session_state["simulation_completed"] = True
 
 st.title("Results")
 
-# Reading in the end-of-sim-data csv file to a dataframe.
-aedf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
-vehicle_id_to_completed_map = aedf.set_index("itinerary_name")["status"].to_dict()
-vehicle_id_to_end_soc_map = aedf.set_index("itinerary_name")["SOC"].to_dict()  ## <-- "SOC" here is defined from 0 to 1.
 # Getting the list of all vehicle ids.
 vehicle_ids_list = st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][FLEET_VEHICLES_BASE_NAME]["vehicle_id"].to_list()
-# The max number before we can't plot all of them anymore.
-MAX_N_VEHICLES_TO_PLOT = 500
 
 # Reading in the 'agents_SOC_history_data' file:
 ## CE_class_id,CE_class_name,itinerary_name,cdm_waypoint_id,cdm_location_id,waypoint_type,latitude,longitude,time_sec,distance_so_far_miles,
 ##      distance_just_traveled_miles,soc,charge_event_occured,battery_energy_change_kWh,EVSE_type,itinerary_status
 sochdf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_SOC_history_data.csv" ), keep_default_na = False, index_col = False )
+
+# Reading in the end-of-sim-data csv file to a dataframe.
+aedf = pd.read_csv( os.path.join( cdm_outputs_dir, "agents_end_of_sim_data.csv" ), keep_default_na = False, index_col = False )
+vehicle_id_to_completed_map = aedf.set_index("itinerary_name")["status"].to_dict()
+vehicle_id_to_end_soc_map = aedf.set_index("itinerary_name")["SOC"].to_dict()  ## <-- "SOC" here is defined from 0 to 1.
+
+# This is a helper-function to efficiently
+# determine the minimum SOC that each vehicle encountered
+# throughout it's route.
+def compute_vehicle_id_to_minimum_soc_map():
+    vehicle_id_to_minimum_soc_map = dict()
+    tmp_vehicle_id_list = sochdf["itinerary_name"].to_list()
+    current_soc_list = sochdf["soc"].to_list()
+    for vid in vehicle_ids_list:
+        # initially set the 'minimum_soc' for each vehicle to a large value
+        vehicle_id_to_minimum_soc_map[vid] = 9999999999.9
+    # loop over each line and adjust the 'minimum_soc' for each vehicle
+    # appropriately.
+    for ii in range(0,len(sochdf)):
+        vid = tmp_vehicle_id_list[ii]
+        cur_soc = current_soc_list[ii]
+        if( cur_soc < vehicle_id_to_minimum_soc_map[vid] ):
+            vehicle_id_to_minimum_soc_map[vid] = cur_soc
+    return vehicle_id_to_minimum_soc_map
+## Create the map from vehicle_id to minimum_soc encountered over the whole itinerary.
+vehicle_id_to_minimum_soc_map = compute_vehicle_id_to_minimum_soc_map()
+
+
+
+
+# The max number before we can't plot all of them anymore.
+MAX_N_VEHICLES_TO_PLOT = 500
+
+
 
 def check_to_see_if_we_have_correct_OSRM_map():
     waypoint_types_list = sochdf["waypoint_type"].to_list()
@@ -1521,13 +1549,17 @@ ALL_ROUTES = "All Routes"
 COMPLETED_ROUTE_OPTION = "Completed Routes"
 FAILED_TO_COMPLETE_ROUTE_OPTION = "Failed or Incompleted Routes"
 ROUTES_ENDING_BELOW_FIFTY_PERCENT = "Routes Ending Below 50% SOC"
+ROUTES_ENCOUNTERING_BELOW_TWENTY_PERCENT = "Routes That At Any Point Went Below 20% SOC"
+ROUTES_ENCOUNTERING_BELOW_TEN_PERCENT = "Routes That At Any Point Went Below 10% SOC"
 filter_based_on_completion_option = st.selectbox(
     "Filter based on route completion:",
     [
         ALL_ROUTES,
         COMPLETED_ROUTE_OPTION,
         FAILED_TO_COMPLETE_ROUTE_OPTION,
-        ROUTES_ENDING_BELOW_FIFTY_PERCENT
+        ROUTES_ENDING_BELOW_FIFTY_PERCENT,
+        ROUTES_ENCOUNTERING_BELOW_TWENTY_PERCENT,
+        ROUTES_ENCOUNTERING_BELOW_TEN_PERCENT
     ],
     index=0
 )
@@ -1543,6 +1575,14 @@ elif( filter_based_on_completion_option == FAILED_TO_COMPLETE_ROUTE_OPTION ):
 elif( filter_based_on_completion_option == ROUTES_ENDING_BELOW_FIFTY_PERCENT ):
     for vid in selected_vehicles_ids_list:
         if( vehicle_id_to_end_soc_map[vid] >= 0.5 ):
+            to_remove.add(vid)
+elif( filter_based_on_completion_option == ROUTES_ENCOUNTERING_BELOW_TWENTY_PERCENT ):
+    for vid in selected_vehicles_ids_list:
+        if( vehicle_id_to_minimum_soc_map[vid] >= 0.2 ):
+            to_remove.add(vid)
+elif( filter_based_on_completion_option == ROUTES_ENCOUNTERING_BELOW_TEN_PERCENT ):
+    for vid in selected_vehicles_ids_list:
+        if( vehicle_id_to_minimum_soc_map[vid] >= 0.1 ):
             to_remove.add(vid)
 else:
     pass # Don't remove any
