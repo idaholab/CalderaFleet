@@ -72,7 +72,7 @@ from app.validation import (
     MIDROUTE_CHARGING_BASE_NAME
 )
 
-st.write("<--- Open sidebar by clicking '>>' button if it isn't open already.")
+st.write("<--- Open the sidebar by clicking the '>>' button if it isn't open already.")
 
 st.set_page_config(
     page_title="CalderaFleet",
@@ -324,9 +324,16 @@ def load_station_ids_array( cdm_inputs_dir ):
 st.divider()
 st.title("Fleet Route Viability Analysis")
 st.divider()
-st.text("Running an agent-based simulation with Caldera CDM to track individual vehicles " \
-        "along each of their routes to ensure vehicles can complete them with sufficient "
-        "battery capacity, energy levels, and available charging.")
+
+# VERSION 4:
+st.text("Running an agent-based simulation with Caldera CDM to ensure fleet vehicles have sufficient "
+        "battery capacity and charging infrastructure availability to complete their routes. "
+        "Vehicle battery and charging infrastructure characteristics are adjustable to allow the user to explore multiple possibilities.")
+
+st.divider()
+
+st.text( "Please begin by uploading inputs in the sidebar to the left." )
+
 st.divider()
 with st.sidebar:
     
@@ -1165,11 +1172,14 @@ elif( val_to_modify_selection == sel4 ):
             st.success( "Value updated." )
             del st.session_state.pageCDM_session_state["adjust_evse_port_counts_button_just_pressed"]
 
-
-
 else:
     pass
 
+st.divider()
+st.divider()
+##################################
+### (End of Inputs adjustment) ###
+##################################
 
 
 
@@ -1190,7 +1200,10 @@ with st.sidebar:
     # and put these as options into a drop-down for the user to select #
     ####################################################################
 
+    ADD_NEW_MAP_TO_LIST_TEXT = "Add New Map to List..."
+
     st.subheader("Choose an OSRM map that includes the region covered by the routes (used during simulation).")
+    st.text("You may download or process a new map if required by pressing the '"+ADD_NEW_MAP_TO_LIST_TEXT+"' button.")
 
     ## Loading all the map options from the maps folder and put here.
     map_options_set, full_path_map_options_set = generate_user_available_maps_set( st.session_state.maps_dir )
@@ -1226,7 +1239,7 @@ with st.sidebar:
             reset_sim_completed_flags()
             st.rerun()
     with mcol2:
-        if st.button("Add new map to list...", key="link_to_osrm_map_load"):
+        if st.button(ADD_NEW_MAP_TO_LIST_TEXT, key="link_to_osrm_map_load"):
             osrm_workflow = st.session_state.workflows_dict["osrm_map_load"]
             st.session_state["selected_workflow"] = osrm_workflow["key"]
             st.switch_page(osrm_workflow["target_page"])
@@ -1253,28 +1266,32 @@ with st.sidebar:
 
 with st.sidebar:
 
-    st.subheader("Select a simulation timestep")
+    st.subheader("Select a simulation timestep.")
+    st.text("The default 1-minute timestep works best for most use-cases. "
+            "Shorter timestemps are best reserved for large simulations with hundreds of "
+            "vehicles where many arrival and departure events may occur at nearly the same time.")
 
     ## Making a selection box for the user to select the timestep
+    TIMESTEP_OPTION_ONE_MINUTE = "1 minute"
+    TIMESTEP_OPTION_THIRTY_SECONDS = "30 seconds"
+    TIMESTEP_OPTION_TEN_SECONDS = "10 seconds"
     timestep_options = [
-        "10 seconds",
-        "30 seconds",
-        "1 minute"
+        TIMESTEP_OPTION_ONE_MINUTE,
+        TIMESTEP_OPTION_THIRTY_SECONDS,
+        TIMESTEP_OPTION_TEN_SECONDS
     ]
     timestep_str_selection = st.selectbox(
         "Simulation time step:",
         timestep_options,
-        index=2  # default index
+        index=0  # default index
     )
     def convert_timestep_str_to_float( ts_str ):
-        if( ts_str == "10 seconds" ):
+        if( ts_str == TIMESTEP_OPTION_TEN_SECONDS ):
             return 10.0
-        elif( ts_str == "30 seconds" ):
+        elif( ts_str == TIMESTEP_OPTION_THIRTY_SECONDS ):
             return 30.0
-        elif( ts_str == "1 minute" ):
+        elif( ts_str == TIMESTEP_OPTION_ONE_MINUTE ):
             return 60.0
-        elif( ts_str == "5 minutes" ):
-            return 300.0
         else:
             return 30.0
     if st.button("Select Timestep"):
@@ -1300,6 +1317,7 @@ if "timestep_selection_sec" not in st.session_state.pageCDM_session_state:
 with st.sidebar:
 
     st.subheader("Select a simulation length (in days)")
+    st.text("Please select a simulation length long enough to ensure all routes have time to complete.")
 
     simulation_length_days = int(st.number_input(
         "Simulation length (number of days)",
@@ -1623,13 +1641,19 @@ else:
         status_dict = aedf.set_index("itinerary_name")["status"].to_dict()
         label_string_list = []
         for svid in selected_vehicles_ids_list:
-            #label_string_list.append( str(svid)+": "+status_dict[svid][12:] )
-            label_string_list.append( "   "+status_dict[svid][12:] )
+            base_status_string = status_dict[svid][12:]
+            if( base_status_string == "Complete" ):
+                base_status_string = "Route Completed"
+            elif( base_status_string == "Stranded" ):
+                base_status_string = "Vehicle Stranded"
+            elif( base_status_string == "Incomplete" ):
+                base_status_string = "Sim Ended Before Route Completed"
+            label_string_list.append( "   "+base_status_string )
 
         # --- Build the chart ---
         fig = go.Figure()
 
-        BAR_HEIGHT = 14   # pixels per vehicle — increase for chunkier bars
+        BAR_HEIGHT = 20   # pixels per vehicle — increase for chunkier bars
         MIN_HEIGHT = 600  # floor so the chart never looks empty
         fig_height = max(MIN_HEIGHT, BAR_HEIGHT * len(selected_vehicles_ids_list))
         actual_approx_bar_height = fig_height / len(selected_vehicles_ids_list)
@@ -1874,11 +1898,13 @@ else:
     )
     st.plotly_chart(fig)
 
-
-
-
-
-
+st.info("Note: During dwell periods, these plots only show SOC levels at the arrival "
+         "and departure, and in between charge events are approximated by a straight line. "
+         "For more detailed power profiles, "
+         "run these results in the Power Profile and Cost Analysis section "
+         "by pressing the corresponding button below.") 
+st.write("")
+st.write("")
 
 
 

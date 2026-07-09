@@ -69,7 +69,7 @@ from app.validation import (
     REQUIRED_DWELL_CHARGING_COLUMNS
 )
 
-st.write("<--- Open sidebar by clicking '>>' button if it isn't open already.")
+st.write("<--- Open the sidebar by clicking the '>>' button if it isn't open already.")
 
 st.set_page_config(
     page_title="CalderaFleet",

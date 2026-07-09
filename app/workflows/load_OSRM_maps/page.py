@@ -145,7 +145,7 @@ st.title("Preparing Maps")
 st.write("The process for preparing maps for CalderaFleet will be as follows:")
 st.write("(1) You will download a map for a particular region, usually for a state or for a quadrant of the United States.")
 st.write("(2) A sub-region will be defined and processed to generate routing data. "
-         "You will specify a bounding box by specifying the minimum and maximum "
+         "You will define a bounding box by specifying the minimum and maximum "
          "latitude and longitude within the downloaded map. The sub-region will be given a "
          "name and will be used for the CalderaFleet simulations.")
 st.divider()
@@ -351,10 +351,14 @@ if( osmpbf_file_name != no_selection_str ):
                     ## Run:     osrm-contract "path/to/virginia-latest"
                     minmaxlonlat_parameter_string = str(lon_min)+","+str(lat_min)+","+str(lon_max)+","+str(lat_max)
 
+                    command0 = ["echo","Running the commands to generate the maps data..."]
                     command1 = ["osmium", "extract", "-b", minmaxlonlat_parameter_string, "-o", full_path_to_new_osm_base_name+".osm", full_path_to_original_osm_pbf_file]
                     command2 = ["osrm-extract",full_path_to_new_osm_base_name+".osm","-p",full_path_to_osrm_vehicle_profile_file]
                     command3 = ["osrm-contract","\""+full_path_to_new_osm_base_name+"\""]
                     command4 = ["echo","Done processing map data."]
+
+                    print( " ".join(command0) )
+                    result0 = subprocess.run(command0)
 
                     print( " ".join(command1) )
                     result1 = subprocess.run(command1)

@@ -11,7 +11,7 @@ import numpy
 import base64
 from datetime import datetime, timedelta
 
-DEBUG_MODE = True
+DEBUG_MODE = False
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 #LOGO_PATH = SCRIPT_DIR.parent / "assets" / "CALDERACDM_Logo_Horz.jpg"
