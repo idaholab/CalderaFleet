@@ -394,7 +394,7 @@ def run_icm_sim(dwell_events_df,
     )
 
     icm = interface_to_SE_groups(ev_inventory, evse_inventory, icm_inputs)
-    print("ICM initialized")
+    print("ICM initialized", flush=True)
     
     icm.add_charge_events(charge_events)
     
@@ -411,12 +411,12 @@ def run_icm_sim(dwell_events_df,
         for grid_node_id in grid_node_ids:
             power_profile_kW[grid_node_id].append(PQ_vals[grid_node_id][0])
         sim_time_hours.append((now_unix_time_sec - timestep_sec) / 3600.0)
-        if( i % 100 == 0 ):
-            print("ICM progress:  now_unix_time_sec: "+str(now_unix_time_sec)+"  end_unix_time_sec: "+str(end_unix_time_sec)+"  loop: "+str(i) )
+        if( i % 200 == 0 ):
+            print("ICM progress:  now_unix_time_sec: "+str(now_unix_time_sec)+"  end_unix_time_sec: "+str(end_unix_time_sec)+"  loop: "+str(i), flush=True )
         prev_unix_time_sec = now_unix_time_sec
         now_unix_time_sec += timestep_sec
         i += 1
-    print("ICM completed")
+    print("ICM completed", flush=True)
     
     return_df_data = dict()
     return_df_column_order = []
