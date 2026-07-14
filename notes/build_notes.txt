@@ -1,4 +1,14 @@
 --------------------------
+Build and save docker container
+--------------------------
+Save is the recommended method for sharing containers.
+
+docker build -t calderafleet-image -f docker/Dockerfile .
+docker save -o calderafleet-image.tar calderafleet-image:latest
+docker load -i .\calderafleet-image_AMD64_2026_06_18\calderafleet-image.tar
+
+
+--------------------------
 Building and Pushing Container to GitHub container registry 
 --------------------------
 
