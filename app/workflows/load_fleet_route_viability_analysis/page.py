@@ -1303,6 +1303,10 @@ with st.sidebar:
             st.switch_page(osrm_workflow["target_page"])
 
 if "maps_osrm_name" not in st.session_state.pageCDM_session_state:
+    ## Adding more vertical space so the user can scroll down to see the drop-down options when there's lots of maps.
+    with st.sidebar:
+        for jjj in range(0,2*len(map_options)):
+            st.write("")
     st.stop()
 
 st.session_state.pageCDM_session_state["maps_osrm_name"] = maps_osrm_name
