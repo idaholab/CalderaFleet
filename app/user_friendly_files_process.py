@@ -616,6 +616,8 @@ def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( ou
                                                                               path_to_default_charging_models,
                                                                               path_to_input_xlsx_with_sheets ):
 
+    optional_sheets_not_included_by_user_list = []
+    
     # Pass sheet_name=None to get a dict of {sheet_name: dataframe}
     sheets = pd.read_excel(path_to_input_xlsx_with_sheets, sheet_name=None, engine="openpyxl")
     sheets_names_list = list(sheets.keys())
@@ -627,6 +629,7 @@ def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( ou
     else:
         evse_inputs_df = pd.read_csv( os.path.join( path_to_default_charging_models, "EVSE_inputs.csv" ), keep_default_na = False, index_col = False )
         charger_types_df = convert_EVSE_inputs_to_charger_types_dataframe( evse_inputs_df )
+        optional_sheets_not_included_by_user_list.append(CHARGER_TYPES_BASE_NAME)
     vehicles_df = sheets[FLEET_VEHICLES_BASE_NAME]
     locations_df = sheets[LOCATIONS_BASE_NAME]
     trips_df = sheets[TRIPS_BASE_NAME]
@@ -635,11 +638,13 @@ def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( ou
     else:
         ## Make an empty dataframe with the required columns
         dwell_charging_df = pd.DataFrame(columns=REQUIRED_DWELL_CHARGING_COLUMNS)
+        optional_sheets_not_included_by_user_list.append(DWELL_CHARGING_BASE_NAME)
     if( MIDROUTE_CHARGING_BASE_NAME in sheets ):
         midroute_charging_df = sheets[MIDROUTE_CHARGING_BASE_NAME]
     else:
         ## Make an empty dataframe with the required columns
         midroute_charging_df = pd.DataFrame(columns=REQUIRED_MIDROUTE_CHARGING_COLUMNS)
+        optional_sheets_not_included_by_user_list.append(MIDROUTE_CHARGING_BASE_NAME)
     
     # Validate dataframes
     validate_electric_vehicle_types_dataframe( vehicle_types_df, ELECTRIC_VEHICLE_TYPES_BASE_NAME+".csv" )
@@ -668,7 +673,7 @@ def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( ou
                                                         dict_with_uf_dataframes )
     
     # Return the uf dataframes, and a dictionary mapping station_id to location_id.
-    return dict_with_uf_dataframes, station_id_to_location_id_map, first_monday_morning_before_earliest_datetime
+    return dict_with_uf_dataframes, station_id_to_location_id_map, first_monday_morning_before_earliest_datetime, optional_sheets_not_included_by_user_list
 
 
 

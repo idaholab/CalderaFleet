@@ -288,15 +288,20 @@ def show_optional_dataframe(
     subheader: str,
     df: pd.DataFrame,
     checked=False,
-    widgetkey=""
+    widgetkey="",
+    optional_info_message=""
 ) -> None:
     if( widgetkey == "" ):
         if st.checkbox(checkbox_label,value=checked):
             st.subheader(subheader)
+            if( optional_info_message != "" ):
+                st.info(optional_info_message)
             st.write(df)
     else:
         if st.checkbox(checkbox_label,value=checked,key=widgetkey):
             st.subheader(subheader)
+            if( optional_info_message != "" ):
+                st.info(optional_info_message)
             st.write(df)
 
 

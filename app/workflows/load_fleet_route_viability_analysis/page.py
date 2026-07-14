@@ -356,6 +356,11 @@ charging_models_dir.mkdir(parents=True, exist_ok=True)
 def choose_user_friendly_or_orig_format(mode: str):
     st.session_state.pageCDM_session_state["CDM_user_friendly_or_orig_files_upload"] = mode
 
+if( "optional_sheets_not_included_by_user_list" in st.session_state.pageCDM_session_state ):
+    optional_sheets_not_included_by_user_list = st.session_state.pageCDM_session_state["optional_sheets_not_included_by_user_list"]
+else:
+    optional_sheets_not_included_by_user_list = []
+
 with st.sidebar:
 
     st.subheader("Press the button below to begin uploading the input file.")
@@ -392,7 +397,7 @@ with st.sidebar:
         if( all_uf_combined_files_uploaded ):
             
             if( "dict_with_uf_dataframes" not in st.session_state.pageCDM_session_state ):
-                dict_with_uf_dataframes, station_id_to_location_id_map, first_monday_morning_before_earliest_datetime = \
+                dict_with_uf_dataframes, station_id_to_location_id_map, first_monday_morning_before_earliest_datetime, optional_sheets_not_included_by_user_list = \
                         process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets(
                                                                     simplecsv_inputs_dir,
                                                                     PATH_TO_DEFAULT_CHARGING_MODELS,
@@ -400,6 +405,7 @@ with st.sidebar:
                 st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] = dict_with_uf_dataframes
                 st.session_state.pageCDM_session_state["station_id_to_location_id_map"] = station_id_to_location_id_map
                 st.session_state.pageCDM_session_state["first_monday_morning_before_earliest_datetime"] = first_monday_morning_before_earliest_datetime
+                st.session_state.pageCDM_session_state["optional_sheets_not_included_by_user_list"] = optional_sheets_not_included_by_user_list
                 copy_inputs_files_into_cdm_inputs_dir_folder_structure( simplecsv_inputs_dir, cdm_inputs_dir )
 
             st.session_state.pageCDM_session_state["inputs_uploaded_and_processed"] = True
@@ -700,11 +706,17 @@ show_optional_dataframe(
         ),
     checked=False
 )
+optional_charger_types_sheet_info_message = ""
+if( CHARGER_TYPES_BASE_NAME in optional_sheets_not_included_by_user_list ):
+    optional_charger_types_sheet_info_message = "NOTE: The optional '"+CHARGER_TYPES_BASE_NAME+"' sheet was not included "+ \
+                                                "in the input file, so default values were used. See the documentation for more details."
 show_optional_dataframe(
     checkbox_label="Show '"+CHARGER_TYPES_BASE_NAME+"' Data",
     subheader=CHARGER_TYPES_BASE_NAME,
     df=st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][CHARGER_TYPES_BASE_NAME],
-    checked=False
+    checked=False,
+    widgetkey="",
+    optional_info_message=optional_charger_types_sheet_info_message
 )
 show_optional_dataframe(
     checkbox_label="Show '"+FLEET_VEHICLES_BASE_NAME+"' Data",
@@ -727,25 +739,41 @@ show_optional_dataframe(
     ),
     checked=False
 )
+optional_dwell_charging_sheet_info_message = ""
+dwellchging_df = create_temporary_copy_dwell_or_midroute_charging_dataframe_with_location_names_added(
+    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME],
+    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME]
+)
+if( DWELL_CHARGING_BASE_NAME in optional_sheets_not_included_by_user_list and len(dwellchging_df) == 0 ):
+    optional_dwell_charging_sheet_info_message = "NOTE: The optional '"+DWELL_CHARGING_BASE_NAME+"' sheet was not included in the input file. "+ \
+                                                 "As a result, no dwell charging will be available in the simulation unless added using the 'Inputs Adjustment' "+ \
+                                                 "section below, or the input file is edited appropriately. See the documentation for more details."
 show_optional_dataframe(
     checkbox_label="Show '"+DWELL_CHARGING_BASE_NAME+"' Data",
     subheader=DWELL_CHARGING_BASE_NAME,
-    df=create_temporary_copy_dwell_or_midroute_charging_dataframe_with_location_names_added(
-        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][DWELL_CHARGING_BASE_NAME],
-        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME]
-    ),
-    checked=False
+    df=dwellchging_df,
+    checked=False,
+    widgetkey="",
+    optional_info_message=optional_dwell_charging_sheet_info_message
 )
 if( MIDROUTE_CHARGING_BASE_NAME in st.session_state.pageCDM_session_state["dict_with_uf_dataframes"] and \
-    st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME] is not None ):
+            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME] is not None ):
+    optional_midroute_charging_sheet_info_message = ""
+    midrt_chging_df = create_temporary_copy_dwell_or_midroute_charging_dataframe_with_location_names_added(
+        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME],
+        st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME]
+    )
+    if( MIDROUTE_CHARGING_BASE_NAME in optional_sheets_not_included_by_user_list and len(midrt_chging_df) == 0 ):
+        optional_midroute_charging_sheet_info_message = "NOTE: The optional '"+MIDROUTE_CHARGING_BASE_NAME+"' sheet was not included in the input file. "+ \
+            "As a result, no midroute charging will be available in the simulation unless added to existing locations using the 'Inputs Adjustment' section below. "+ \
+            "To add midroute charging to new locations, edit the input file appropriately and start again. See the documentation for more details."
     show_optional_dataframe(
         checkbox_label="Show '"+MIDROUTE_CHARGING_BASE_NAME+"' Data",
         subheader=MIDROUTE_CHARGING_BASE_NAME,
-        df=create_temporary_copy_dwell_or_midroute_charging_dataframe_with_location_names_added(
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][MIDROUTE_CHARGING_BASE_NAME],
-            st.session_state.pageCDM_session_state["dict_with_uf_dataframes"][LOCATIONS_BASE_NAME]
-        ),
-        checked=False
+        df=midrt_chging_df,
+        checked=False,
+        widgetkey="",
+        optional_info_message=optional_midroute_charging_sheet_info_message
     )
 
 
