@@ -98,6 +98,7 @@ COPY assets/ ${WORKDIR}/assets/
 COPY sims/ ${WORKDIR}/sims/
 COPY general_CBM/ ${WORKDIR}/general_CBM/
 COPY default_charging_models/ ${WORKDIR}/default_charging_models/
+COPY .streamlit/ ${WORKDIR}/.streamlit
 
 EXPOSE 8501
 
