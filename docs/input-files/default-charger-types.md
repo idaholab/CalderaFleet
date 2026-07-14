@@ -1,6 +1,6 @@
 # Default Charger Types
 
-The following charger types are used if the `Charger_types` sheet is not included. If this is the case,
+The following charger types are used if the `Charger_Types` sheet is not included. If this is the case,
 please be sure to reference one of these types in other sheets that specify the charger type.
 
 | `charger_type` | `charger_level` | `charger_phase_connection` | `AC/DC_power_limit_kW` | `AC/DC_voltage_limits_V` | `AC/DC_current_limit_A` | `standby_real_power_kW` | `standby_reactive_power_kVAR` |
