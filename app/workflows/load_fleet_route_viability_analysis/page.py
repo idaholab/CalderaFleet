@@ -94,15 +94,16 @@ def start_over():
 home_col, startover_col, _ = st.columns((1, 1, 2))
 with home_col:
     try:
-        st.page_link(
-            "home.py",
-            label="Back to Home",
-            icon=":material/home:",
-        )
+        if st.button(
+                "Back to Home",
+                icon=":material/home:",
+                key="back_to_home_01",
+            ):
+            st.switch_page("home.py")
     except Exception:
         st.caption("Home navigation is available when this workflow is opened from the main app.")
 with startover_col:
-    if( st.button("🔄 Start Over", on_click=start_over, key="start_over_01") ):
+    if( st.button("Start Over", icon=":material/restart_alt:", on_click=start_over, key="start_over_01") ):
         st.rerun()
 
 if "file_uploader_dict" not in st.session_state.pageCDM_session_state:

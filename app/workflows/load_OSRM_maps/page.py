@@ -50,15 +50,16 @@ def back_to_top_of_maps_page():
 home_col, goback_col, _ = st.columns((1, 1, 5))
 with home_col:
     try:
-        st.page_link(
-            "home.py",
-            label="Back to Home",
-            icon=":material/home:",
-        )
+        if st.button(
+                "Back to Home",
+                icon=":material/home:",
+                key="back_to_home_00",
+            ):
+            st.switch_page("home.py")
     except Exception:
         st.caption("Home navigation is available when this workflow is opened from the main app.")
 with goback_col:
-    if( st.button("Go Back",key="go_back_button_0322") ):
+    if( st.button("Go Back", icon=":material/arrow_back:", key="go_back_button_0322") ):
         cdmpage_workflow = st.session_state.workflows_dict["cdm_analysis"]
         back_to_top_of_maps_page()
         st.session_state["selected_workflow"] = cdmpage_workflow["key"]
