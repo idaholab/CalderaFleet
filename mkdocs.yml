@@ -1,0 +1,41 @@
+site_name: CalderaFleet User Guide
+site_description: User documentation for CalderaFleet workflows.
+docs_dir: docs
+site_dir: site
+#site_url: ""
+#use_directory_urls: false
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - toc.follow
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - Workflows:
+      - Fleet Route Viability Analysis: workflows/fleet-route-viability-analysis.md
+      - Power Demand Profile and Energy Cost Analysis: workflows/power-demand-profile-energy-cost-analysis.md
+      - OSRM Map Preparation: workflows/osrm-map-preparation.md
+  - Input Files:
+      - Overview of Inputs: input-files/overview-of-inputs.md
+      - Fleet Route Inputs: input-files/fleet-route-inputs.md
+      - Energy Cost Inputs: input-files/energy-cost-inputs.md
+      - Default Charger Types: input-files/default-charger-types.md
+  - Developer:
+      - Docker Image Publishing: developer/docker-image-publishing.md
+  - Troubleshooting: troubleshooting.md

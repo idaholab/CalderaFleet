@@ -7,6 +7,7 @@ from typing import List
 import time
 import numpy as np
 import streamlit as st
+from datetime import datetime, timedelta
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -14,7 +15,22 @@ PROJECT_ROOT = SCRIPT_DIR.parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "libs"))
 
 from Caldera_ICM import interface_to_SE_groups
+from Caldera_models import (
+    EVSE_characteristics,
+    EVSE_level,
+    EVSE_phase,
+    EV_characteristics,
+    battery_chemistry,
+)
 from Caldera_globals import *
+
+from app.ui_helpers import (
+    first_monday_morning_before
+)
+
+
+def station_id_to_grid_node_id(station_id) -> str:
+    return f"station_{int(station_id)}"
 
 def get_L2_control_strategy_parameters(strategy, config) -> L2_control_strategy_parameters:
     
@@ -24,25 +40,28 @@ def get_L2_control_strategy_parameters(strategy, config) -> L2_control_strategy_
         if strategy == "Time of Use Immediate":
             randomization_method_residential = "M1"
         elif strategy == "Time of Use Random":
-            randomization_method_residential = "M2" 
+            randomization_method_residential = "M2"
         
+        # Both TOU-I and and TOU-R use same ES100-A 
+        random_seed = config["random_seed"]
+
         if "TOU_window_inputs" in config:
-            wraps_midnight = config["TOU_window_inputs"]["wraps_midnight"]
+            peak_wraps_midnight = config["TOU_window_inputs"]["peak_wraps_midnight"]
             win_start = config["TOU_window_inputs"]["win_start"]
             win_end   = config["TOU_window_inputs"]["win_end"]
         else:
-            wraps_midnight = False # peak period crosses midnight
+            peak_wraps_midnight = False    # peak period crosses midnight
             win_start = 16
             win_end   = 23
 
-        if not wraps_midnight:
-            # Peak is [win_start, win_end) → Off-peak wraps midnight: [win_end, 24) ∪ [0, win_start)
-            TOU_start_residential = win_end - 24
+        if not peak_wraps_midnight:
+            # Peak is [win_start, win_end) → Off-peak wraps midnight: [win_end-24, 0) ∪ [0, win_start)
+            TOU_start_residential = win_end-24
             TOU_end_residential   = win_start
         else:
-            # Peak wraps midnight: [win_start, 24) ∪ [0, win_end) → Off-peak is the non-wrapping middle: [win_end, win_start)
-            TOU_start_residential = win_end
-            TOU_end_residential   = win_start
+            # Peak wraps midnight: [win_end-24, 0) ∪ [0, win_start) → Off-peak is the non-wrapping middle: [win_start, win_end)
+            TOU_start_residential = win_start
+            TOU_end_residential   = win_end
 
     else:
         if strategy == "Random Start":
@@ -151,7 +170,7 @@ def get_L2_control_strategy_parameters(strategy, config) -> L2_control_strategy_
 
     return params
 
-def df_to_charge_events(charge_event_df: pd.DataFrame, strategy) -> List[charge_event_data]:
+def df_to_charge_events(dwell_events_df: pd.DataFrame, strategy) -> List[charge_event_data]:
 
     control_enums = control_strategy_enums()
 
@@ -181,37 +200,120 @@ def df_to_charge_events(charge_event_df: pd.DataFrame, strategy) -> List[charge_
 
     scc = stop_charging_criteria()
 
+    # Find the first monday morning before the earliest time in the data, to be our
+    # simulation reference point.
+    earliest_datetime = datetime(9999, 1, 1)
+    for i in range(0,len(dwell_events_df)):
+        row = dwell_events_df.iloc[[i]]
+        dwell_start_time = pd.to_datetime(row["dwell_start_time"].item())
+        dwell_end_time = pd.to_datetime(row["dwell_end_time"].item()) 
+        if( dwell_start_time < dwell_end_time ):
+            earliest_datetime = dwell_start_time
+        if( dwell_end_time < dwell_start_time ):
+            earliest_datetime = dwell_end_time
+    first_monday_morning_before_earliest_datetime = first_monday_morning_before( earliest_datetime )
+
     return [
         charge_event_data(
-            r.charge_event_id,
+            r.dwell_event_id,
             1, # SE_group_id
-            r.SE_id,
-            r.pev_id,
-            r.pev_type,
-            r.start_time * 3600,
-            r.end_time_prk * 3600,
-            r.soc_i * 100,
-            r.soc_f * 100,
+            r.charger_id,
+            r.vehicle_id,
+            r.vehicle_type,
+            int((r.dwell_start_time - first_monday_morning_before_earliest_datetime).total_seconds()),
+            int((r.dwell_end_time - first_monday_morning_before_earliest_datetime).total_seconds()),
+            r.arrival_SOC_percent,
+            r.departure_SOC_percent,
             scc,
             control_enums
         )
-        for r in charge_event_df.itertuples(index=False)
+        for r in dwell_events_df.itertuples(index=False)
     ]
 
 def df_to_SE_groups(df: pd.DataFrame) -> List[SE_group_configuration]:
 
     groups = defaultdict(list)
     for r in df.itertuples(index=False):
-        se = SE_configuration(1, int(r.SE_id), str(r.SE_type), 0.0, 0.0, "1", "U")
+        se = SE_configuration(
+            r.station_id,
+            int(r.charger_id),
+            str(r.charger_type),
+            0.0,
+            0.0,
+            station_id_to_grid_node_id(r.station_id),
+            "U",
+        )
         groups[se.SE_group_id].append(se)
 
     return [SE_group_configuration(gid, ses) for gid, ses in groups.items()]
 
-@st.cache_data
-def run_icm_sim(CE_df, SE_df, strategy, config):
 
-    charge_events = df_to_charge_events(CE_df, strategy)
-    se_groups = df_to_SE_groups(SE_df)
+def df_to_EV_inventory(icm_ev_inputs_df: pd.DataFrame):
+
+    chemistry_map = {
+        "LTO": battery_chemistry.LTO,
+        "LMO": battery_chemistry.LMO,
+        "NMC": battery_chemistry.NMC,
+    }
+
+    return {
+        str(r.EV_type): EV_characteristics(
+            str(r.EV_type),
+            chemistry_map[str(r.battery_chemistry)],
+            float(r.usable_battery_size_kWh),
+            float(r.range_miles),
+            float(r["efficiency_Wh/Mile"]),
+            float(r.AC_charge_rate_kW),
+            bool(r.DCFC_capable),
+            float(r.max_c_rate),
+            float(r.pack_voltage_at_peak_power_V),
+        )
+        for _, r in icm_ev_inputs_df.iterrows()
+    }
+
+
+def df_to_EVSE_inventory(charger_types_df: pd.DataFrame):
+
+    level_map = {
+        "L1": EVSE_level.L1,
+        "L2": EVSE_level.L2,
+        "DCFC": EVSE_level.DCFC,
+    }
+    phase_map = {
+        "1": EVSE_phase.singlephase,
+        "one": EVSE_phase.singlephase,
+        "3": EVSE_phase.threephase,
+        "three": EVSE_phase.threephase,
+    }
+
+    return {
+        str(r.EVSE_type): EVSE_characteristics(
+            str(r.EVSE_type),
+            level_map[str(r.EVSE_level)],
+            phase_map[str(r.EVSE_phase_connection).lower()],
+            float(r["AC/DC_power_limit_kW"]),
+            float(r["AC/DC_voltage_limits_V"]),
+            float(r["AC/DC_current_limit_A"]),
+            float(r.standby_real_power_kW),
+            float(r.standby_reactive_power_kVAR),
+        )
+        for _, r in charger_types_df.iterrows()
+    }
+
+@st.cache_data
+def run_icm_sim(dwell_events_df,
+                station_configuration_df,
+                icm_ev_inputs_df,
+                charger_types_df,
+                strategy,
+                config,
+                icm_inputs_dir=Path(str(SCRIPT_DIR)),
+                simulation_length_days=1 ):
+
+    charge_events = df_to_charge_events(dwell_events_df, strategy)
+    se_groups = df_to_SE_groups(station_configuration_df)
+    ev_inventory = df_to_EV_inventory(icm_ev_inputs_df)
+    evse_inventory = df_to_EVSE_inventory(charger_types_df)
 
     if False:
 
@@ -266,11 +368,13 @@ def run_icm_sim(CE_df, SE_df, strategy, config):
     ensure_pev_charge_needs_met = True
 
     start_unix_time_sec = 0.0
-    end_unix_time_sec = 24*3600
+    end_unix_time_sec = simulation_length_days*24*3600
     timestep_sec = 60
 
-    pu_Vrms = {}
-    pu_Vrms["1"] = 1.0
+    station_ids = sorted(station_configuration_df["station_id"].astype(int).unique().tolist())
+    grid_node_ids = [station_id_to_grid_node_id(station_id) for station_id in station_ids]
+
+    pu_Vrms = {grid_node_id: 1.0 for grid_node_id in grid_node_ids}
     
     PQ_vals = {}
 
@@ -289,8 +393,8 @@ def run_icm_sim(CE_df, SE_df, strategy, config):
         ensure_pev_charge_needs_met
     )
 
-    icm = interface_to_SE_groups(str(SCRIPT_DIR), icm_inputs)
-    print("ICM initialized")
+    icm = interface_to_SE_groups(ev_inventory, evse_inventory, icm_inputs)
+    print("ICM initialized", flush=True)
     
     icm.add_charge_events(charge_events)
     
@@ -301,20 +405,27 @@ def run_icm_sim(CE_df, SE_df, strategy, config):
 
     i = 0
     sim_time_hours = []
-    power_profile_kW = {}
-    power_profile_kW["1"] = []
+    power_profile_kW = {grid_node_id: [] for grid_node_id in grid_node_ids}
     while (now_unix_time_sec < end_unix_time_sec):
         PQ_vals = icm.get_charging_power(prev_unix_time_sec, now_unix_time_sec, pu_Vrms)
-        power_profile_kW['1'].append(PQ_vals["1"][0])
+        for grid_node_id in grid_node_ids:
+            power_profile_kW[grid_node_id].append(PQ_vals[grid_node_id][0])
         sim_time_hours.append((now_unix_time_sec - timestep_sec) / 3600.0)
+        if( i % 200 == 0 ):
+            print("ICM progress:  now_unix_time_sec: "+str(now_unix_time_sec)+"  end_unix_time_sec: "+str(end_unix_time_sec)+"  loop: "+str(i), flush=True )
         prev_unix_time_sec = now_unix_time_sec
         now_unix_time_sec += timestep_sec
         i += 1
-    print("ICM completed")
+    print("ICM completed", flush=True)
     
-    return_df = pd.DataFrame()
-    return_df["sim_time_hours"] = sim_time_hours
-    for i, data in power_profile_kW.items():
-        return_df[strategy] = data
-
+    return_df_data = dict()
+    return_df_column_order = []
+    return_df_data["sim_time_hours"] = sim_time_hours
+    return_df_column_order.append("sim_time_hours")
+    for grid_node_id, data in power_profile_kW.items():
+        return_df_data[grid_node_id] = list(data)
+        return_df_column_order.append(grid_node_id)
+    return_df = pd.DataFrame(return_df_data)
+    return_df = return_df.reindex(columns=return_df_column_order)
+    
     return return_df

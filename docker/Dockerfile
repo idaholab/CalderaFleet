@@ -1,118 +1,105 @@
-FROM python:3.11-slim AS builder
+# Stable CalderaFleet Docker image.
+ARG OSRM_IMAGE=ghcr.io/project-osrm/osrm-backend:v26.4.1-debian
+ARG PYTHON_IMAGE=python:3.14-slim-bookworm
 
-ARG PROJECT_NAME=CalderaFleet
-ARG ICM_DIR=Caldera_ICM
-ARG BESS_DIR=CalderaBESS
+FROM ${PYTHON_IMAGE} AS python
 
-ENV DEBIAN_FRONTEND=noninteractive
-
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        ca-certificates \
-        wget \
-        build-essential \
-        cmake \
-        git \
-        libssl-dev \
-        pkg-config \
-    && rm -rf /var/lib/apt/lists/*
-
-# --- Zscaler / INL certs configs (builder) ---
-RUN mkdir -p /tmp/certs /usr/local/share/ca-certificates \
-    && wget -q -P /tmp/certs/ http://certstore.inl.gov/pki/CAINLROOT_B64.crt \
-    && cp /tmp/certs/CAINLROOT_B64.crt /usr/local/share/ca-certificates/CAINLROOT_B64.crt \
-    && update-ca-certificates \
-    && git config --global http.sslcainfo /usr/local/share/ca-certificates/CAINLROOT_B64.crt
-
-ENV REQUESTS_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
-    CURL_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
-    SSL_CERT_FILE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
-    NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
-
-# Python deps for the wrapper build or tests.
-RUN python -m pip install --no-cache-dir --upgrade pip \
-    && python -m pip install --no-cache-dir \
-        pybind11 \
-        numpy \
-        pandas \
-        cvxopt \
-        "OpenDSSDirect.py[extras]" \
-        helics
+FROM ${OSRM_IMAGE} AS builder
 
 WORKDIR /opt/src
-
-# Ensure lib exists even if the build doesn't emit it.
-RUN mkdir -p /opt/src/libs
-
-# Build from the local submodule checked into the project.
-COPY . /opt/src
-RUN cd /opt/src/extern/${ICM_DIR} \
-    && mkdir build \
-    && cd build \
-    && cmake -Dpybind11_DIR="$(python -m pybind11 --cmakedir)" ../ \
-    && make -j"$(nproc)" \
-    && make install \
-    && if [ -d /opt/src/extern/${ICM_DIR}/libs ]; then \
-        mkdir -p /opt/src/libs; \
-        cp -a /opt/src/extern/${ICM_DIR}/libs/. /opt/src/libs/; \
-      fi
-
-RUN cd /opt/src/extern/${BESS_DIR} \
-    && mkdir build \
-    && cd build \
-    && cmake -Dpybind11_DIR="$(python -m pybind11 --cmakedir)" ../ \
-    && make -j"$(nproc)" \
-    && make install \
-    && if [ -d /opt/src/extern/${BESS_DIR}/libs ]; then \
-        mkdir -p /opt/src/libs; \
-        cp -a /opt/src/extern/${BESS_DIR}/libs/. /opt/src/libs/; \
-      fi
-
-
-FROM python:3.11-slim AS runtime
-
-ENV PYTHONUNBUFFERED=1
+ENV BUILDERWORKDIR=/opt/src
 ENV DEBIAN_FRONTEND=noninteractive
+ENV PATH=/opt/venv/bin:/usr/local/bin:$PATH
+ENV CMAKE_PREFIX_PATH=/opt/venv
+ENV PKG_CONFIG_PATH=/usr/local/lib/pkgconfig
+ENV LD_LIBRARY_PATH=/usr/local/lib:/usr/local/lib64
 
-ARG BESS_DIR=CalderaBESS
+COPY --from=python /usr/local /usr/local
 
-# --- Zscaler / INL certs configs (runtime) ---
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        ca-certificates \
-        wget \
-        git \
-        libgomp1 \
-    && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /tmp/certs /usr/local/share/ca-certificates \
-    && wget -q -P /tmp/certs/ http://certstore.inl.gov/pki/CAINLROOT_B64.crt \
-    && cp /tmp/certs/CAINLROOT_B64.crt /usr/local/share/ca-certificates/CAINLROOT_B64.crt \
-    && update-ca-certificates \
-    && git config --global http.sslcainfo /usr/local/share/ca-certificates/CAINLROOT_B64.crt
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    ca-certificates \
+    cmake \
+    git \
+    libboost-all-dev \
+    osmium-tool \
+    pkg-config \
+    zlib1g-dev \
+    wget && \
+    rm -rf /var/lib/apt/lists/*
 
-ENV REQUESTS_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
-    CURL_CA_BUNDLE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
-    SSL_CERT_FILE=/usr/local/share/ca-certificates/CAINLROOT_B64.crt \
-    NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/CAINLROOT_B64.crt
+RUN mkdir -p /tmp/certs /usr/local/share/ca-certificates && \
+    wget -q -P /tmp/certs/ http://certstore.inl.gov/pki/CAINLROOT_B64.crt && \
+    cp /tmp/certs/CAINLROOT_B64.crt /usr/local/share/ca-certificates/CAINLROOT_B64.crt && \
+    update-ca-certificates && \
+    git config --global http.sslCAInfo /etc/ssl/certs/ca-certificates.crt
 
-# Copy only the installed artifacts and the built Python wrapper bits.
-COPY --from=builder /usr/local /usr/local
-COPY --from=builder /opt/src/libs /app/CalderaFleet/libs
+ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
 
-# Runtime Python deps for using the wrapper functions.
-RUN python -m pip install --no-cache-dir --upgrade pip \
-    && python -m pip install --no-cache-dir \
-        numpy \
-        pandas \
-        cvxopt \
-        "OpenDSSDirect.py[extras]" \
-        helics \
-        streamlit
+RUN python -m venv /opt/venv
+
+COPY pyproject.toml README.md ${BUILDERWORKDIR}/
+
+RUN python -m pip install --no-cache-dir --upgrade pip && \
+    python -m pip install --no-cache-dir .
+
+COPY CMakeLists.txt ${BUILDERWORKDIR}/
+COPY cmake/ ${BUILDERWORKDIR}/cmake/
+COPY extern/ ${BUILDERWORKDIR}/extern/
+
+RUN rm -rf build && mkdir build && \
+    cd build && cmake \
+      -DCOMPILE_ON_DOCKER_FOR_CDM_AND_OSRM=1 \
+      -DUSING_OSRM_ON_MAC=1 \
+      -DCMAKE_BUILD_TYPE=Release \
+      ../ && \
+    make -j"$(nproc)" && \
+    make install
+
+
+FROM ${OSRM_IMAGE} AS runtime
 
 WORKDIR /app/CalderaFleet
+ENV WORKDIR=/app/CalderaFleet
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PATH=/opt/venv/bin:/usr/local/bin:$PATH
+ENV LD_LIBRARY_PATH=/usr/local/lib:/usr/local/lib64
 
-COPY app/ /app/CalderaFleet/app/
-COPY assets/ /app/CalderaFleet/assets/
-COPY extern/${BESS_DIR}/src/Helpers/ /app/CalderaFleet/app/BESS_Helpers/
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    git \
+    libboost-all-dev \
+    libgomp1 \
+    osmium-tool \
+    wget && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /tmp/certs /usr/local/share/ca-certificates && \
+    wget -q -P /tmp/certs/ http://certstore.inl.gov/pki/CAINLROOT_B64.crt && \
+    cp /tmp/certs/CAINLROOT_B64.crt /usr/local/share/ca-certificates/CAINLROOT_B64.crt && \
+    update-ca-certificates && \
+    git config --global http.sslCAInfo /etc/ssl/certs/ca-certificates.crt
+
+ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+
+COPY --from=builder /usr/local /usr/local
+COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder /opt /app/CalderaFleet/osrm-backend/profiles
+COPY --from=builder /opt/src/libs ${WORKDIR}/libs
+
+COPY app/ ${WORKDIR}/app/
+COPY assets/ ${WORKDIR}/assets/
+COPY sims/ ${WORKDIR}/sims/
+COPY general_CBM/ ${WORKDIR}/general_CBM/
+COPY default_charging_models/ ${WORKDIR}/default_charging_models/
+COPY .streamlit/ ${WORKDIR}/.streamlit
+
 EXPOSE 8501
-CMD ["streamlit", "run", "app/main.py", "--server.address=0.0.0.0", "--server.port=8501"]
+
+CMD ["streamlit", "run", "app/home.py", "--server.address=0.0.0.0", "--server.port=8501"]

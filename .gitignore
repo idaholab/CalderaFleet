@@ -8,4 +8,10 @@ tmp/
 .DS_Store
 extern/agent_itins_shared_read_only_data
 sims
+site/
+**/*.osm.*
+**/*.osrm.*
+**/*.osm*
+**/load_profile_energy_cost_analysis/*.csv
+*.egg-info
 

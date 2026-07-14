@@ -6,6 +6,7 @@
 conda create -n streamlit python=3.13
 conda activate streamlit
 pip install streamlit
+pip install openpyxl
 ```
 
 ## Environment Testing
@@ -19,6 +20,27 @@ streamlit hello
 Run your app
 ```
 streamlit run your_script.py [-- script args]
+```
+
+## Documentation
+
+Install the documentation tooling:
+
+```
+python -m pip install --upgrade pip
+python -m pip install --group docs
+```
+
+Preview the user guide locally:
+
+```
+python -m mkdocs serve
+```
+
+Build the static documentation site:
+
+```
+python -m mkdocs build --strict
 ```
 
 ## Build the Docker Container
@@ -38,18 +60,20 @@ docker run -it --rm calderafleet-image /bin/bash
 
 ```
 docker ps
-docker exec -it calderafleet-image /bin/bash
+docker exec -it <container_id_or_name> /bin/bash
 ```
-## Build and Run Streamlit app
+## Build and Run CalderaFleet
 ```
 docker build -t calderafleet-image -f docker/Dockerfile .
 docker run -p 8501:8501 calderafleet-image
 ```
 
-## Build and Run Streamlit app for Caldera_CDM with osrm-backend
+## Legacy Docker Build
+
+The previous Docker build is retained for troubleshooting and should not be used for new installs.
+
 ```
-docker build -t calderafleet-image-cdm-osrm -f docker/Dockerfile_CDM_osrm .
-docker run -p 8501:8501 calderafleet-image-cdm-osrm
+docker build -t calderafleet-image-legacy -f docker/Dockerfile_legacy .
 ```
 
 
