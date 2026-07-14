@@ -150,7 +150,13 @@ icm_inputs_dir = st.session_state.pageICM_session_state["icm_inputs_dir"]
 
 
 st.title("Station Power Demand Profile and Energy Cost Analysis")
+
+st.divider()
+
 st.text("Follow instructions in the sidebar on the left to begin.")
+
+st.divider()
+
 main_status_placeholder = st.empty()
 with st.sidebar:
     

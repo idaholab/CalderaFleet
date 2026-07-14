@@ -341,7 +341,7 @@ st.text("Running an agent-based simulation with Caldera CDM to ensure fleet vehi
 
 st.divider()
 
-st.text( "Please begin by uploading inputs in the sidebar to the left." )
+st.text( "Follow instructions in the sidebar on the left to begin." )
 
 st.divider()
 with st.sidebar:
