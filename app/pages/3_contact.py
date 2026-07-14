@@ -28,10 +28,14 @@ Idaho Falls, ID 83402
 """)
 
 st.divider()
-st.page_link(
-    "home.py",
-    label="Back to Home",
-    icon=":material/home:",
-)
+try:
+    if st.button(
+            "Back to Home",
+            icon=":material/home:",
+            key="back_to_home_ContactsPage00",
+        ):
+        st.switch_page("home.py")
+except Exception:
+    st.caption("Home navigation is available when this workflow is opened from the main app.")
 
 render_footer()
