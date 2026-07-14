@@ -116,6 +116,14 @@ with st.container(height=pix_height):  # height in pixels
     for item in items_list:
         st.write(item)
 
+st.info("The mounted maps directory is shared between the CalderaFleet "
+        "docker container and the user's file system. The path to this directory "
+        "was selected at installation time.\n\n"
+        ""
+        "After downloading maps data, this directory allows the user to store these potentially large "
+        "data files in a place the user controls (outside the docker container's filesystem), "
+        "while simultaneously allowing the CalderaFleet software to access these files.")
+
              ##
            ######
          ##########
@@ -256,7 +264,7 @@ if( osmpbf_file_name != no_selection_str ):
         st.write("Please define a bounding box that contains the area of interest (where the routes will be) "
                  "by specifying the minimum and maximum latitude and longitude of the bounding box.")
         st.info("The bounding box must be completely contained within the downloaded map area.")
-        st.write("Tip: Open the Google Maps webpage in a different tab to more easily determine the correct values of latitude and longitude: http://www.google.com/maps ")
+        st.write("**Tip: Open the Google Maps webpage in a different tab to more easily determine the correct values of latitude and longitude: [http://www.google.com/maps](http://www.google.com/maps)**")
 
         st.divider()
 
