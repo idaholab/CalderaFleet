@@ -153,27 +153,6 @@ if "user_working_files_set" not in st.session_state.pageCDM_session_state:
 ######
 ######
 ######
-def return_to_home():
-    try:
-        st.page_link(
-            "home.py",
-            label="Home",
-            icon=":material/home:",
-        )
-    except Exception:
-        st.caption("Home navigation is available when this workflow is opened from the main app.")
-
-
-
-
-
-
-######
-######
-######
-######
-######
-######
 def do_file_upload( instruction_to_user,
                     name_of_file_to_upload,
                     save_dir,
@@ -2032,11 +2011,12 @@ with endbuttons_col_01:
     ### Link to to to home ###
     ##########################
     try:
-        st.page_link(
-            "home.py",
-            label="Home",
-            icon=":material/home:",
-        )
+        if st.button(
+                "Back to Home",
+                icon=":material/home:",
+                key="back_to_home_01b",
+            ):
+            st.switch_page("home.py")
     except Exception:
         st.caption("Home navigation is available when this workflow is opened from the main app [2].")
 
