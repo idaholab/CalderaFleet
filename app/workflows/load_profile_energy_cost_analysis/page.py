@@ -69,14 +69,43 @@ from app.validation import (
     REQUIRED_DWELL_CHARGING_COLUMNS
 )
 
-st.write("<--- Open the sidebar by clicking the '>>' button if it isn't open already.")
-
 st.set_page_config(
     page_title="CalderaFleet",
     page_icon=LOGO_PATH,
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+st.markdown(
+    """
+    <style>
+    .sidebar-closed-hint {
+        display: none;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.65rem 0.85rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid #ff4b4b;
+        border-radius: 0.25rem;
+        background: rgba(255, 75, 75, 0.08);
+    }
+
+    body:has(
+        [data-testid="stSidebar"][aria-expanded="false"]
+    ) .sidebar-closed-hint {
+        display: flex;
+    }
+    </style>
+
+    <div class="sidebar-closed-hint">
+        <span aria-hidden="true">←</span>
+        <span><strong>Inputs are hidden.</strong>
+        Open the sidebar to configure them.</span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
 
 set_initial_global_variables_in_session_state()
 
@@ -517,7 +546,8 @@ with st.sidebar:
     if peak_shave_BES_str in scenarios:
         config["battery_inputs"] = {}
         with st.expander("Provide battery parameter", expanded=True):
-            init_soc = st.number_input("Initial State of Battery (%)", min_value=10, max_value=90, value=50, step=5)
+            init_soc = st.slider("Initial State of Battery (%)",min_value=10,max_value=90,value=50,step=1)
+            #init_soc = st.number_input("Initial State of Battery (%)", min_value=10, max_value=90, value=50, step=5)
             station_limit_kW = st.number_input("Peak Shave Limit (kW)", min_value=0, max_value=2000, value=15, step=5)
             battery_kWh = st.number_input("Battery Size (kWh)", min_value=50, max_value=1000, value=150, step=50)
 

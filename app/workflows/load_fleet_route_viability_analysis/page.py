@@ -72,12 +72,41 @@ from app.validation import (
     MIDROUTE_CHARGING_BASE_NAME
 )
 
-st.write("<--- Open the sidebar by clicking the '>>' button if it isn't open already.")
-
 st.set_page_config(
     page_title="CalderaFleet",
     page_icon=LOGO_PATH,
     layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+st.markdown(
+    """
+    <style>
+    .sidebar-closed-hint {
+        display: none;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.65rem 0.85rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid #ff4b4b;
+        border-radius: 0.25rem;
+        background: rgba(255, 75, 75, 0.08);
+    }
+
+    body:has(
+        [data-testid="stSidebar"][aria-expanded="false"]
+    ) .sidebar-closed-hint {
+        display: flex;
+    }
+    </style>
+
+    <div class="sidebar-closed-hint">
+        <span aria-hidden="true">←</span>
+        <span><strong>Inputs are hidden.</strong>
+        Open the sidebar to configure them.</span>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
 
 set_initial_global_variables_in_session_state()
