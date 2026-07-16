@@ -718,7 +718,8 @@ show_optional_dataframe(
 optional_charger_types_sheet_info_message = ""
 if( CHARGER_TYPES_BASE_NAME in optional_sheets_not_included_by_user_list ):
     optional_charger_types_sheet_info_message = "NOTE: The optional '"+CHARGER_TYPES_BASE_NAME+"' sheet was not included "+ \
-                                                "in the input file, so default values were used. See the documentation for more details."
+                                                "in the input file, so the user must select from these pre-defined "+ \
+                                                "charger types to specify dwell and midroute charging options. See the documentation for more details."
 show_optional_dataframe(
     checkbox_label="Show '"+CHARGER_TYPES_BASE_NAME+"' Data",
     subheader=CHARGER_TYPES_BASE_NAME,
@@ -774,8 +775,8 @@ if( MIDROUTE_CHARGING_BASE_NAME in st.session_state.pageCDM_session_state["dict_
     )
     if( MIDROUTE_CHARGING_BASE_NAME in optional_sheets_not_included_by_user_list and len(midrt_chging_df) == 0 ):
         optional_midroute_charging_sheet_info_message = "NOTE: The optional '"+MIDROUTE_CHARGING_BASE_NAME+"' sheet was not included in the input file. "+ \
-            "As a result, no midroute charging will be available in the simulation unless added to existing locations using the 'Inputs Adjustment' section below. "+ \
-            "To add midroute charging to new locations, edit the input file appropriately and start again. See the documentation for more details."
+            "As a result, no midroute charging will be available in the simulation unless added to existing locations using the 'Inputs Adjustment' "+ \
+            "section below, or the input file is edited appropriately. See the documentation for more details."
     show_optional_dataframe(
         checkbox_label="Show '"+MIDROUTE_CHARGING_BASE_NAME+"' Data",
         subheader=MIDROUTE_CHARGING_BASE_NAME,

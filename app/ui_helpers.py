@@ -135,7 +135,7 @@ def set_initial_global_variables_in_session_state():
             },
             {
                 "key": "icm_analysis",
-                "title": "Power Demand Profile and Energy Cost Analysis",
+                "title": "Station Power Demand Profile and Energy Cost Analysis",
                 "description": "Evaluate the power demand profile from a set of charge events, " \
                                "the associated electricity costs, and the effectiveness of " \
                                "smart-charge management strategies.",
