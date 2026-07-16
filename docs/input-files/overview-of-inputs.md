@@ -22,7 +22,7 @@ CalderaFleet requires the user to input data in an Excel file format.  The user 
 | Sheet name                  | Requirement          | Description                   |
 |:----------------------------|:---------------------|:------------------------------|
 | `Electric_Vehicle_Types`    |   Required           | The details of each type of electric vehicle.                    |
-| `Charger_Types`             |   Optional           | The details of each type of charger (sometimes called EVSE, or Electric Vehicle Charging Equipment). If not included, then default charger types will be used.  |
+| `Charger_Types`             |   Optional           | The details of each type of charger (sometimes called EVSE, or Electric Vehicle Charging Equipment). If this sheet is not included, then there are default charger types that the user can select from.  |
 | `Station_Configuration`     |   Required           | The specific configuration of each charging station, including assigning types and ids to each charging port at each station.          |
 | `Dwell_Events`              |   Required           | The details of each dwell event where an EV was plugged-in and charging during its dwell period.                   |
 | `Locations`                 |   Optional           | The list of locations where stations may be located. |
