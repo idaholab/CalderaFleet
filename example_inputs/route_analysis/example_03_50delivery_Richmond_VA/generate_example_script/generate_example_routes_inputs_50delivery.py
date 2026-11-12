@@ -74,9 +74,9 @@ evtdfout.to_csv("outputs/electric_vehicle_types.csv", index=False)
 ####
 cht_data = dict({
     "charger_type": [
-        "L2_17280",
-        "dcfc_50",
-        "xfc_350"
+        "L2_17280W",
+        "dcfc_50kW",
+        "xfc_350kW"
     ],
     "charger_level": [
         "L2",
@@ -551,15 +551,15 @@ dwell_ch_locations = list(
 for loc_id in dwell_ch_locations:
     dwch_data["location_id"].append( loc_id )
     if( loc_id in homebases ):
-        dwch_data["charger_type"].append( "L2_17280" )
+        dwch_data["charger_type"].append( "L2_17280W" )
         dwch_data["number_of_ports"].append( 25 )
     else:
         r1 = numpy.random.rand()
         if( r1 < 0.5 ):
-            dwch_data["charger_type"].append( "L2_17280" )
+            dwch_data["charger_type"].append( "L2_17280W" )
             dwch_data["number_of_ports"].append( 8 )
         else:
-            dwch_data["charger_type"].append( "dcfc_50" )
+            dwch_data["charger_type"].append( "dcfc_50kW" )
             dwch_data["number_of_ports"].append( 4 )
 ### Write the dwell_charging.csv to disk.
 dwchdfout = pd.DataFrame.from_dict(dwch_data)
@@ -587,7 +587,7 @@ for colname in mrch_column_names:
     mrch_data[colname] = []
 for loc_id in stations_location_ids_list:
     mrch_data["location_id"].append( loc_id )
-    mrch_data["charger_type"].append( "xfc_350" )
+    mrch_data["charger_type"].append( "xfc_350kW" )
     mrch_data["number_of_ports"].append( 10 )
 ### Write the dwell_charging.csv to disk.
 mrchdfout = pd.DataFrame.from_dict(mrch_data)

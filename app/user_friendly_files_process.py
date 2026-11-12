@@ -423,7 +423,7 @@ def process_user_friendly_routes_analysis_inputs_from_pandas_dataframes(
         station_id_counter += 1
         se_id = SE_id_counter
         SE_csv_file_data["SE_id"].append( se_id )
-        SE_csv_file_data["SE_type"].append( "L2_7200" )
+        SE_csv_file_data["SE_type"].append( "L2_7200W" )
         SE_csv_file_data["station_id"].append( station_id )
         SE_id_counter += 1
     
