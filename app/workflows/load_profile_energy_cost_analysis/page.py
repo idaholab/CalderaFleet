@@ -761,10 +761,19 @@ if y_cols:
 else:
     st.info("No power profile lines available to plot.")
 
+## Display-only headers. The underlying columns keep the raw strategy names because the
+## cost functions and chart legend look them up by that name.
+result_data_display_df = plot_df.rename(
+    columns={
+        c: c.strip().lower().replace(" ", "_") + "_power_profile_kW"
+        for c in y_cols
+    }
+)
+
 show_optional_dataframe(
     checkbox_label="Show Result Data",
     subheader="Power Profile Result Data",
-    df=plot_df,
+    df=result_data_display_df,
 )
 
 

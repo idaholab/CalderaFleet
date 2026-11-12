@@ -14,9 +14,10 @@ def TOU_price_fun(strategy, df, config):
     
     timestep_hrs = df["sim_time_hours"][1] - df["sim_time_hours"][0]
     
-    df["sim_time_hours_mod_24"] = df["sim_time_hours"] % 24.0
-    mask1 = df["sim_time_hours_mod_24"] < win_start
-    mask2 = df["sim_time_hours_mod_24"] >= win_end
+    # Local helper only. Do not add this to df, because df is also displayed to the user.
+    hour_of_day = df["sim_time_hours"] % 24.0
+    mask1 = hour_of_day < win_start
+    mask2 = hour_of_day >= win_end
     
     if not peak_wraps_midnight:
         off_peak_df = df[mask1 | mask2]
