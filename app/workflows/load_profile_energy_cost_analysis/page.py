@@ -17,6 +17,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 PATH_TO_DEFAULT_CHARGING_MODELS = PROJECT_ROOT / "default_charging_models"
 
+## TODO: Update this link once the documentation site has a permanent home.
+CHARGING_STRATEGIES_DOCS_URL = "http://127.0.0.1:8000/workflows/power-demand-profile-energy-cost-analysis/#charging-strategies"
+
 from app.workflows.load_profile_energy_cost_analysis.icm import (
     run_icm_sim,
     station_id_to_grid_node_id,
@@ -479,7 +482,10 @@ with st.sidebar:
 
     st.divider()
     st.subheader("Select Charging Strategy")
-    st.caption("Pick one or more strategies to compare under the selected cost structure.")
+    st.caption(
+        "Pick one or more strategies to compare under the selected cost structure. "
+        f"[What do these strategies do?]({CHARGING_STRATEGIES_DOCS_URL})"
+    )
 
     uncontrolled_str = "Uncontrolled"
     TOU_imm_str = "Time of Use Immediate"
@@ -547,6 +553,7 @@ with st.sidebar:
 
         with st.expander("Provide random seed for stochastic strategies", expanded=True):
             random_seed = st.number_input("Random Seed", min_value=0, value=0, step=1)
+            st.caption("The random seed ensures the simulation is repeatable across runs.")
         config["random_seed"] = random_seed
 
     if peak_shave_BES_str in scenarios:
