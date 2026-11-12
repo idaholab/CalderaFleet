@@ -1207,6 +1207,31 @@ def validate_dwell_events_dataframe(
             f"dwell_event_id values must be unique. Duplicate values: {duplicated_ids}"
         )
 
+    datetime_columns = ["dwell_start_time", "dwell_end_time"]
+
+    for column in datetime_columns:
+        parsed = pd.to_datetime(validated[column], errors="coerce")
+
+        invalid_mask = parsed.isna() & validated[column].notna()
+
+        if invalid_mask.any():
+            invalid_entries = validated.loc[
+                invalid_mask,
+                ["dwell_event_id", column]
+            ]
+
+            details = "; ".join(
+                f"dwell_event_id={row['dwell_event_id']}, "
+                f"value={row[column]!r}"
+                for _, row in invalid_entries.iterrows()
+            )
+
+            raise DwellEventsValidationError(
+                f"{column} contains invalid datetime values: {details}."
+            )
+
+        validated[column] = parsed
+
     if (validated["dwell_end_time"] <= validated["dwell_start_time"]).any():
         raise DwellEventsValidationError(
             "dwell_end_time must be greater than dwell_start_time."
