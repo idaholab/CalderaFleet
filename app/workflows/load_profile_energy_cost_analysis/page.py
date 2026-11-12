@@ -625,10 +625,18 @@ with st.expander("Current Configuration", expanded=False):
         )
 
     if "TOU_window_inputs" in config:
-        summary_lines.append(
-            f"TOU Window: {config['TOU_window_inputs']['win_start']}:00 to {config['TOU_window_inputs']['win_end']}:00 "
-            f"(crosses midnight: {config['TOU_window_inputs']['peak_wraps_midnight']})"
-        )
+        tou = config["TOU_window_inputs"]
+        tou_start, tou_end = tou["win_start"], tou["win_end"]
+        if not tou["peak_wraps_midnight"]:
+            # Slider defines the peak period; off-peak is the remainder (wraps midnight).
+            tou_peak = f"{tou_start}:00 to {tou_end}:00"
+            tou_offpeak = f"{tou_end}:00 to {tou_start}:00 (next day)"
+        else:
+            # Slider defines the off-peak period; peak is the remainder (wraps midnight).
+            tou_peak = f"{tou_end}:00 to {tou_start}:00 (next day)"
+            tou_offpeak = f"{tou_start}:00 to {tou_end}:00"
+        summary_lines.append(f"TOU peak period: {tou_peak}")
+        summary_lines.append(f"TOU off-peak period: {tou_offpeak}")
     if "random_seed" in config:
         summary_lines.append(f"Random Seed: {config['random_seed']}")
     if "battery_inputs" in config:
