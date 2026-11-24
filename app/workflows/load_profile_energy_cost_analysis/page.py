@@ -154,7 +154,32 @@ icm_inputs_dir = st.session_state.pageICM_session_state["icm_inputs_dir"]
 
 st.title("Station Power Demand Profile and Energy Cost Analysis")
 
+INTRO_PARAGRAPHS = [
+    "This section of CalderaFleet is designed to allow users to view and analyze the power profiles associated with their selected station locations. Users upload an input file which defines the number and type of chargers located at each station, the location, and start and end time of each vehicle’s dwell events at each of the chargers, and the SOC level with which each vehicle starts and target end each dwell event. Users must also include the vehicle types, the vehicles’ battery sizes in kWh, and the vehicles’ efficiency in miles per kWh. Sample/template files are included here (LINK TO DOWNLOAD). After uploading this input file, users select a station on which to focus their initial analysis and provide an electricity tariff structure and rates being considered. Then the users define the charging strategies they’d like to assess. Based on the parameters that the users select for each of these charging strategies, the tool simulates the charging load profiles for the whole duration of the simulation that users specified in their input files. The tool also compares the effect of the various charging strategies selected by the user on electricity costs at the charging station.",
+    "Use cases for this include fleet operators considering constructing and operating their own charging infrastructure. These developers may wish to analyze the likely load profiles of their charging stations, or to assess what kind of available charging strategy might best suit their needs and calculate their likely electricity costs. A utility or regulatory commission may also wish to use this section of the tool to assess the likely load/grid impacts of different fleet charging stations under various charging management strategies.",
+]
+
+## The "seen" flag lives directly in st.session_state (not pageICM_session_state) so that
+## "Start Over" does not bring the introduction back.
+def _mark_intro_acknowledged():
+    st.session_state["icm_intro_acknowledged"] = True
+
+@st.dialog("About this workflow", width="large", on_dismiss=_mark_intro_acknowledged)
+def show_intro_dialog():
+    for paragraph in INTRO_PARAGRAPHS:
+        st.write(paragraph)
+    if st.button("Continue", type="primary", key="icm_intro_continue"):
+        _mark_intro_acknowledged()
+        st.rerun()
+
+if not st.session_state.get("icm_intro_acknowledged", False):
+    show_intro_dialog()
+
 st.divider()
+
+with st.expander("About this workflow", expanded=False):
+    for paragraph in INTRO_PARAGRAPHS:
+        st.write(paragraph)
 
 st.text("Follow instructions in the sidebar on the left to begin.")
 
