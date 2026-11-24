@@ -1,84 +1,33 @@
 # CalderaFleet
 
-## Environment Setup
+CalderaFleet is a browser-based tool for evaluating and optimizing fleet electrification plans. Built on the Caldera EV modeling toolkit, it assesses route feasibility, sizes charging infrastructure, estimates charging load profiles and operating costs, and models managed charging and on-site battery storage to reduce peak demand.
+
+## Getting Started
+
+CalderaFleet runs in Docker. Install [Docker Desktop](https://docs.docker.com/get-started/introduction/get-docker-desktop/), then build and run the image from the repository root:
 
 ```
-conda create -n streamlit python=3.13
-conda activate streamlit
-pip install streamlit
-pip install openpyxl
+git submodule update --init --recursive
+docker build -t calderafleet-image -f docker/Dockerfile .
+docker run -p 8501:8501 --mount type=bind,source=/path/to/maps/directory,target=/app/CalderaFleet/mounted_maps_data_directory calderafleet-image
 ```
 
-## Environment Testing
+Then open http://localhost:8501 in a browser.
 
-```
-streamlit hello
-```
-
-## Basic Streamlit concepts
-
-Run your app
-```
-streamlit run your_script.py [-- script args]
-```
+The mounted maps directory holds the OpenStreetMap routing data used by the fleet route analysis workflow, so it persists between runs. See the user guide for how to download and prepare maps and for the input file formats.
 
 ## Documentation
 
-Install the documentation tooling:
+The user guide is built with MkDocs.
 
 ```
 python -m pip install --upgrade pip
 python -m pip install --group docs
-```
-
-Preview the user guide locally:
-
-```
 python -m mkdocs serve
 ```
 
-Build the static documentation site:
+To build the static site, run `python -m mkdocs build --strict`.
 
-```
-python -m mkdocs build --strict
-```
+## License
 
-## Build the Docker Container
-
-The command needs to be run from CalderaFleet dir.
-```
-docker build -t calderafleet-image -f docker/Dockerfile .
-```
-
-## Shell into Docker container
-
-```
-docker run -it --rm calderafleet-image /bin/bash
-```
-
-## Shell into already running Docker container
-
-```
-docker ps
-docker exec -it <container_id_or_name> /bin/bash
-```
-## Build and Run CalderaFleet
-```
-docker build -t calderafleet-image -f docker/Dockerfile .
-docker run -p 8501:8501 calderafleet-image
-```
-
-## Legacy Docker Build
-
-The previous Docker build is retained for troubleshooting and should not be used for new installs.
-
-```
-docker build -t calderafleet-image-legacy -f docker/Dockerfile_legacy .
-```
-
-
-## Open browser
-
-```
-http://localhost:8501
-```
+CalderaFleet is licensed under the Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE.txt](NOTICE.txt).
