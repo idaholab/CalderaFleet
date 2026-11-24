@@ -90,8 +90,10 @@ ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
 
 COPY --from=builder /usr/local /usr/local
 COPY --from=builder /opt/venv /opt/venv
-COPY --from=builder /opt /app/CalderaFleet/osrm-backend/profiles
 COPY --from=builder /opt/src/libs ${WORKDIR}/libs
+
+RUN mkdir -p ${WORKDIR}/osrm-backend/profiles && \
+    cp -r /opt/*.lua /opt/lib /opt/examples /opt/OSRM_GITSHA ${WORKDIR}/osrm-backend/profiles/
 
 COPY app/ ${WORKDIR}/app/
 COPY assets/ ${WORKDIR}/assets/
