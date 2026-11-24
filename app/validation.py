@@ -987,9 +987,35 @@ def validate_trips_dataframe(
 ############################
 ###########################
 
+def _check_charger_types_are_known(
+    validated: pd.DataFrame,
+    allowed_charger_types: Iterable[str] | None,
+    sheet_name: str,
+    error_cls: type[Exception],
+) -> None:
+    """Reject charger_type values that are not defined in the charger types data.
+
+    Without this, an unknown name reaches Caldera_CDM and aborts the process with an
+    assertion in load_topology.cpp instead of a readable error.
+    """
+    if allowed_charger_types is None or validated.empty:
+        return
+    allowed = {str(value).strip() for value in allowed_charger_types if str(value).strip()}
+    used = validated["charger_type"].astype(str).str.strip()
+    unknown_types = sorted(set(used) - allowed)
+    if unknown_types:
+        raise error_cls(
+            f"{sheet_name} charger_type contains values not found in charger types data: "
+            + ", ".join(unknown_types)
+            + ". Valid charger types are: "
+            + ", ".join(sorted(allowed))
+        )
+
+
 def validate_dwell_charging_dataframe(
     df: pd.DataFrame,
     csv_path: str | Path,
+    allowed_charger_types: Iterable[str] | None = None,
 ) -> pd.DataFrame:
     csv_name = Path(csv_path).name
     if csv_name != EXPECTED_DWELL_CHARGING_FILENAME:
@@ -1011,6 +1037,10 @@ def validate_dwell_charging_dataframe(
     except ValueError as exc:
         raise DwellChargingValidationError(str(exc)) from exc
 
+    _check_charger_types_are_known(
+        validated, allowed_charger_types, DWELL_CHARGING_BASE_NAME, DwellChargingValidationError
+    )
+
     return validated
 
 
@@ -1031,6 +1061,7 @@ def validate_dwell_charging_dataframe(
 def validate_midroute_charging_dataframe(
     df: pd.DataFrame,
     csv_path: str | Path,
+    allowed_charger_types: Iterable[str] | None = None,
 ) -> pd.DataFrame:
     csv_name = Path(csv_path).name
     if csv_name != EXPECTED_MIDROUTE_CHARGING_FILENAME:
@@ -1051,6 +1082,10 @@ def validate_midroute_charging_dataframe(
         )
     except ValueError as exc:
         raise MidrouteChargingValidationError(str(exc)) from exc
+
+    _check_charger_types_are_known(
+        validated, allowed_charger_types, MIDROUTE_CHARGING_BASE_NAME, MidrouteChargingValidationError
+    )
 
     return validated
 

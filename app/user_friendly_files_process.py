@@ -653,8 +653,9 @@ def process_user_friendly_routes_analysis_inputs_from_excel_file_with_sheets( ou
     validated_locations_df = validate_locations_dataframe( locations_df, LOCATIONS_BASE_NAME+".csv" )
     valid_location_ids_set = set(validated_locations_df["location_id"].to_list())
     validate_trips_dataframe( trips_df, valid_location_ids_set, TRIPS_BASE_NAME+".csv" )
-    validate_dwell_charging_dataframe( dwell_charging_df, DWELL_CHARGING_BASE_NAME+".csv" )
-    validate_midroute_charging_dataframe( midroute_charging_df, MIDROUTE_CHARGING_BASE_NAME+".csv" )
+    allowed_charger_types = charger_types_df["charger_type"].to_list()
+    validate_dwell_charging_dataframe( dwell_charging_df, DWELL_CHARGING_BASE_NAME+".csv", allowed_charger_types )
+    validate_midroute_charging_dataframe( midroute_charging_df, MIDROUTE_CHARGING_BASE_NAME+".csv", allowed_charger_types )
 
     dict_with_uf_dataframes = dict({
         FLEET_VEHICLES_BASE_NAME: vehicles_df,
