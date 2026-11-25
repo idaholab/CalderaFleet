@@ -9,12 +9,14 @@ description = "Dependency metadata for the CalderaFleet application."
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
 dependencies = [
+  "altair",
   "numpy",
   "openpyxl",
   "pandas",
   "matplotlib",
   "plotly",
   "pybind11[global]",
+  "pydeck",
   "scipy",
   "streamlit",
 ]

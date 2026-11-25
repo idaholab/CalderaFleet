@@ -9,7 +9,6 @@ import plotly.graph_objects as go
 import shutil
 import os
 import numpy
-#import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parents[2]

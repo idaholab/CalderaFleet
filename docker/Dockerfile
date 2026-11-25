@@ -50,6 +50,8 @@ COPY CMakeLists.txt ${BUILDERWORKDIR}/
 COPY cmake/ ${BUILDERWORKDIR}/cmake/
 COPY extern/ ${BUILDERWORKDIR}/extern/
 
+# USING_OSRM_ON_MAC is not Mac-specific despite its name: in Caldera_CDM it enables the
+# OSRM routing engine (COMPILE_OSRM_BACKEND). It is required for route analysis on Linux too.
 RUN rm -rf build && mkdir build && \
     cd build && cmake \
       -DCOMPILE_ON_DOCKER_FOR_CDM_AND_OSRM=1 \
@@ -97,7 +99,6 @@ RUN mkdir -p ${WORKDIR}/osrm-backend/profiles && \
 
 COPY app/ ${WORKDIR}/app/
 COPY assets/ ${WORKDIR}/assets/
-COPY sims/ ${WORKDIR}/sims/
 COPY general_CBM/ ${WORKDIR}/general_CBM/
 COPY default_charging_models/ ${WORKDIR}/default_charging_models/
 COPY .streamlit/ ${WORKDIR}/.streamlit

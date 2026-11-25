@@ -4,7 +4,6 @@ import sys
 import tempfile
 import uuid
 import pandas as pd
-import altair as alt
 import plotly.graph_objects as go
 import os
 import shutil
@@ -15,7 +14,6 @@ import pydeck as pdk
 from io import BytesIO
 import zipfile
 from datetime import datetime
-#import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parents[2]
@@ -377,7 +375,7 @@ with st.sidebar:
     with col_02:
         st.button(
             "Upload Inputs: One Excel File With Sheets",
-            use_container_width=True,
+            width='stretch',
             on_click=choose_user_friendly_or_orig_format,
             args=("USER_FRIENDLY_ONE_EXCEL_FILE",),
             disabled=False)
@@ -420,8 +418,9 @@ with st.sidebar:
             st.session_state.pageCDM_session_state["inputs_uploaded_and_processed"] = True
 
     else:
-        print("Error. should be 'USER_FRIENDLY_ONE_EXCEL_FILE'.")
-        exit()
+        ## Should be unreachable. Stop this page only; exit() would kill the whole server.
+        st.error("Unexpected input upload mode. Please click 'Start Over' and try again.")
+        st.stop()
 
 if( "inputs_uploaded_and_processed" not in st.session_state.pageCDM_session_state or \
      st.session_state.pageCDM_session_state["inputs_uploaded_and_processed"] == False ):
@@ -561,8 +560,8 @@ def collect_lon_lat_pairs_based_on_selection( parameter_locs_to_plot_selection )
         elif( parameter_locs_to_plot_selection == locs_to_plot_sel_WP ):
             marker_fill_color = [120,96,57]
         else:
-            print("ERROR: We shouldn't get here. 4sderc323dsse")
-            exit(1)
+            ## Should be unreachable. Raise instead of exit(), which would kill the whole server.
+            raise ValueError(f"Invalid locations-to-plot selection: {parameter_locs_to_plot_selection!r}")
     else:
         ###
         # The lon lats for just each type of station
@@ -591,18 +590,13 @@ def collect_lon_lat_pairs_based_on_selection( parameter_locs_to_plot_selection )
             newlonlats_data_dict = dict({ "lat":midroutech_lats_arr,"lon":midroutech_lons_arr })
             marker_fill_color = [255,0,0]
         else:
-            print("ERROR! Locs-to-plot selection not valid.")
-            exit(1)
+            ## Should be unreachable. Raise instead of exit(), which would kill the whole server.
+            raise ValueError(f"Invalid locations-to-plot selection: {parameter_locs_to_plot_selection!r}")
         newlonlats_df = pd.DataFrame.from_dict(newlonlats_data_dict)
     return newlonlats_df,marker_fill_color
 
 all_lonlats_df,_ = collect_lon_lat_pairs_based_on_selection( locs_to_plot_sel_ALL )
 newlonlats_df,marker_fill_color = collect_lon_lat_pairs_based_on_selection( locs_to_plot_selection )
-
-# ####
-# #### Map Option 1
-# ####
-# st.map(newlonlats_df, size=150)
 
 ####
 #### Map Option 2
@@ -1424,12 +1418,6 @@ create_costs_files( cdm_inputs_dir, evsetypes_to_level_map )
 # Generate the station usage files
 create_station_usage_files( cdm_inputs_dir, station_ids_array, ce_class_to_id_map, evsetypes_to_level_map )
 
-# # Show extracted file structure
-# st.subheader("Uploaded files")
-# for path in Path(workspace_temp_dir).rglob("*"):
-#     st.text(path.relative_to(workspace_temp_dir))
-# st.title("Above are the files!")
-
 with st.sidebar:
 
     st.subheader("The simulation is ready to run. Press the button below to continue.")
@@ -1456,12 +1444,6 @@ if "ready_for_simulation" not in st.session_state.pageCDM_session_state:
 ###############################################
 
 if not st.session_state.pageCDM_session_state.get("simulation_completed", False):
-    ##### The spinner wasn't working for me so I'll just leave
-    ##### this here to try fixing it another day.
-    # with st.sidebar:
-    #     spinner_slot = st.empty()
-    #     with spinner_slot:
-    #        with st.spinner("Running simulation...", show_time=True):
     run_CDM_test_run( str(cdm_inputs_dir),
                       str(cdm_outputs_dir),
                       str(charging_models_dir),

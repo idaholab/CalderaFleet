@@ -4,3 +4,20 @@
 build/
 *.o
 *.tmp
+
+# Local build/IDE output and caches
+.vs/
+out/
+site/
+libs/
+**/__pycache__/
+*.egg-info/
+CMakeSettings.json
+
+# Local data that must never be baked into an image
+map_data/
+**/*.osm*
+**/*.osrm*
+*.docx
+app/**/*.xlsx
+**/load_profile_energy_cost_analysis/*.csv

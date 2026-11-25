@@ -28,7 +28,6 @@ import pandas as pd
 import glob
 import json
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 #==========================================
@@ -48,8 +47,8 @@ def run_bess_sim(station_demand_kW_profile, config):
     (is_successful_EC_bat, EC_bat_params_dict) = load_params.load()
 
     if not is_successful_EC_bat:
-        print('Unable to import EC_parameters file.')
-        exit()
+        ## Raise instead of exit(): exit() inside Streamlit kills the whole server.
+        raise RuntimeError(f"Unable to load battery parameters file: {EC_params_path}")
 
     init_battery_temp_C = 30
 

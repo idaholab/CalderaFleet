@@ -109,8 +109,3 @@ Use the OSRM map preparation workflow for more information on how to download an
 ## Input Data Formats
 
 The user is expected to prepare Excel files that conform to the expected input file formats as described in this documentation. These files will contain all the data that describes your particular set of fleet vehicles, and the routes and charge events that are of interest to you.  This data allows CalderaFleet to set up and run each simulation.  Take careful note of the formats of each type of input file as described in this documentation.
-
-
-## Legacy Docker Build
-
-The previous Docker build has been retained as `docker/Dockerfile_legacy` for historical troubleshooting. New installations should use `docker/Dockerfile`.

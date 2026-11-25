@@ -163,11 +163,6 @@ def set_initial_global_variables_in_session_state():
             st.caption("ERROR: 'maps_dir' not found. It should be mounted in the docker container or be in the right spot for debugging.")
 
 def render_logo(logo_path: Path) -> None:
-    
-    #col1, col2, col3 = st.columns((1, 4, 1))
-    #with col2:
-    #    st.image(str(logo_path))
-    
     # Read the image and embed it
     with open(logo_path, "rb") as f:
         logo = base64.b64encode(f.read()).decode()
@@ -239,7 +234,6 @@ def upload_csv_section(
         st.stop()
 
     csv_path = persist_upload(uploaded, run_dir)
-    #st.write(f"{uploaded_label_prefix} Data Uploaded to : {csv_path}")
     return csv_path
 
 
