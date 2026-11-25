@@ -1,3 +1,5 @@
+<!-- Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED -->
+
 # Input Excel File Format Overview
 
 CalderaFleet requires the user to input data in an Excel file format.  The user must assemble the data about their fleet of vehicles as an Excel file with several sheets that have specific names, and specific columns.

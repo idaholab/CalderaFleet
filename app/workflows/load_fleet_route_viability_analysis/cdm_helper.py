@@ -1,3 +1,5 @@
+# Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED
+
 ### This is to be run from the context of the CalderaFleet directory.
 
 import pandas as pd

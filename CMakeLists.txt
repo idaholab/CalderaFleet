@@ -1,3 +1,5 @@
+# Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED
+
 cmake_minimum_required(VERSION 3.5)
  
 project(CalderaFleet)

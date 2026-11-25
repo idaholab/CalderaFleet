@@ -1,3 +1,5 @@
+# Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED
+
 name: Build and Release
 
 on:

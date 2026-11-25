@@ -1,3 +1,5 @@
+<!-- Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED -->
+
 # Default Charger Types
 
 The following charger types are used if the `Charger_Types` sheet is not included. If this is the case,

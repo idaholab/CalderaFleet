@@ -1,3 +1,5 @@
+<!-- Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED -->
+
 # Fleet Route Viability Analysis
 
 Use this workflow to evaluate whether a fleet can complete planned trips with the available vehicles, route plan, locations, and charging infrastructure.

@@ -1,3 +1,5 @@
+# Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED
+
 # Stable CalderaFleet Docker image.
 ARG OSRM_IMAGE=ghcr.io/project-osrm/osrm-backend:v26.4.1-debian
 ARG PYTHON_IMAGE=python:3.14-slim-bookworm

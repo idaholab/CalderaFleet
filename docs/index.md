@@ -1,3 +1,5 @@
+<!-- Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED -->
+
 # CalderaFleet User Guide
 
 CalderaFleet helps organizations evaluate whether electric fleet plans can work in practice before committing to vehicles, chargers, routes, or operating assumptions. It connects route feasibility, charging infrastructure, station power demand, managed charging strategies, battery energy storage, and electricity cost analysis in one workflow-oriented tool.

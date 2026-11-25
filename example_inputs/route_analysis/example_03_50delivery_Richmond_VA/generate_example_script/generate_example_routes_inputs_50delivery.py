@@ -1,3 +1,5 @@
+# Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED
+
 from datetime import datetime, timedelta
 import matplotlib.pyplot as plt
 import pandas as pd

@@ -1,3 +1,5 @@
+<!-- Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED -->
+
 # OSRM Map Preparation
 
 Use this workflow when route analysis map files are not already available.

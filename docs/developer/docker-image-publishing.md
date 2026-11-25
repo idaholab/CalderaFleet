@@ -1,3 +1,5 @@
+<!-- Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED -->
+
 # Docker Image Publishing
 
 This page records the current CalderaFleet Docker image publishing process for developers.

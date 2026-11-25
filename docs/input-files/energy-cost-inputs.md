@@ -1,3 +1,5 @@
+<!-- Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED -->
+
 # Energy Cost Inputs
 
 The power demand and energy cost workflow uses an Excel workbook with the following required and optional sheets:

@@ -1,3 +1,5 @@
+# Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED
+
 ## Assume the existence of user-friendly input files
 ## in 'path_to_user_friendly_inputs_dir' and 
 ## then save the real inputs in 'output_dir'

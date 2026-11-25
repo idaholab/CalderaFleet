@@ -1,3 +1,5 @@
+<!-- Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED -->
+
 # Power Demand Profile and Energy Cost Analysis
 
 Use this workflow to estimate station power demand and compare electricity cost outcomes for different charging strategies.

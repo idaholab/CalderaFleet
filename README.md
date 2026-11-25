@@ -1,3 +1,5 @@
+<!-- Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED -->
+
 # CalderaFleet
 
 CalderaFleet is a browser-based tool for evaluating and optimizing fleet electrification plans. Built on the Caldera EV modeling toolkit, it assesses route feasibility, sizes charging infrastructure, estimates charging load profiles and operating costs, and models managed charging and on-site battery storage to reduce peak demand.
@@ -30,4 +32,10 @@ To build the static site, run `python -m mkdocs build --strict`.
 
 ## License
 
+Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED
+
 CalderaFleet is licensed under the Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE.txt](NOTICE.txt).
+
+## Acknowledgements
+
+Portions of this software were developed with the assistance of AI coding tools (Claude, by Anthropic). All AI-assisted changes were reviewed by the CalderaFleet developers.

@@ -1,3 +1,5 @@
+<!-- Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED -->
+
 # Fleet Route Inputs
 
 The fleet route workflow uses a user-friendly workbook with the following required and optional sheets:
