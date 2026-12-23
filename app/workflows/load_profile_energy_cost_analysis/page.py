@@ -18,8 +18,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 PATH_TO_DEFAULT_CHARGING_MODELS = PROJECT_ROOT / "default_charging_models"
 
-## TODO: Update this link once the documentation site has a permanent home.
-CHARGING_STRATEGIES_DOCS_URL = "http://127.0.0.1:8000/workflows/power-demand-profile-energy-cost-analysis/#charging-strategies"
+CHARGING_STRATEGIES_DOCS_URL = "https://idaholab.github.io/CalderaFleet/workflows/power-demand-profile-energy-cost-analysis/#charging-strategies"
 
 from app.workflows.load_profile_energy_cost_analysis.icm import (
     run_icm_sim,

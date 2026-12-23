@@ -36,11 +36,13 @@ CalderaFleet runs in Docker and is published as a ready-to-run image. No build o
 
 The maps folder keeps the OpenStreetMap routing data used by the fleet route analysis workflow, so maps only need to be downloaded once. To update to the newest release, run `docker pull ghcr.io/idaholab/calderafleet:latest` again.
 
-See [Getting Started](docs/getting-started.md) in the user guide for system requirements, specific versions, and map preparation, and [Troubleshooting](docs/troubleshooting.md) if something does not work.
+See [Getting Started](https://idaholab.github.io/CalderaFleet/getting-started/) in the user guide for system requirements, specific versions, and map preparation, and [Troubleshooting](https://idaholab.github.io/CalderaFleet/troubleshooting/) if something does not work.
 
 ## Documentation
 
-The user guide is in the [docs](docs/) folder and is built with MkDocs. To view it locally:
+The user guide is published at https://idaholab.github.io/CalderaFleet/.
+
+Its source is in the [docs](docs/) folder and is built with MkDocs. To preview it locally while editing:
 
 ```
 python -m pip install --upgrade pip
@@ -52,7 +54,7 @@ To build the static site, run `python -m mkdocs build --strict`.
 
 ## Building from Source
 
-Building the image from source currently requires INL-internal resources (the CalderaBESS dependency and the INL network), so most users should use the published image. See [Building from Source](docs/getting-started.md#building-from-source).
+Building the image from source currently requires INL-internal resources (the CalderaBESS dependency and the INL network), so most users should use the published image. See [Building from Source](https://idaholab.github.io/CalderaFleet/getting-started/#building-from-source).
 
 ## License
 
