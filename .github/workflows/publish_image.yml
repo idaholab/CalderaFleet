@@ -1,0 +1,77 @@
+# Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED
+
+name: Publish Container Image
+
+# Publishes the container image for an existing GitHub Release.
+#
+# The image cannot be built on GitHub-hosted runners (the build needs INL-internal
+# hosts), so it is built on the INL network and pushed to a staging location first,
+# by default ghcr.io/<your-user>/calderafleet:<version> (must be publicly pullable).
+# This workflow copies it to ghcr.io/idaholab/calderafleet using this repository's
+# GITHUB_TOKEN, which links the package to the repo, and adds a pull command to the
+# release notes.
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing release tag, e.g. v1.2.0"
+        required: true
+      source_image:
+        description: "Staging image to copy. Leave empty for ghcr.io/<your-user>/calderafleet:<version>"
+        required: false
+        default: ""
+      tag_latest:
+        description: "Also tag as latest"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # update release notes
+  packages: write   # publish to ghcr.io/idaholab
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      SOURCE_IMAGE_INPUT: ${{ inputs.source_image }}
+      TAG_LATEST: ${{ inputs.tag_latest }}
+      ACTOR: ${{ github.actor }}
+      TARGET_IMAGE: ghcr.io/idaholab/calderafleet
+    steps:
+      - name: Resolve and validate inputs
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]] || { echo "Invalid release_tag: expected vX.Y.Z or vX.Y.Z-suffix"; exit 1; }
+          gh release view "$RELEASE_TAG" > /dev/null || { echo "No GitHub Release found for $RELEASE_TAG"; exit 1; }
+
+          VERSION="${RELEASE_TAG#v}"
+          SOURCE_IMAGE="${SOURCE_IMAGE_INPUT:-ghcr.io/${ACTOR,,}/calderafleet:$VERSION}"
+          [[ "$SOURCE_IMAGE" =~ ^ghcr\.io/[a-z0-9._/-]+:[A-Za-z0-9._-]+$ ]] || { echo "Invalid source_image: $SOURCE_IMAGE"; exit 1; }
+
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "SOURCE_IMAGE=$SOURCE_IMAGE" >> "$GITHUB_ENV"
+
+      - name: Log in to ghcr.io
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      - name: Pull, retag and push
+        run: |
+          docker pull "$SOURCE_IMAGE"
+          docker tag "$SOURCE_IMAGE" "$TARGET_IMAGE:$VERSION"
+          docker push "$TARGET_IMAGE:$VERSION"
+          if [ "$TAG_LATEST" = "true" ]; then
+            docker tag "$SOURCE_IMAGE" "$TARGET_IMAGE:latest"
+            docker push "$TARGET_IMAGE:latest"
+          fi
+
+      - name: Add pull command to release notes
+        run: |
+          PULL_CMD="docker pull $TARGET_IMAGE:$VERSION"
+          gh release view "$RELEASE_TAG" --json body --jq .body > notes.md
+          if ! grep -qF "$PULL_CMD" notes.md; then
+            printf '\n\n## Container image\n\n```\n%s\n```\n' "$PULL_CMD" >> notes.md
+            gh release edit "$RELEASE_TAG" --notes-file notes.md
+          fi
+          echo "Published \`$TARGET_IMAGE:$VERSION\` from \`$SOURCE_IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
