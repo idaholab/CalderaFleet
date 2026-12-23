@@ -4,7 +4,6 @@
     ".": {
       "release-type": "simple",
       "package-name": "calderafleet",
-      "release-as": "1.0.0-alpha",
       "prerelease": true,
       "include-component-in-tag": false,
       "extra-files": [
