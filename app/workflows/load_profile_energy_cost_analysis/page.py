@@ -55,6 +55,8 @@ from app.user_friendly_files_process import (
 from app.workflows.load_profile_energy_cost_analysis.bess import run_bess_sim
 from app.workflows.load_profile_energy_cost_analysis.cost_functions import (
     calculate_electricity_price,
+    demand_charge_proration_factor,
+    simulated_days,
 )
 from app.validation import (
     ELECTRIC_VEHICLE_TYPES_BASE_NAME,
@@ -497,13 +499,25 @@ with st.sidebar:
                 step=0.01
             )
             capacity_price = st.number_input(
-                "Capacity price ($/kW)",
+                "Capacity price ($/kW per billing period)",
                 min_value=0.0,
                 value=10.0,
                 step=0.5
             )
+            billing_period_days = st.number_input(
+                "Billing period (days)",
+                min_value=1,
+                value=30,
+                step=1,
+            )
+            st.caption(
+                "The capacity price is charged once per billing period on the peak demand. "
+                f"The simulation covers about {simulation_length_days} day(s), so the demand charge is "
+                f"prorated to {simulation_length_days}/{billing_period_days} of the billing period."
+            )
         config[demand_charge_price_str]["energy_price"] = energy_price
         config[demand_charge_price_str]["capacity_price"] = capacity_price
+        config[demand_charge_price_str]["billing_period_days"] = billing_period_days
 
     st.divider()
     st.subheader("Select Charging Strategy")
@@ -653,7 +667,8 @@ with st.expander("Current Configuration", expanded=False):
     elif demand_charge_price_str in config:
         summary_lines.append(
             f"Demand Prices: Energy \\${config[demand_charge_price_str]['energy_price']:.2f}/kWh, "
-            f"Capacity \\${config[demand_charge_price_str]['capacity_price']:.2f}/kW"
+            f"Capacity \\${config[demand_charge_price_str]['capacity_price']:.2f}/kW per "
+            f"{config[demand_charge_price_str]['billing_period_days']}-day billing period"
         )
 
     if "TOU_window_inputs" in config:
@@ -813,6 +828,14 @@ for i, (strategy, cost) in enumerate(price_result.items()):
             label=strategy,
             value=f"${cost:,.2f}"
         )
+
+if demand_charge_price_str in config:
+    proration_factor = demand_charge_proration_factor(plot_df, config)
+    st.caption(
+        f"Demand charge prorated to {simulated_days(plot_df):.2f} simulated day(s) of a "
+        f"{config[demand_charge_price_str]['billing_period_days']}-day billing period "
+        f"(factor {proration_factor:.3f})."
+    )
 
 
 cost_df = pd.DataFrame.from_dict(

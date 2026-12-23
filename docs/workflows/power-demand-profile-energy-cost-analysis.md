@@ -47,7 +47,22 @@ The workflow supports these cost structures:
 | --- | --- |
 | Flat price | Energy price. |
 | Time-of-use pricing | Peak price, off-peak price, and peak window. |
-| Demand charge | Energy price and capacity price. |
+| Demand charge | Energy price, capacity price, and billing period length. |
+
+### Demand charge proration
+
+A demand charge is billed once per billing period (usually a month) on the highest power demand in that period, but the simulation usually covers only a few days.
+To keep the result comparable with the energy cost, which covers only the simulated days, the demand charge is prorated to the simulated length:
+
+```text
+demand charge cost = peak demand (kW) × capacity price ($/kW) × simulated days / billing period days
+total cost         = energy (kWh) × energy price ($/kWh) + demand charge cost
+```
+
+For example, with a 2-day simulation, a 30-day billing period, a peak of 100 kW, and a capacity price of $10/kW, the demand charge cost is 100 × 10 × 2/30 = $66.67 instead of $1,000.
+
+The billing period defaults to 30 days and can be changed in the demand charge inputs.
+Proration assumes the simulated days are typical of the billing period, so the simulated peak is used as the peak for the whole period.
 
 ## Charging Strategies
 
