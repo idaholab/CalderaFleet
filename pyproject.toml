@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "calderafleet"
-version = "1.0.0"
+version = "1.0.0-alpha"
 description = "Dependency metadata for the CalderaFleet application."
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
