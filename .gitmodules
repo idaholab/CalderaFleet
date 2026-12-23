@@ -1,0 +1,12 @@
+[submodule "extern/Caldera_ICM"]
+	path = extern/Caldera_ICM
+	url = https://github.com/idaholab/Caldera_ICM.git
+[submodule "extern/Caldera_CDM"]
+	path = extern/Caldera_CDM
+	url = https://github.com/idaholab/Caldera_CDM.git
+[submodule "extern/osrm-backend"]
+	path = extern/osrm-backend
+	url = https://github.com/Project-OSRM/osrm-backend.git
+[submodule "extern/CalderaBESS"]
+	path = extern/CalderaBESS
+	url = https://github.inl.gov/Caldera/CalderaBESS.git
