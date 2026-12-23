@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0-alpha](https://github.com/idaholab/CalderaFleet/compare/v1.0.0-alpha...v1.1.0-alpha) (2026-12-23)
+
+
+### Features
+
+* prorate demand charge to the simulated days of the billing period ([63278df](https://github.com/idaholab/CalderaFleet/commit/63278df869a667d557da835960d8c0d838cb94d9))
+
+
+### Bug Fixes
+
+* set CalderaFleet image labels instead of inherited OSRM ones ([7869c9b](https://github.com/idaholab/CalderaFleet/commit/7869c9bdcce59bfc779d9a0424048e97435e5ee3))
+
 ## 1.0.0-alpha (2026-12-23)
 
 
