@@ -50,13 +50,16 @@ Maps you download inside CalderaFleet are saved in this folder, so they are kept
 
 ### 3. Download the image
 
+In the same terminal window you used in step 1 (PowerShell on Windows, Terminal on macOS or Linux), run:
+
 ```bash
 docker pull ghcr.io/idaholab/calderafleet:latest
 ```
 
 ### 4. Start CalderaFleet
 
-Run the command for your operating system, replacing the maps folder path with the folder you created in step 2.
+In the same terminal window, run the command for your operating system, replacing the maps folder path with the folder you created in step 2.
+Keep the window open while you use CalderaFleet.
 
 **Windows (PowerShell):**
 

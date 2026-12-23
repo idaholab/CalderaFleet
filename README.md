@@ -10,13 +10,17 @@ CalderaFleet runs in Docker and is published as a ready-to-run image. No build o
 
 1. Install and open [Docker Desktop](https://docs.docker.com/get-started/introduction/get-docker-desktop/).
 2. Create an empty folder for map data, for example `C:\Users\USER_NAME\Documents\calderafleet-maps` on Windows or `~/Documents/calderafleet-maps` on macOS and Linux.
-3. Download the image:
+3. Open a terminal window. Run the commands in the next steps there.
+   - Windows: open the Start menu, type **PowerShell**, and open **Windows PowerShell**.
+   - macOS: open **Terminal** (in Applications → Utilities).
+   - Linux: open your terminal application.
+4. Download the image:
 
    ```
    docker pull ghcr.io/idaholab/calderafleet:latest
    ```
 
-4. Start CalderaFleet, using your maps folder as `source`:
+5. Start CalderaFleet, using your maps folder as `source`:
 
    Windows (PowerShell):
 
@@ -24,7 +28,7 @@ CalderaFleet runs in Docker and is published as a ready-to-run image. No build o
    docker run --rm --name calderafleet -p 8501:8501 --mount "type=bind,source=C:\Users\USER_NAME\Documents\calderafleet-maps,target=/app/CalderaFleet/mounted_maps_data_directory" ghcr.io/idaholab/calderafleet:latest
    ```
 
-   macOS and Linux:
+   macOS and Linux (Terminal):
 
    ```
    docker run --rm --name calderafleet -p 8501:8501 --mount "type=bind,source=$HOME/Documents/calderafleet-maps,target=/app/CalderaFleet/mounted_maps_data_directory" ghcr.io/idaholab/calderafleet:latest
@@ -32,7 +36,9 @@ CalderaFleet runs in Docker and is published as a ready-to-run image. No build o
 
    On Apple silicon Macs, add `--platform linux/amd64` after `docker run`.
 
-5. Open http://localhost:8501 in a browser. To stop CalderaFleet, press `Ctrl+C` or run `docker stop calderafleet`.
+   Keep this window open while you use CalderaFleet.
+
+6. Open http://localhost:8501 in a browser. To stop CalderaFleet, press `Ctrl+C` in the terminal window, or run `docker stop calderafleet` in another one.
 
 The maps folder keeps the OpenStreetMap routing data used by the fleet route analysis workflow, so maps only need to be downloaded once. To update to the newest release, run `docker pull ghcr.io/idaholab/calderafleet:latest` again.
 

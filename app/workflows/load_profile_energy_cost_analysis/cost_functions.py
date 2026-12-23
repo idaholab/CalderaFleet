@@ -39,6 +39,23 @@ def TOU_price_fun(strategy, df, config):
 
 
 
+def simulated_days(df):
+    """Length of the simulated period in days, from the time column of the results."""
+    timestep_hrs = df["sim_time_hours"][1] - df["sim_time_hours"][0]
+    return len(df) * timestep_hrs / 24.0
+
+
+def demand_charge_proration_factor(df, config):
+    """Fraction of one billing period covered by the simulation.
+
+    The capacity price is a charge per billing period (usually a month), but the
+    simulation covers only a few days. Scaling by this factor makes the demand charge
+    cost cover the same period as the energy cost.
+    """
+    billing_period_days = config["Demand charge pricing"]["billing_period_days"]
+    return simulated_days(df) / billing_period_days
+
+
 def demand_charge_fun(strategy, df, config):
     energy_price = config["Demand charge pricing"]["energy_price"]
     capacity_price = config["Demand charge pricing"]["capacity_price"]
@@ -47,7 +64,7 @@ def demand_charge_fun(strategy, df, config):
     peak_demand_kw = df[strategy].max()
 
     energy_cost = total_energy_kwh * energy_price
-    demand_cost = peak_demand_kw * capacity_price
+    demand_cost = peak_demand_kw * capacity_price * demand_charge_proration_factor(df, config)
 
     return energy_cost + demand_cost
 
