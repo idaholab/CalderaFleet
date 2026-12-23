@@ -1,7 +1,9 @@
 # Copyright 2026, Battelle Energy Alliance, LLC, ALL RIGHTS RESERVED
 
-name: Build and Release
+name: Release Please
 
+# On every push to main, release-please opens or updates a release PR.
+# Merging that release PR creates the git tag, GitHub Release and CHANGELOG entry.
 on:
   push:
     branches:
@@ -10,49 +12,20 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  
-jobs:        
-  build-release:
-    runs-on: [ self-hosted ]
-    
-    steps:
-   
-      - name: Checkout git repo
-        uses: actions/checkout@v4
 
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
       - name: release-please
-        id: release 
+        id: release
         uses: googleapis/release-please-action@v4
         with:
-          token: ${{ secrets.ACTIONS_RELEASE_TOKEN }}
-          release-type: simple
-          target-branch: ${{ github.ref_name }}
-          github-api-url: https://api.github.inl.gov
-          github-graphql-url: https://github.inl.gov/api
-      
-      - name: Print release outputs for debugging
-        run: |
-          echo "Release outputs:"
-          echo "releases_created: ${{ steps.release.outputs.releases_created }}"
-          echo "major: ${{ steps.release.outputs.major }}"
-          echo "minor: ${{ steps.release.outputs.minor }}"
+          target-branch: main
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
 
-      - name: Run Tests
+      - name: Print release outputs
         run: |
-         echo "Tests will go here..."
-      
-
-      - name: tag major and minor versions
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
-        run: |
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          #git remote add gh-token "https://${{ secrets.GITHUB_TOKEN }}@github.com/googleapis/release-please-action.git"
-          git tag -d v${{ steps.release.outputs.major }} || true
-          git tag -d v${{ steps.release.outputs.major }}.${{ steps.release.outputs.minor }} || true
-          git push origin :v${{ steps.release.outputs.major }} || true
-          git push origin :v${{ steps.release.outputs.major }}.${{ steps.release.outputs.minor }} || true
-          git tag -a v${{ steps.release.outputs.major }} -m "Release v${{ steps.release.outputs.major }}"
-          git tag -a v${{ steps.release.outputs.major }}.${{ steps.release.outputs.minor }} -m "Release v${{ steps.release.outputs.major }}.${{ steps.release.outputs.minor }}"
-          git push origin v${{ steps.release.outputs.major }}
-          git push origin v${{ steps.release.outputs.major }}.${{ steps.release.outputs.minor }}
+          echo "release_created: ${{ steps.release.outputs.release_created }}"
+          echo "tag_name: ${{ steps.release.outputs.tag_name }}"
