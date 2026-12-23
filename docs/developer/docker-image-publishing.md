@@ -2,149 +2,81 @@
 
 # Docker Image Publishing
 
-This page records the current CalderaFleet Docker image publishing process for developers.
+This page describes how a CalderaFleet release and its container image are published.
 
-## Current Image
-
-The image is currently published to the internal GitHub Enterprise container registry:
+## Published Image
 
 ```text
-containers.github.inl.gov/caldera/calderafleet:latest
+ghcr.io/idaholab/calderafleet:<version>
+ghcr.io/idaholab/calderafleet:latest
 ```
 
-In this image name, `caldera` is the organization namespace and `calderafleet` is the container package/image name.
+The package is public and linked to the `idaholab/CalderaFleet` repository.
 
-## Repository Association
+## Why the Image Is Built Locally
 
-For GitHub's Container registry, images are scoped to a personal account or organization namespace. They are not pushed directly to a repository URL such as `https://github.inl.gov/Caldera/CalderaFleet`.
+The image cannot be built on GitHub-hosted runners. The build needs two INL-internal hosts that are not reachable from the public internet:
 
-The package can still be connected to the `Caldera/CalderaFleet` repository so that it appears with the repository and can inherit repository permissions. GitHub documents two common ways to do that:
+- `github.inl.gov`, for the CalderaBESS submodule
+- `certstore.inl.gov`, for the INL root certificate installed by the Dockerfile
 
-- Publish the image from a workflow in the repository using `GITHUB_TOKEN`.
-- Add an OCI source label to the image, or connect the package from the package settings UI.
+So the image is built on the INL network, pushed to a staging location, and then copied to `ghcr.io/idaholab` by the **Publish Container Image** workflow.
 
-For this repository, the OCI source label would be:
+## Credentials
 
-```dockerfile
-LABEL org.opencontainers.image.source=https://github.inl.gov/Caldera/CalderaFleet
-```
+| Credential | Where it is used | Notes |
+| --- | --- | --- |
+| Your classic personal access token with `write:packages` | On your machine only, with `docker login ghcr.io` | Used to push the staging image to your own namespace. Never add it to repository secrets. |
+| `GITHUB_TOKEN` | Inside both workflows | Created automatically for each run. No setup needed. |
 
-Before changing the image path, confirm the expected registry behavior with the GitHub Enterprise administrators. The current `containers.github.inl.gov/caldera/calderafleet` path matches the Container registry naming model.
+## Release Steps
 
-References:
+### 1. Create the release
 
-- [Working with the Container registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
-- [Connecting a repository to a package](https://docs.github.com/en/packages/learn-github-packages/connecting-a-repository-to-a-package)
-- [Publishing and installing a package with GitHub Actions](https://docs.github.com/en/packages/managing-github-packages-using-github-actions-workflows/publishing-and-installing-a-package-with-github-actions)
+Merge to `main`. The **Release Please** workflow opens a release PR with the version bump and changelog. Merging that PR creates the tag (for example `v1.2.0`) and the GitHub Release.
 
-## Manual Publish
+To force a specific version, set `"release-as"` in `release-please-config.json` before the release, and remove it after the release is created.
 
-Prerequisites:
+### 2. Build and stage the image
 
-- Docker Desktop or Docker Engine is running.
-- Your GitHub Enterprise account has permission to publish packages under the `Caldera` organization.
-- You have a GitHub Enterprise token with package publishing permissions. A personal access token is preferred over typing a password interactively.
-
-From the repository root:
+On the INL network, from the release tag:
 
 ```powershell
-docker login containers.github.inl.gov -u YOUR_GHES_USERNAME
-
-docker build -f docker/Dockerfile -t containers.github.inl.gov/caldera/calderafleet:latest .
-
-docker push containers.github.inl.gov/caldera/calderafleet:latest
+git fetch public --tags
+git checkout v1.2.0
+git submodule update --init --recursive
+$rev = git rev-parse HEAD
+$created = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+docker build -f docker/Dockerfile --build-arg VERSION=1.2.0 --build-arg REVISION=$rev --build-arg CREATED=$created -t ghcr.io/YOUR_GITHUB_USER/calderafleet:1.2.0 .
+docker login ghcr.io -u YOUR_GITHUB_USER
+docker push ghcr.io/YOUR_GITHUB_USER/calderafleet:1.2.0
 ```
 
-Do not include punctuation after the tag. The image tag is `latest`, not `latest.`.
+- `VERSION` must match the release tag without the leading `v`. The publish workflow refuses an image whose version label does not match.
+- `docker login` asks for a password: paste your personal access token.
+- The staging package under your account must be public so the workflow can pull it. This only needs to be set once.
 
-For a non-interactive login in PowerShell:
+### 3. Publish
 
-```powershell
-$env:CR_PAT | docker login containers.github.inl.gov -u YOUR_GHES_USERNAME --password-stdin
+In the repository, go to **Actions → Publish Container Image → Run workflow**, enter the release tag (for example `v1.2.0`), and run it.
+
+The workflow:
+
+1. Checks that a GitHub Release exists for the tag.
+2. Pulls `ghcr.io/<your user>/calderafleet:<version>`, or the image given in `source_image`.
+3. Checks the image's version label.
+4. Pushes it as `ghcr.io/idaholab/calderafleet:<version>` and, if selected, `latest`.
+5. Adds a `docker pull` command to the release notes.
+
+### 4. Verify
+
+```bash
+docker pull ghcr.io/idaholab/calderafleet:1.2.0
+docker run --rm --name calderafleet -p 8501:8501 ghcr.io/idaholab/calderafleet:1.2.0
 ```
 
-## Version Tags
+Check that the package page shows the CalderaFleet description and that the release notes include the pull command.
 
-When publishing a release build, prefer pushing both the immutable release tag and `latest`:
+## Image Labels
 
-```powershell
-$version = "v1.2.3"
-
-docker build `
-  -f docker/Dockerfile `
-  -t containers.github.inl.gov/caldera/calderafleet:$version `
-  -t containers.github.inl.gov/caldera/calderafleet:latest `
-  .
-
-docker push containers.github.inl.gov/caldera/calderafleet:$version
-docker push containers.github.inl.gov/caldera/calderafleet:latest
-```
-
-## GitHub Actions Publishing
-
-Publishing from `.github/workflows/release_please.yml` is doable. The important pieces are:
-
-- The runner must have Docker available and be allowed to reach `containers.github.inl.gov`.
-- The workflow needs package write permission.
-- Login should use `GITHUB_TOKEN` if the package is connected to this repository and the GitHub Enterprise instance permits that access.
-- If `GITHUB_TOKEN` cannot publish to the package, store a package publishing token as a repository secret and use that instead.
-- Gate the Docker publish steps behind `steps.release.outputs.releases_created == 'true'` so images are published only when release-please creates a release.
-
-Example release-only publishing steps:
-
-```yaml
-permissions:
-  contents: write
-  pull-requests: write
-  packages: write
-
-env:
-  REGISTRY: containers.github.inl.gov
-  IMAGE_NAME: caldera/calderafleet
-
-jobs:
-  build-release:
-    runs-on: [ self-hosted ]
-    steps:
-      - name: Checkout git repo
-        uses: actions/checkout@v4
-
-      - name: release-please
-        id: release
-        uses: googleapis/release-please-action@v4
-        with:
-          token: ${{ secrets.ACTIONS_RELEASE_TOKEN }}
-          release-type: simple
-          target-branch: ${{ github.ref_name }}
-          github-api-url: https://api.github.inl.gov
-          github-graphql-url: https://github.inl.gov/api
-
-      - name: Log in to container registry
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
-
-      - name: Build Docker image
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
-        run: |
-          docker build `
-            -f docker/Dockerfile `
-            -t ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.release.outputs.tag_name }} `
-            -t ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest `
-            .
-
-      - name: Push Docker image
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
-        run: |
-          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.release.outputs.tag_name }}
-          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
-```
-
-If the self-hosted runner uses Bash rather than PowerShell, replace the line continuations in the `docker build` command with backslashes.
-
-If `GITHUB_TOKEN` does not have package write access, change the login step to use a repository secret:
-
-```yaml
-- name: Log in to container registry
-  if: ${{ steps.release.outputs.releases_created == 'true' }}
-  run: echo "${{ secrets.CONTAINER_REGISTRY_TOKEN }}" | docker login ${{ env.REGISTRY }} -u YOUR_GHES_USERNAME --password-stdin
-```
+The Dockerfile sets OCI labels in the runtime stage (`title`, `description`, `source`, `licenses`, `version`, `revision`, `created`). They replace the labels inherited from the OSRM base image, and ghcr.io shows them on the package page.

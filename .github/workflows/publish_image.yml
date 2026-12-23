@@ -59,6 +59,8 @@ jobs:
       - name: Pull, retag and push
         run: |
           docker pull "$SOURCE_IMAGE"
+          IMAGE_VERSION=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' "$SOURCE_IMAGE")
+          [ "$IMAGE_VERSION" = "$VERSION" ] || { echo "Image label version '$IMAGE_VERSION' does not match release $VERSION. Rebuild with --build-arg VERSION=$VERSION"; exit 1; }
           docker tag "$SOURCE_IMAGE" "$TARGET_IMAGE:$VERSION"
           docker push "$TARGET_IMAGE:$VERSION"
           if [ "$TAG_LATEST" = "true" ]; then

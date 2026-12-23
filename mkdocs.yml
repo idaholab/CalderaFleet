@@ -4,7 +4,9 @@ site_name: CalderaFleet User Guide
 site_description: User documentation for CalderaFleet workflows.
 docs_dir: docs
 site_dir: site
-#site_url: ""
+site_url: https://idaholab.github.io/CalderaFleet/
+repo_url: https://github.com/idaholab/CalderaFleet
+repo_name: idaholab/CalderaFleet
 #use_directory_urls: false
 
 theme:

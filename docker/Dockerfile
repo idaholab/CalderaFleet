@@ -105,6 +105,19 @@ COPY general_CBM/ ${WORKDIR}/general_CBM/
 COPY default_charging_models/ ${WORKDIR}/default_charging_models/
 COPY .streamlit/ ${WORKDIR}/.streamlit
 
+# Replace the labels inherited from the OSRM base image; ghcr.io shows these on the package page.
+ARG VERSION=dev
+ARG REVISION=unknown
+ARG CREATED=unknown
+LABEL org.opencontainers.image.title="CalderaFleet" \
+      org.opencontainers.image.description="Browser-based tool for evaluating and optimizing fleet electrification plans, built on the Caldera EV modeling toolkit." \
+      org.opencontainers.image.source="https://github.com/idaholab/CalderaFleet" \
+      org.opencontainers.image.url="https://github.com/idaholab/CalderaFleet" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.created="${CREATED}"
+
 EXPOSE 8501
 
 CMD ["streamlit", "run", "app/home.py", "--server.address=0.0.0.0", "--server.port=8501"]
