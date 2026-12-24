@@ -538,11 +538,63 @@ with st.sidebar:
         demand_charge_price_str: [uncontrolled_str, rand_start_str, peak_shave_BES_str],
     }
 
+    ## For each cost structure: what lowers cost, and the strategies that are not designed to
+    ## do that, with what they do instead. Shown as a note when such a strategy is selected.
+    uncontrolled_note = "the baseline for comparison. Each vehicle charges as soon as it plugs in."
+    strategy_fit_by_cost_structure = {
+        flat_price_str: {
+            "goal": "Under a flat price, cost depends only on how much energy is used, not when it is used.",
+            "lead_in": "These selected strategies are not designed to reduce energy use:",
+            "not_designed_for": {
+                TOU_imm_str: "only changes when charging happens.",
+                TOU_rand_str: "only changes when charging happens.",
+                rand_start_str: "only changes when charging happens.",
+                peak_shave_BES_str: "caps the station's peak power with a battery. Charging the battery adds energy use, including battery losses.",
+            },
+        },
+        TOU_price_str: {
+            "goal": "Under time-of-use pricing, cost is lowest when charging happens in off-peak hours.",
+            "lead_in": "These selected strategies are not designed to move charging into off-peak hours:",
+            "not_designed_for": {
+                uncontrolled_str: uncontrolled_note + " It does not prioritize off-peak hours.",
+                rand_start_str: "starts each charging session at a random time during the dwell, regardless of peak or off-peak hours.",
+                peak_shave_BES_str: "caps the station's peak power with a battery, regardless of peak or off-peak hours.",
+            },
+        },
+        demand_charge_price_str: {
+            "goal": "Under demand charge pricing, cost is lowest when the station's peak power is kept low.",
+            "lead_in": "These selected strategies are not designed to lower the station's peak power:",
+            "not_designed_for": {
+                uncontrolled_str: uncontrolled_note + " Sessions that overlap add up to the station's peak.",
+                TOU_imm_str: "moves charging to the start of the off-peak period, so many vehicles can start charging at once.",
+                TOU_rand_str: "moves charging into the off-peak period. It targets off-peak hours, not the station's peak power.",
+            },
+        },
+    }
+
+    st.caption(
+        f"Recommended strategies for {cost_structure.lower()} are preselected: "
+        f"{', '.join(recommended_scenarios_by_cost_structure[cost_structure])}. "
+        "Uncontrolled is included as the baseline for comparison. You can add or remove strategies."
+    )
+
     scenarios = st.multiselect(
         "What charging strategies do you want to include?",
         [uncontrolled_str, TOU_imm_str, TOU_rand_str, rand_start_str, peak_shave_BES_str],
         default=recommended_scenarios_by_cost_structure[cost_structure],
     )
+
+    strategy_fit = strategy_fit_by_cost_structure[cost_structure]
+    not_designed_for_notes = [
+        f"- **{strategy}**: {note}"
+        for strategy, note in strategy_fit["not_designed_for"].items()
+        if strategy in scenarios
+    ]
+    if not_designed_for_notes:
+        st.info(
+            strategy_fit["goal"] + " " + strategy_fit["lead_in"] + "\n\n"
+            + "\n".join(not_designed_for_notes)
+        )
 
     if cost_structure == TOU_price_str or TOU_rand_str in scenarios or TOU_imm_str in scenarios:
 
